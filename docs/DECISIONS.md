@@ -154,3 +154,9 @@ for older saves.
 animations.
 **Decision:** Use `requestAnimationFrame` and CSS. Reconsider in step 7, for the interior fades.
 **Consequences:** One less dependency. Differs from the spec, so the user has been told.
+
+## 2026-12-14 — The Factory Floor goes on sale after the festival
+
+**Context:** The spec said buying the Factory Floor ends Act 4, but also that it unlocks only after Act 4 ends.
+**Decision (user):** It goes on sale once the festival scenes have played. Buying it opens endless mode.
+**Consequences:** The festival is the end of Act 4, and the purchase is the gate into endless mode (steps 6, 9 and 10).

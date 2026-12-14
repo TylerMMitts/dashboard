@@ -9,7 +9,7 @@ no backend, all data stays in the browser.
 
 - **Current step:** Steps 4 and 5 (game scene, core loop, tasks → sticky notes) plus requested notes changes (folders, previews,
   handwriting, fonts) are done and waiting for the user's review.
-- **Next step:** Step 6: story acts and upgrade gates. Ask open questions 1 and 2 in STATUS first.
+- **Next step:** Step 6: story acts and upgrade gates. Ask open question 1 in STATUS first.
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test
