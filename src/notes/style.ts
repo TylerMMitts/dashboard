@@ -1,7 +1,22 @@
 import type { CSSProperties } from 'react'
 
 export type PaperStyle = 'blank' | 'lined' | 'grid' | 'dots' | 'grain'
-export type FontId = 'patrick' | 'caveat' | 'brush' | 'serif' | 'sans' | 'mono'
+export type FontId =
+  | 'patrick'
+  | 'caveat'
+  | 'brush'
+  | 'serif'
+  | 'sans'
+  | 'mono'
+  | 'arial'
+  | 'calibri'
+  | 'cambria'
+  | 'comic'
+  | 'courier'
+  | 'garamond'
+  | 'georgia'
+  | 'times'
+  | 'verdana'
 export type PageWidth = 'narrow' | 'normal' | 'wide'
 
 /**
@@ -44,7 +59,20 @@ export const DEFAULT_STYLE: NoteStyle = {
   shadow: true,
 }
 
-export const FONTS: Record<FontId, { label: string; css: string }> = {
+/**
+ * Common fonts come from the device when it has them. Each is followed by a bundled free font with the
+ * same letter widths (or a close lookalike), because tablets often lack them.
+ */
+export const FONTS: Record<FontId, { label: string; css: string; common?: true }> = {
+  arial: { label: 'Arial', css: "Arial, 'Arimo', sans-serif", common: true },
+  calibri: { label: 'Calibri', css: "Calibri, 'Carlito', sans-serif", common: true },
+  cambria: { label: 'Cambria', css: "Cambria, 'Caladea', serif", common: true },
+  comic: { label: 'Comic Sans', css: "'Comic Sans MS', 'Comic Neue', cursive", common: true },
+  courier: { label: 'Courier New', css: "'Courier New', 'Cousine', monospace", common: true },
+  garamond: { label: 'Garamond', css: "Garamond, 'EB Garamond', serif", common: true },
+  georgia: { label: 'Georgia', css: "Georgia, 'Gelasio', serif", common: true },
+  times: { label: 'Times New Roman', css: "'Times New Roman', 'Tinos', serif", common: true },
+  verdana: { label: 'Verdana', css: "Verdana, 'DejaVu Sans', sans-serif", common: true },
   patrick: { label: 'Neat handwriting', css: "'Patrick Hand', cursive" },
   caveat: { label: 'Loose handwriting', css: "'Caveat', cursive" },
   brush: { label: 'Brush pen', css: "'Caveat Brush', cursive" },
@@ -169,7 +197,6 @@ export function styleVars(style: NoteStyle): CSSProperties {
     '--size': `${style.fontSize}px`,
     // Whole pixels, so the ruled lines and the text can't drift apart down a long page.
     '--line': `${Math.round(style.fontSize * style.lineHeight)}px`,
-    '--page-width': PAGE_WIDTHS[style.pageWidth].css,
   } as CSSProperties
 }
 

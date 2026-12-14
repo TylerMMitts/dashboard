@@ -115,3 +115,42 @@ selection, which the spec allows ("headings, or a header bar").
 **Decision:** Caveat, Lora, Nunito and Courier Prime from `@fontsource`, imported by `NotesTab`. Patrick Hand and Caveat Brush
 are reused.
 **Consequences:** Browsers download only the fonts a page actually uses.
+
+## 2026-12-14 — Handwriting with perfect-freehand, stored apart from notes
+
+**Context:** The user writes with a tablet pen. Strokes need pressure and smoothing, and are far bigger than text.
+**Decision:** Add `perfect-freehand` (small, MIT, no dependencies) for stroke shapes and write the pointer handling ourselves.
+Ink has its own table, so listing and searching notes stays light. A page with ink keeps the width it was drawn at and scales.
+**Consequences:** Ink always lines up with text and ruled lines, but such a page is smaller on a phone instead of reflowing.
+Handwriting isn't searchable.
+
+## 2026-12-14 — Common fonts use the device's own copy first
+
+**Context:** The user asked for commonly used fonts. Arial, Calibri and similar can't legally be bundled, and tablets often
+lack them.
+**Decision:** Ask for the real font first, then a free lookalike, mostly with matching letter widths (Arimo for Arial, Carlito
+for Calibri, and so on), bundled from `@fontsource`.
+**Consequences:** Eight more font packages, downloaded only when a note uses them. Letter shapes can differ slightly by device.
+
+## 2026-12-14 — No daily bonus note; a coin bonus for finishing the day
+
+**Context:** The spec called tasks the "only" source of notes but also listed a daily bonus note. The user chose: no bonus
+note, but a small bonus when every task of the day is finished.
+**Decision:** Ticking the last task planned for today pays 10 coins, once per date. Coins rather than a note keep finished
+tasks as the only source of notes.
+**Consequences:** A day with one task earns the same bonus as a full one. Accepted: it's small, and kinder on light days.
+
+## 2026-12-14 — Game rules are pure functions over one saved row
+
+**Context:** Two tabs may be open, rewards must never double, and later steps add many rules.
+**Decision:** Each rule takes a save and returns a new one, and `play()` applies it inside a database transaction. Notes
+stay in the world until deposited. Milo's movement is not saved. This replaces the planned Zustand store.
+**Consequences:** Rules are easy to test, and closing the app mid-trip loses nothing. New fields on the save will need defaults
+for older saves.
+
+## 2026-12-14 — No Motion (Framer Motion) yet
+
+**Context:** The spec names Framer Motion. So far the game needs a per-frame loop for Milo and the camera, plus a few small CSS
+animations.
+**Decision:** Use `requestAnimationFrame` and CSS. Reconsider in step 7, for the interior fades.
+**Consequences:** One less dependency. Differs from the spec, so the user has been told.

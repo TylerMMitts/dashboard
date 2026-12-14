@@ -2,6 +2,15 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Steps 4 and 5: the game, plus handwriting and folders
+
+- **Requirement change (user):** no daily bonus note. Finishing everything planned for a day pays 10 coins instead.
+- **Requested (user):** Notes opens on drawn folders and page previews, pages can be written on with a pen, and common fonts
+  are available. Database version 3.
+- Added the game scene: an isometric street and shop, Milo walking with a following camera, and notes to tap or fetch.
+- Added the core loop: deposit, recycle, fold planes, timed deliveries and five things to build.
+- Finished tasks now drop sticky notes, once each; the Dashboard shows the live shop and its coins.
+
 ## 2026-12-14 — Step 3: notes, plus calendar changes
 
 - **Requirement change (user):** unfinished tasks don't carry over. Added an Unfinished tab and a Trash with restore.

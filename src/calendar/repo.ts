@@ -1,8 +1,8 @@
 import { db } from '../db/db'
 import { newId } from '../db/newId'
 import { emit } from '../events/bus'
-import { addDays } from './dates'
-import { firstOccurrence, fitRepeat, occurrenceKey } from './recurrence'
+import { addDays, toDay } from './dates'
+import { expand, firstOccurrence, fitRepeat, occurrenceKey } from './recurrence'
 import type { CalendarItem, DayString } from './types'
 
 /** All calendar writes go through this file. Views read with the hooks in useCalendar.ts. */
@@ -136,5 +136,12 @@ export async function setDone(item: CalendarItem, date: DayString, done: boolean
       source: item.source,
       completedAt,
     })
+    if (date === toDay(new Date()) && (await isDayCleared(date))) emit('day:cleared', { date })
   }
+}
+
+async function isDayCleared(date: DayString): Promise<boolean> {
+  const active = await db.items.filter((item) => item.trashedAt === null).toArray()
+  const ticks = await db.completions.bulkGet(expand(active, date, date).map((o) => o.key))
+  return ticks.every((tick) => tick !== undefined)
 }

@@ -7,9 +7,9 @@ no backend, all data stays in the browser.
 
 ## Current state
 
-- **Current step:** Step 3 (notes) plus requested calendar changes (flexible repeats, Unfinished tab, Trash) are done and
-  waiting for the user's review.
-- **Next step:** Step 4: game scene and core loop. Ask the note-source question in STATUS first.
+- **Current step:** Steps 4 and 5 (game scene, core loop, tasks → sticky notes) plus requested notes changes (folders, previews,
+  handwriting, fonts) are done and waiting for the user's review.
+- **Next step:** Step 6: story acts and upgrade gates. Ask open questions 1 and 2 in STATUS first.
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test
@@ -46,12 +46,14 @@ STATUS and INTEGRATIONS. Keep this file under 150 lines.
 ## Rules that are easy to break
 
 - **Game and dashboard code never import each other.** They talk only through the event bus (ARCHITECTURE → Event bus).
+  Files in `src/tabs/` may use both.
 - **No real-time deadlines in the game.** Story beats fire only on specific purchases.
 - **No invented data.** Unbuilt features say they're unbuilt (`src/ui/NotBuiltYet.tsx`).
 - **Add a dependency only when the step that needs it starts,** with its justification in DECISIONS.
 
 ## Gotchas
 
+- The user keeps real data at `localhost:5173`. Test at `http://app.localhost:5173`, which has its own separate storage.
 - TypeScript is pinned to 6.0.x: `typescript-eslint` doesn't support 7 yet (peer range `<6.1.0`).
 - The dev server uses `strictPort` 5173 on purpose. IndexedDB is per-origin, so a different port would look like lost data.
 - The grain overlay is `body::after` at `z-index: 100` with `pointer-events: none`. Dialogs belong below 100.

@@ -1,6 +1,7 @@
 import { db } from '../db/db'
 import { newId } from '../db/newId'
 import { DEFAULT_STYLE, type NoteStyle } from './style'
+import type { Ink } from './ink'
 import type { Folder, Note } from './types'
 
 /** All note and folder writes go through this file. Views read with the hooks in useNotes.ts. */
@@ -24,15 +25,23 @@ export async function createNote(folderId: string | null): Promise<string> {
 
 export async function updateNote(
   id: string,
-  change: Partial<Pick<Note, 'title' | 'body' | 'folderId' | 'style'>>,
+  change: Partial<Pick<Note, 'title' | 'body' | 'folderId' | 'style'>> & { ink?: Omit<Ink, 'noteId'> },
 ): Promise<void> {
+  const { ink, ...fields } = change
   // Filing or restyling a note isn't writing, so it doesn't move the note to the top of the list.
-  const edited = 'title' in change || 'body' in change
-  await db.notes.update(id, edited ? { ...change, updatedAt: Date.now() } : change)
+  const edited = 'title' in change || 'body' in change || ink !== undefined
+  await db.transaction('rw', db.notes, db.ink, async () => {
+    const found = await db.notes.update(id, edited ? { ...fields, updatedAt: Date.now() } : fields)
+    // `found` is 0 if the note was deleted meanwhile: don't leave an orphaned drawing behind.
+    if (ink && found) await db.ink.put({ noteId: id, ...ink })
+  })
 }
 
 export async function deleteNote(id: string): Promise<void> {
-  await db.notes.delete(id)
+  await db.transaction('rw', db.notes, db.ink, async () => {
+    await db.notes.delete(id)
+    await db.ink.delete(id)
+  })
 }
 
 export async function createFolder(name: string, parentId: string | null): Promise<string> {

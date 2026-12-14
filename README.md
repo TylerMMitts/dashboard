@@ -3,7 +3,7 @@
 A hand-drawn personal dashboard for desktop and tablet. Finishing real tasks fuels a small game about Milo, a stick
 figure running a paper shop. Everything is stored in your browser; there is no server or account.
 
-**Early days:** the calendar, task list and notes work. The game comes next.
+**Early days:** the calendar, task list, notes and the basic game loop work. The story comes next.
 
 ## Setup
 
@@ -22,11 +22,12 @@ works on any static host.
 | Feature | State |
 |---|---|
 | Tabs, sketch look, responsive layout | Live |
-| Dashboard | Live task list and counts; the game preview is a static drawing |
+| Dashboard | Live: task list, counts, and a view of the shop |
 | Calendar | Live: month/week/day, flexible repeats, checkboxes |
 | Unfinished | Live: past unticked tasks, and a Trash |
-| Notes | Live: folders, search, per-note styling |
-| Claude, Grad School, Game | Placeholder |
+| Notes | Live: folders, previews, typing or handwriting, per-note styling |
+| Game | Live: collect, recycle, fold, deliver, build. No story or interiors yet |
+| Claude, Grad School | Placeholder |
 | Canvas sync | Not built |
 
 Progress: [docs/STATUS.md](docs/STATUS.md). Integration details: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
@@ -37,5 +38,5 @@ Not built yet. It will ask for your Canvas URL and access token inside the app a
 
 ## Game layers and camera
 
-Not built yet. The planned design is in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#isometric-scene-and-camera-planned-steps-4-and-7).
+The scene is SVG: a ground layer, then everything else sorted by depth, with a camera that follows Milo. Building interiors
+aren't built yet. Details: "Isometric scene and camera" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

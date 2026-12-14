@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { ClaudeTab } from '../tabs/ClaudeTab'
 import { DashboardTab } from '../tabs/DashboardTab'
-import { GameTab } from '../tabs/GameTab'
 import { GradTab } from '../tabs/GradTab'
 import { UnfinishedTab } from '../tabs/UnfinishedTab'
 import { TabBar } from './TabBar'
@@ -10,6 +9,7 @@ import { useHashTab } from './useHashTab'
 
 // Loaded only when opened: the calendar library is most of the bundle, and Notes brings its own fonts.
 const CalendarTab = lazy(() => import('../tabs/CalendarTab').then((m) => ({ default: m.CalendarTab })))
+const GameTab = lazy(() => import('../tabs/GameTab').then((m) => ({ default: m.GameTab })))
 const NotesTab = lazy(() => import('../tabs/NotesTab').then((m) => ({ default: m.NotesTab })))
 
 const TAB_VIEWS: Record<TabId, ComponentType> = {

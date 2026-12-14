@@ -16,6 +16,7 @@ import {
   type PageWidth,
   type PaperStyle,
 } from './style'
+import { FontOptions } from './FontOptions'
 import type { Folder } from './types'
 
 /** Every appearance setting for one note. Changes apply to the note at once. */
@@ -234,10 +235,3 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
   )
 }
 
-function FontOptions() {
-  return Object.entries(FONTS).map(([id, font]) => (
-    <option key={id} value={id}>
-      {font.label}
-    </option>
-  ))
-}

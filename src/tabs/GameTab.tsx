@@ -1,15 +1,109 @@
-import { NotBuiltYet } from '../ui/NotBuiltYet'
+import { useEffect, useState } from 'react'
+import { useToday } from '../calendar/useCalendar'
+import { ALL_DONE_BONUS, CARRY_LIMIT } from '../game/logic/catalog'
+import { Milo } from '../game/logic/milo'
+import { deposit } from '../game/logic/rules'
+import type { GameSave } from '../game/logic/types'
+import { Panel } from '../game/Panel'
+import { play, useAllDonePaid, useGame } from '../game/save'
+import { Scene } from '../game/scene/Scene'
 
 export function GameTab() {
+  const save = useGame()
+  return save ? <Game save={save} /> : null
+}
+
+function Game({ save }: { save: GameSave }) {
+  const allDone = useAllDonePaid(useToday())
+  // Ids never repeat, so this only grows: a note Milo picked up is never drawn on the grass again.
+  const [taken, setTaken] = useState<Set<string>>(new Set())
+  const [busy, setBusy] = useState(false)
+  const [milo] = useState(
+    () =>
+      new Milo({
+        pickUp: (note) => setTaken((old) => new Set(old).add(note.id)),
+        deposit: (notes) => {
+          setBusy(false)
+          const ids = notes.map((note) => note.id)
+          play((s) => deposit(s, ids)).catch((error: unknown) => {
+            // Still safe in the save: put them back on the grass to collect again.
+            console.error('Could not deposit the notes', error)
+            setTaken((old) => new Set([...old].filter((id) => !ids.includes(id))))
+          })
+        },
+      }),
+  )
+  // For trying things out from the browser console during development.
+  useEffect(() => {
+    if (import.meta.env.DEV) Object.assign(window, { milo })
+  }, [milo])
+
+  const waiting = save.worldNotes.filter((note) => !taken.has(note.id))
+
+  function sendMilo() {
+    for (const note of waiting) if (!milo.fetch(note)) break
+    setBusy(milo.busy)
+  }
+
   return (
-    <NotBuiltYet
-      title="The Paper Trail"
-      step="steps 4 to 10"
-      plans={[
-        'Milo, the shop and the sticky notes your finished tasks create',
-        'A story that moves forward only when you buy certain upgrades',
-        'Employees, paper planes and eventually a tiny factory',
-      ]}
-    />
+    <>
+      <div className="mb-4 flex flex-wrap items-end gap-x-8 gap-y-2">
+        <h1 className="mr-auto text-4xl">The Paper Trail</h1>
+        <dl className="flex gap-7">
+          <Count label="coins" value={save.coins} />
+          <Count label="notes" value={save.stockpile} />
+          <Count label="planes" value={save.planes} />
+          <Count label="reputation" value={save.reputation} />
+        </dl>
+      </div>
+
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="lg:sticky lg:top-4">
+          <div className="sketch h-[min(58dvh,32rem)] bg-sheet">
+            <div className="scene-clip">
+              <Scene
+                save={save}
+                milo={milo}
+                taken={taken}
+                onNote={(note) => {
+                  milo.fetch(note)
+                  setBusy(milo.busy)
+                }}
+              />
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <button className="btn btn-main" disabled={waiting.length === 0 || busy} onClick={sendMilo}>
+              Send Milo
+            </button>
+            <p className="min-w-48 flex-1" role="status">
+              {busy
+                ? 'Milo is on his way.'
+                : waiting.length === 0
+                  ? 'The grass is clear. Finish a task on your calendar and a sticky note will land here.'
+                  : `${waiting.length === 1 ? '1 sticky note is' : `${waiting.length} sticky notes are`} waiting. Milo can carry ${CARRY_LIMIT} at a time.`}
+            </p>
+          </div>
+          {allDone && (
+            <p className="mt-3 inline-block bg-sticky px-3 py-1">
+              Everything planned for today is done! Bonus: {ALL_DONE_BONUS} coins.
+            </p>
+          )}
+        </div>
+        <Panel save={save} />
+      </div>
+    </>
+  )
+}
+
+function Count({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="flex flex-col-reverse items-center">
+      <dt className="text-sm text-pencil">{label}</dt>
+      {/* Keyed by value, so the little bounce replays on every change. */}
+      <dd key={value} className="count-bump font-brush text-3xl leading-none">
+        {value}
+      </dd>
+    </div>
   )
 }

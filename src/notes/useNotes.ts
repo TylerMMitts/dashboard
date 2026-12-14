@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
+import type { Ink } from './ink'
 import type { Folder, Note } from './types'
 
 /** Every note, most recently written first. Undefined while loading. */
@@ -15,4 +16,9 @@ export function useFolders(): Folder[] | undefined {
       .filter((folder) => folder.parentId === null)
       .flatMap((top) => [top, ...all.filter((folder) => folder.parentId === top.id)])
   })
+}
+
+/** A note's handwriting: undefined while loading, null if it has none. */
+export function useInk(noteId: string): Ink | null | undefined {
+  return useLiveQuery(async () => (await db.ink.get(noteId)) ?? null, [noteId])
 }

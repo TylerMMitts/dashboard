@@ -17,7 +17,7 @@ export function tabFromHash(hash: string): TabId {
   return TABS.find((tab) => tab.id === id)?.id ?? 'dashboard'
 }
 
-/** The part after the tab, e.g. the note id in "#/notes/<id>". */
-export function paramFromHash(hash: string): string | undefined {
-  return hash.replace(/^#\/?/, '').split('/')[1] || undefined
+/** Everything after the tab: "#/notes/folder/abc" gives "folder/abc". Empty if there's nothing. */
+export function pathFromHash(hash: string): string {
+  return hash.replace(/^#\/?/, '').split('/').slice(1).join('/')
 }

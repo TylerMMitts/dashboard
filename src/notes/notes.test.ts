@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../db/db'
-import { createFolder, createNote, deleteFolder, setAppDefaultStyle, updateFolder, updateNote } from './repo'
+import { hitsStroke, inkBottom, strokePath, type Stroke } from './ink'
+import { createFolder, createNote, deleteFolder, deleteNote, setAppDefaultStyle, updateFolder, updateNote } from './repo'
 import { searchNotes, snippet } from './search'
 import { completeStyle, contrast, DEFAULT_STYLE, isReadable, PRESETS, readableTextOn } from './style'
 import type { Note } from './types'
@@ -91,5 +92,43 @@ describe('search', () => {
   it('shows the text around a match', () => {
     expect(snippet(`${'a '.repeat(50)}needle ${'b '.repeat(50)}`, 'needle')).toContain('needle')
     expect(snippet('short', '')).toBe('short')
+  })
+})
+
+describe('handwriting', () => {
+  const stroke: Stroke = {
+    tool: 'pen',
+    color: '#000000',
+    size: 4,
+    points: [0, 0, 0.5, 100, 0, 0.5],
+    pressure: true,
+  }
+
+  it('erases when touching the line between two points, and not beyond its reach', () => {
+    expect(hitsStroke(stroke, 50, 5, 8)).toBe(true)
+    expect(hitsStroke(stroke, 50, 20, 8)).toBe(false)
+    expect(hitsStroke(stroke, 115, 0, 8)).toBe(false)
+  })
+
+  it('draws a closed shape, even for a single dot', () => {
+    expect(strokePath(stroke)).toMatch(/^M.*Z$/)
+    expect(strokePath({ ...stroke, points: [10, 10, 0.5] })).toMatch(/^M.*Z$/)
+    expect(strokePath(stroke)).not.toContain('NaN')
+  })
+
+  it('finds the lowest inked point', () => {
+    expect(inkBottom([stroke, { ...stroke, points: [5, 340, 0.5, 6, 20, 0.5] }])).toBe(340)
+    expect(inkBottom([])).toBe(0)
+  })
+
+  it('is saved with the note and deleted with it', async () => {
+    const id = await createNote(null)
+    await updateNote(id, { ink: { width: 600, strokes: [stroke] } })
+    expect(await db.ink.get(id)).toEqual({ noteId: id, width: 600, strokes: [stroke] })
+    await deleteNote(id)
+    expect(await db.ink.count()).toBe(0)
+    // A late autosave after deletion must not bring the drawing back.
+    await updateNote(id, { ink: { width: 600, strokes: [stroke] } })
+    expect(await db.ink.count()).toBe(0)
   })
 })

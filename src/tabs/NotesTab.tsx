@@ -1,68 +1,60 @@
+// Latin only: the app's fonts are for writing, and every extra alphabet adds files to the build.
+import '@fontsource/arimo/latin-400.css'
+import '@fontsource/caladea/latin-400.css'
+import '@fontsource/carlito/latin-400.css'
 import '@fontsource/caveat/400.css'
+import '@fontsource/comic-neue/latin-400.css'
 import '@fontsource/courier-prime/400.css'
+import '@fontsource/cousine/latin-400.css'
+import '@fontsource/eb-garamond/latin-400.css'
+import '@fontsource/gelasio/latin-400.css'
 import '@fontsource/lora/400.css'
 import '@fontsource/nunito/400.css'
-import { useState } from 'react'
-import { useHashParam } from '../app/useHashTab'
+import '@fontsource/tinos/latin-400.css'
+import { useHashPath } from '../app/useHashTab'
 import { NoteEditor } from '../notes/NoteEditor'
-import { NoteList, type FolderFilter } from '../notes/NoteList'
+import { folderLink, NotesBrowser } from '../notes/NotesBrowser'
 import { createNote } from '../notes/repo'
-import { useFolders, useNotes } from '../notes/useNotes'
+import type { Folder, Note } from '../notes/types'
+import { useFolders, useInk, useNotes } from '../notes/useNotes'
 
-/** Module-level so the folder stays selected while other tabs are open. */
-let lastFilter: FolderFilter = 'all'
-
-const openNote = (id: string | null) => {
-  window.location.hash = id ? `#/notes/${id}` : '#/notes'
+const go = (hash: string) => {
+  window.location.hash = hash
 }
 
+/** "#/notes" is the top level, "#/notes/folder/<id>" a folder, "#/notes/<id>" an open note. */
 export function NotesTab() {
   const notes = useNotes()
   const folders = useFolders()
-  const openId = useHashParam()
-  const [filter, setFilter] = useState(lastFilter)
-  const [styling, setStyling] = useState(false)
+  const path = useHashPath()
 
   if (!notes || !folders) return null
 
-  const note = notes.find((n) => n.id === openId)
-  const isFolder = folders.some((f) => f.id === filter)
+  const folderId = path.startsWith('folder/') ? path.slice('folder/'.length) : null
+  const note = notes.find((n) => n.id === path)
+  if (note) return <OpenNote key={note.id} note={note} folders={folders} />
 
-  function changeFilter(next: FolderFilter) {
-    lastFilter = next
-    setFilter(next)
-  }
-
+  const folder = folders.find((f) => f.id === folderId)
   return (
     <>
-      <h1 className={`mb-4 text-4xl ${note ? 'max-md:hidden' : ''}`}>Notes</h1>
-      <div className="grid items-start gap-6 md:grid-cols-[16rem_minmax(0,1fr)] lg:grid-cols-[18rem_minmax(0,1fr)]">
-        {/* Hidden rather than removed, so a search survives opening a note or its Style panel. */}
-        <div className={note ? (styling ? 'hidden' : 'max-md:hidden') : ''}>
-          <NoteList
-            notes={notes}
-            folders={folders}
-            filter={filter}
-            openId={note?.id}
-            onFilter={changeFilter}
-            onNew={() => void createNote(isFolder ? filter : null).then(openNote)}
-          />
-        </div>
-        {note ? (
-          <NoteEditor
-            key={note.id}
-            note={note}
-            folders={folders}
-            styling={styling}
-            onStylingChange={setStyling}
-            onClose={() => openNote(null)}
-          />
-        ) : (
-          <p className="pt-2 text-pencil max-md:hidden">
-            {openId ? "That note doesn't exist anymore." : 'Pick a note, or start a new one.'}
-          </p>
-        )}
-      </div>
+      {path && !folder && <p className="mb-4 text-pencil">That page doesn't exist anymore. Here are your notes.</p>}
+      {/* Keyed so a half-typed search or folder name doesn't follow you into another folder. */}
+      <NotesBrowser
+        key={folder?.id ?? 'top'}
+        notes={notes}
+        folders={folders}
+        folder={folder}
+        onNew={() => void createNote(folder?.id ?? null).then((id) => go(`#/notes/${id}`))}
+      />
     </>
+  )
+}
+
+/** Waits for the handwriting, because the editor copies everything once when it opens. */
+function OpenNote({ note, folders }: { note: Note; folders: Folder[] }) {
+  const ink = useInk(note.id)
+  if (ink === undefined) return null
+  return (
+    <NoteEditor note={note} initialInk={ink} folders={folders} onClose={() => go(folderLink(note.folderId))} />
   )
 }

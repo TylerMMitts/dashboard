@@ -1,12 +1,17 @@
 import { TodayTasks } from '../calendar/TodayTasks'
 import { parseDay } from '../calendar/dates'
 import { useDoneCounts, useToday } from '../calendar/useCalendar'
-import { ShopSketch } from '../ui/ShopSketch'
+import { ALL_DONE_BONUS } from '../game/logic/catalog'
+import { useAllDonePaid, useGame } from '../game/save'
+import { StillScene } from '../game/scene/Scene'
 import { SketchCard } from '../ui/SketchCard'
 
+/** Tabs are where the dashboard and the game may meet; their own folders never import each other. */
 export function DashboardTab() {
   const today = useToday()
   const done = useDoneCounts(today)
+  const game = useGame()
+  const allDone = useAllDonePaid(today)
 
   return (
     <>
@@ -16,22 +21,38 @@ export function DashboardTab() {
       <div className="grid gap-6 md:grid-cols-2">
         <SketchCard title="Today's tasks">
           <TodayTasks />
+          {allDone && (
+            <p className="mt-4 bg-sticky px-3 py-1">
+              Everything for today is done! Milo's shop got a bonus of {ALL_DONE_BONUS} coins.
+            </p>
+          )}
         </SketchCard>
 
         <SketchCard title="Milo's shop" className="md:row-span-2">
-          <ShopSketch />
-          <p className="mt-3 text-pencil">
-            Just a drawing for now. In the game (step 4), each finished task drops a sticky note here for Milo to
-            collect.
-          </p>
+          {game && (
+            <>
+              <StillScene save={game} />
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-pencil">
+                  {game.worldNotes.length === 0
+                    ? 'Each task you finish drops a sticky note here.'
+                    : `${game.worldNotes.length === 1 ? '1 sticky note is' : `${game.worldNotes.length} sticky notes are`} waiting for Milo.`}
+                </p>
+                <a className="btn" href="#/game">
+                  Visit the shop
+                </a>
+              </div>
+            </>
+          )}
         </SketchCard>
 
         <SketchCard title="Quick stats">
-          <dl className="flex gap-10">
+          <dl className="flex flex-wrap gap-x-10 gap-y-3">
             <Stat label="done today" value={done?.today} />
             <Stat label="in the last 7 days" value={done?.week} />
+            <Stat label="notes in the shop" value={game?.stockpile} />
+            <Stat label="Paper Coins" value={game?.coins} />
           </dl>
-          <p className="mt-3 text-base text-pencil">Sticky notes and Paper Coins join these once the game exists.</p>
         </SketchCard>
       </div>
     </>

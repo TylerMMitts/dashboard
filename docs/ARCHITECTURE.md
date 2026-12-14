@@ -10,12 +10,12 @@ index.html               page shell, title, favicon
 vite.config.ts           Vite + Tailwind + Vitest config
 eslint.config.js         lint rules
 src/
-  main.tsx               entry: fonts, CSS, mounts <App>
+  main.tsx               entry: fonts, CSS, starts the game bridge, mounts <App>
   index.css              design tokens, grain, .sketch, tab bar, controls, calendar theme
   app/
-    App.tsx              layout; TAB_VIEWS maps tab id → component; Calendar and Notes are lazy-loaded
-    tabs.ts              TABS list, TabId type, tabFromHash(), paramFromHash()
-    useHashTab.ts        active tab and its parameter, read from the URL hash
+    App.tsx              layout; TAB_VIEWS maps tab id → component; Calendar, Notes and Game are lazy-loaded
+    tabs.ts              TABS list, TabId type, tabFromHash(), pathFromHash()
+    useHashTab.ts        active tab and the path after it, read from the URL hash
     TabBar.tsx           tabs, with a count on Unfinished
   events/bus.ts          typed event bus (see below)
   db/
@@ -25,7 +25,7 @@ src/
     types.ts             CalendarItem, Repeat, Completion, Occurrence
     dates.ts             day/time string helpers
     recurrence.ts        pure logic: repeat patterns, occurrences, keys, descriptions
-    repo.ts              EVERY calendar write; emits task:completed
+    repo.ts              EVERY calendar write; emits task:completed and day:cleared
     useCalendar.ts       live read hooks: useOccurrences, useUnfinished, useTrash, useDoneCounts, useToday
     EventEditor.tsx      create / edit / delete dialog
     DoneCheckbox.tsx     tick box for one occurrence
@@ -33,31 +33,52 @@ src/
   notes/
     types.ts             Note, Folder, Setting
     style.ts             NoteStyle schema, defaults, presets, fonts, styleVars(), contrast checks
-    repo.ts              EVERY note and folder write; default-style lookup
+    repo.ts              EVERY note, ink and folder write; default-style lookup
     search.ts            word search and list snippets
     useNotes.ts          live read hooks
-    NoteList.tsx         new note, search, folder picker and actions, list
-    NoteEditor.tsx       one open note: autosave, folder, delete
+    ink.ts               pen strokes: data format, drawing, eraser hit test
+    penSettings.ts       pen tool, color and size, kept in localStorage
+    NotesBrowser.tsx     folder cards, note previews, search, folder actions
+    NotePreview.tsx      miniature of a real page
+    PageFrame.tsx        scales a page laid out at a fixed width
+    InkLayer.tsx         pen, finger and mouse drawing; palm rejection
+    PenTools.tsx         pen toolbar
+    FontOptions.tsx      grouped font choices
+    NoteEditor.tsx       one open note: keyboard/handwriting, undo, autosave, delete
     NotePaper.tsx        the styled page, and the textarea that grows with its text
     StylePanel.tsx       every style control
+  game/
+    logic/               pure rules, no React or storage
+      catalog.ts         every price, payout and upgrade
+      types.ts           GameSave, WorldNote, Delivery, Reward
+      rules.ts           save in, new save out
+      world.ts           map, note spots, blocked tiles, pathfinding
+      milo.ts            Milo's errands and movement
+    save.ts              EVERY game read and write; pays each reward once
+    bridge.ts            turns bus events into notes and bonuses
+    scene/iso.ts         tile ↔ pixel math, hand-drawn lines
+    scene/art.tsx        the drawings
+    scene/Scene.tsx      live scene (camera, animation loop) and the Dashboard's still one
+    Panel.tsx            stockpile, deliveries, build list
   tabs/                  one entry component per tab; CalendarTab.tsx wraps FullCalendar
   ui/                    shared presentational pieces
     SketchCard.tsx       sheet of paper with a wobbly outline
     TabIcon.tsx          hand-drawn line icons
-    ShopSketch.tsx       static dashboard illustration, not the game
     NotBuiltYet.tsx      placeholder for unbuilt tabs
 ```
 
 Tests sit beside the code as `*.test.ts`. Storage tests, including the v1 → v2 migration, run
 against `fake-indexeddb`.
 
-Planned folders: `src/claude/`, `src/grad/`,
-`src/game/` (with `logic/` as pure TypeScript and `scene/` as rendering).
+Planned folders: `src/claude/`, `src/grad/`.
+
+`src/game/` and the dashboard folders (`calendar/`, `notes/`) never import each other. `src/tabs/` may use both, which is how
+the Dashboard shows the shop and the bonus message.
 
 ## Navigation (Built)
 
-The URL hash (`#/notes`) is the only source of truth for the active tab. One parameter may follow it: `#/notes/<id>` opens
-that note. Only the active tab is mounted, so a tab must not keep state that matters
+The URL hash (`#/notes`) is the only source of truth for the active tab. A path may follow it: `#/notes/folder/<id>`
+opens a folder and `#/notes/<id>` a note. Only the active tab is mounted, so a tab must not keep state that matters
 in component state, and background work can't live in a tab.
 
 ## Visual system (Built)
@@ -75,22 +96,24 @@ which re-render when the data changes, even from another browser tab. There is n
 - Reads: hooks such as `calendar/useCalendar.ts`. Writes: plain async functions such as `calendar/repo.ts`.
 - Short-lived UI state is component state. The calendar's last view and date are a module variable, so they survive
   switching tabs but not a reload.
-- Zustand is planned for the game's fast-changing runtime state (step 4).
+- Milo's position and trip are a plain `Milo` object owned by the Game tab, never saved. No store library is needed.
 
-## Event bus (Built, no listeners yet)
+## Event bus (Built)
 
 `src/events/bus.ts` is the only link between dashboard and game. Add event types to `AppEvents`.
 
 ```
-DoneCheckbox → repo.setDone() → saved to IndexedDB → emit('task:completed') → [step 5: game bridge → sticky note]
+DoneCheckbox → repo.setDone() → saved to IndexedDB → emit('task:completed') → game/bridge → sticky note
+                                                     → emit('day:cleared')    → game/bridge → coins
 ```
 
-- Payload: `key`, `taskId`, `occurrenceDate` (scheduled day), `title`, `source`, `completedAt`.
+- `task:completed` payload: `key`, `taskId`, `occurrenceDate` (scheduled day), `title`, `source`, `completedAt`.
 - Emitted once per new tick, after it's stored. Unticking emits nothing; **re-ticking emits again with the same `key`**.
-- So the game must keep a saved ledger of rewarded keys and ignore repeats. Otherwise re-ticking farms notes.
-- Delivery is in-memory, so an event is lost if the app closes at that instant. Step 5 should decide whether that needs
-  a catch-up pass at startup.
-- Start the game's listener in `main.tsx`, not in the Game tab, which is usually unmounted.
+- `day:cleared` (`date`) follows a tick that leaves nothing planned for today unticked. It can repeat on the same day.
+- So every payout goes through `payOnce` in `game/save.ts`, which records its key in `rewards` in the same transaction.
+  Bonus keys are `day|YYYY-MM-DD`.
+- Delivery is in-memory, so an event is lost if the app closes at that instant. Accepted: the window is milliseconds.
+- The game's listener starts in `main.tsx`, because the Game tab is usually unmounted.
 - A listener that throws is logged and skipped.
 
 ## Calendar model (Built)
@@ -121,7 +144,9 @@ One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `
 | `notes` | Built, v2 | id, title, body (plain text), folderId, style, createdAt, updatedAt |
 | `folders` | Built, v2 | id, name, parentId (one level of nesting), defaultStyle, createdAt |
 | `settings` | Built, v2 | key/value rows; so far only `defaultNoteStyle` |
-| `game` | Step 4 | saved game and rewarded-completion ledger |
+| `ink` | Built, v3 | one row per handwritten note: noteId, layout width, strokes |
+| `game` | Built, v3 | one row, `save`: the `GameSave` in `game/logic/types.ts` |
+| `rewards` | Built, v3 | key and time of every payout, so nothing pays twice |
 | `claudeItems` | Step 11 | manual projects, links and inbox items |
 | `papers` | Step 12 | paper metadata, notes, and PDF blobs |
 
@@ -137,7 +162,7 @@ Defined in `src/notes/style.ts` and stored on each note as `note.style`.
 | `textColor` | `#rrggbb` | `#2b2926` |
 | `accentColor` | `#rrggbb`; header bar, text selection, list edge | `#e0b93b` |
 | `headerBar` | boolean | `false` |
-| `font` | `patrick · caveat · brush · serif · sans · mono` | `patrick` |
+| `font` | any `FontId` in `style.ts`: notebook fonts, or common ones such as Arial and Times New Roman | `patrick` |
 | `titleFont` | a font, or `null` for same as body | `brush` |
 | `fontSize` | px, 14–36 | `20` |
 | `lineHeight` | multiplier, 1.2–2.4 | `1.6` |
@@ -156,22 +181,31 @@ Defined in `src/notes/style.ts` and stored on each note as `note.style`.
 ## Note editing (Built)
 
 `NoteEditor` copies the note into local state, then autosaves 400 ms after the last change and whenever the note closes or
-the page is hidden. Two browser tabs editing the same note: the last save wins.
+the page is hidden. Two browser tabs editing the same note: the last save wins. Undo and redo cover handwriting
+only, while the note stays open.
 
-## Isometric scene and camera (Planned, steps 4 and 7)
+**Handwriting**
 
-SVG, one continuous world. Layers from back to front:
+- A stroke is tool, color, size and a flat `x, y, pressure` list. `perfect-freehand` turns it into an SVG shape.
+- Ink must stay on the words and lines it was drawn over. So once a note has ink, its page is always laid out at the width
+  it was first drawn at (`ink.width`) and scaled to fit the screen by `PageFrame`. Don't reflow it.
+- Pen and mouse always draw. Fingers draw until a real pen is seen, then they scroll, and touches just after the pen are
+  ignored as a resting palm. "Draw with finger" overrides this.
+- The layer needs `touch-action: none` to receive pen strokes, so `InkLayer` scrolls for fingers itself.
 
-1. Ground tiles, paths
-2. Interior floors
-3. Interior back walls
-4. Depth-sorted by `x + y`: furniture, sticky notes, characters, props
-5. Cutaway (camera-facing) walls: fade to 0 when Milo is inside
-6. Roofs: fade to 0 when Milo is inside
-7. Speech bubbles, markers
-8. HUD, as HTML above the SVG
+## Isometric scene and camera (Outdoors built; interiors are step 7)
 
-Known problem to solve in step 7: with several buildings, layers 2–6 must be sorted per building, or a character standing
-in front of one building would be drawn behind its wall.
+SVG in one continuous world. Logic uses tiles; `scene/iso.ts` converts to pixels. React draws things that rarely change,
+while the animation loop in `Scene.tsx` writes Milo's and the camera's transforms straight to the DOM every frame.
 
-Camera: follows Milo with a smooth lerp, and pulls back slightly when he is indoors. Door tiles are the only trigger.
+**Draw order:** ground, then everything else sorted by depth. Depth is `x + y`, but the shop covers many tiles, so things
+are first split into behind it and in front of it (`inFrontOfShop`). React re-renders only when Milo's depth changes.
+The HUD is HTML outside the SVG.
+
+**Camera:** follows Milo with a smooth lerp.
+
+**Behind the shop:** the whole shop fades to 40% so Milo stays visible.
+
+**For step 7:** the shop's walls and roof are already separate groups, `shop-cutaway` and `shop-roof`, to fade when Milo is
+inside. Still to add: floors, back walls, furniture, door tiles as the only trigger, and a slight camera pull-back. With
+several buildings, the behind/in-front split must be made per building.

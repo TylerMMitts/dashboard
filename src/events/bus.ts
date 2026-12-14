@@ -18,15 +18,22 @@ export interface TaskCompleted {
   completedAt: number
 }
 
+/** Everything planned for today is ticked. Can fire again the same day if a task is added or re-ticked. */
+export interface DayCleared {
+  date: string
+}
+
 /** Every event in the app. Add new ones here to get typed `emit` and `on`. */
 export interface AppEvents {
   'task:completed': TaskCompleted
+  'day:cleared': DayCleared
 }
 
 type Listener<K extends keyof AppEvents> = (payload: AppEvents[K]) => void
 
 const listeners: { [K in keyof AppEvents]: Set<Listener<K>> } = {
   'task:completed': new Set(),
+  'day:cleared': new Set(),
 }
 
 /** Subscribe. Returns the unsubscribe function. */

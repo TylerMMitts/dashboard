@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { paramFromHash, TABS, tabFromHash } from './tabs'
+import { pathFromHash, TABS, tabFromHash } from './tabs'
 
 describe('tabFromHash', () => {
   it('resolves every tab from its own link', () => {
@@ -8,8 +8,8 @@ describe('tabFromHash', () => {
 
   it('ignores deeper path segments', () => {
     expect(tabFromHash('#/notes/some-note-id')).toBe('notes')
-    expect(paramFromHash('#/notes/some-note-id')).toBe('some-note-id')
-    expect(paramFromHash('#/notes')).toBeUndefined()
+    expect(pathFromHash('#/notes/folder/abc')).toBe('folder/abc')
+    expect(pathFromHash('#/notes')).toBe('')
   })
 
   it('falls back to the dashboard', () => {

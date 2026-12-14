@@ -1,5 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { CalendarItem, Completion } from '../calendar/types'
+import type { GameSave, Reward } from '../game/logic/types'
+import type { Ink } from '../notes/ink'
 import type { Folder, Note, Setting } from '../notes/types'
 
 /**
@@ -12,6 +14,9 @@ export const db = new Dexie('paper-trail') as Dexie & {
   notes: EntityTable<Note, 'id'>
   folders: EntityTable<Folder, 'id'>
   settings: EntityTable<Setting, 'key'>
+  ink: EntityTable<Ink, 'noteId'>
+  game: EntityTable<GameSave, 'id'>
+  rewards: EntityTable<Reward, 'key'>
 }
 
 db.version(1).stores({
@@ -34,3 +39,10 @@ db.version(2)
       delete item.weekdays
     }),
   )
+
+// v3: handwriting on notes, and the game.
+db.version(3).stores({
+  ink: 'noteId',
+  game: 'id',
+  rewards: 'key',
+})
