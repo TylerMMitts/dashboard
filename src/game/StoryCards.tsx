@@ -43,7 +43,7 @@ export function NextMilestone({ save }: { save: GameSave }) {
 }
 
 /** The scene on screen, one line at a time. Sits under the world and never blocks anything. */
-export function StoryDialogue({ sceneId }: { sceneId: string }) {
+export function StoryDialogue({ sceneId, hero }: { sceneId: string; hero: string }) {
   const [index, setIndex] = useState(0)
   const scene = SCENES.find((s) => s.id === sceneId)
   const close = () => void play((s) => (s.story.showing === sceneId ? closeScene(s) : s))
@@ -54,7 +54,7 @@ export function StoryDialogue({ sceneId }: { sceneId: string }) {
   return (
     <section className="story-dialogue sketch bg-sheet" aria-label="Story">
       <div className="min-h-14" aria-live="polite">
-        {speaker && <p className="font-brush text-lg leading-tight">{speaker}</p>}
+        {speaker && <p className="font-brush text-lg leading-tight">{speaker === 'Hero' ? hero : speaker}</p>}
         <p className={speaker ? '' : 'italic'}>{line}</p>
       </div>
       <div className="mt-2 flex justify-end gap-2">

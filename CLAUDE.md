@@ -53,6 +53,8 @@ STATUS and INTEGRATIONS. Keep this file under 150 lines.
 
 ## Gotchas
 
+- "Milo" is only the working name of the main character. The player picks the real one, so text on screen must use
+  `heroName(save)` from `src/game/logic/hero.ts`, and no pronouns.
 - The user keeps real data at `localhost:5173`. Test at `http://app.localhost:5173`, which has its own separate storage.
 - TypeScript is pinned to 6.0.x: `typescript-eslint` doesn't support 7 yet (peer range `<6.1.0`).
 - The dev server uses `strictPort` 5173 on purpose. IndexedDB is per-origin, so a different port would look like lost data.

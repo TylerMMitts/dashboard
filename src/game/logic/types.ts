@@ -78,6 +78,8 @@ export type Act = 1 | 2 | 3 | 4 | 5
 /** The whole saved game. One row in the database. */
 export interface GameSave {
   id: 'save'
+  /** The main character's name. Empty until the player has chosen one. */
+  heroName: string
   worldNotes: WorldNote[]
   /** Deposited notes, ready to spend. */
   stockpile: number

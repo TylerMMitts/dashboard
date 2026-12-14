@@ -1,4 +1,5 @@
 import { isColor, PAPER } from './catalog'
+import { heroName } from './hero'
 import type { GameSave, Item, ShopLook, Spot } from './types'
 import {
   buildings,
@@ -184,7 +185,7 @@ export function whyNot(save: GameSave, moving: Pick<Item, 'id' | 'kind' | 'turne
   // Milo must still be able to reach every note and every door.
   const canReach = reachable(DOOR.inside, makeCanStep(save.upgrades, [...solidRects(others), area]))
   const places = [...NOTE_SPOTS, ...buildings(save.upgrades).map((b) => b.door.inside)]
-  return places.every(canReach) ? null : "Milo couldn't get past."
+  return places.every(canReach) ? null : `${heroName(save)} couldn't get past.`
 }
 
 /** A legal spot for something new: indoors for furniture, by the shop for the rest. */

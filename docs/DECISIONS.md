@@ -216,3 +216,9 @@ buildings need free land, or a migration that moves items.
 **Decision:** Raise story gates, hangars, decorations and pets by roughly 30%. Plane parts stay near their old price per level, but
 there are more tracks and levels. Payouts and the value of a note are unchanged.
 **Consequences:** The story takes 219 tasks by recycling only, or 136 with deliveries. Things already bought are not charged again.
+
+## 2026-12-14 — The player names the main character
+
+**Context:** The user wants to choose the name at the start instead of always playing Milo.
+**Decision:** `save.heroName`, asked for on the first screen of the game. "Milo" stays as the working name in code and docs.
+**Consequences:** Text on screen goes through `heroName()` and avoids pronouns. A test checks the story for the old name.

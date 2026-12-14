@@ -15,6 +15,12 @@ and buildings are priced in `src/game/logic/catalog.ts`, furniture and other ite
 | Part Stations, factory lines | 9 | Not yet implemented; the Factory Floor is only a building so far |
 | Daily delivery board, museum, journal | 10 | Not yet implemented |
 
+## The main character
+
+The game opens by asking for the shopkeeper's name (up to 16 letters), and won't start without one. Games begun before this
+existed are asked once too. It can be changed later under Decorate, Outside. The docs and code say "Milo"; the player never sees that
+name, and text shown to the player uses no pronouns for the character.
+
 ## Where notes and bonuses come from
 
 - **One finished task = one sticky note** on the grass. Each day of a repeating task counts separately. Unticking and

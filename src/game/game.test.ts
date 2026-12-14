@@ -5,6 +5,7 @@ import { blankFields, createItem, deleteItem, setDone } from '../calendar/repo'
 import { db } from '../db/db'
 import { startGameBridge } from './bridge'
 import { ALL_DONE_BONUS, BIG_ORDERS, CARRY_LIMIT, COINS_PER_NOTE, DESTINATIONS, PART_IDS, UPGRADES, type PartId } from './logic/catalog'
+import { nameHero } from './logic/hero'
 import { buyItem, canPaint, chooseStyle, colorItem, ITEM_KINDS, itemInfo, packItem, paintShop, placeItem, solidRects, turnItem, whyNot } from './logic/items'
 import { toV4, toV5, type SaveV4 } from './logic/migrate'
 import { Milo } from './logic/milo'
@@ -227,6 +228,24 @@ describe('story', () => {
     const closed = closeScene(first)
     expect(deposit(dropNote(closed, 'x', ''), ['x']).story.showing).toBeNull()
     expect(new Set(SCENES.map((s) => s.id)).size).toBe(SCENES.length)
+  })
+})
+
+describe('naming the main character', () => {
+  it('starts unnamed, trims, and refuses a blank name', () => {
+    const save = newGame()
+    expect(save.heroName).toBe('')
+    expect(nameHero(save, '   ')).toBe(save)
+    const named = nameHero(save, '  Robin ')
+    expect(named.heroName).toBe('Robin')
+    expect(nameHero(named, '')).toBe(named)
+    expect(nameHero(save, 'x'.repeat(40)).heroName).toHaveLength(16)
+  })
+
+  it('never shows the old fixed name', () => {
+    const text = JSON.stringify(SCENES) + storyLock(nameHero(shop(), 'Robin'), 'factory-floor')
+    expect(text).not.toContain('Milo')
+    expect(text).toContain('Robin')
   })
 })
 

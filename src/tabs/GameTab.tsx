@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { useToday } from '../calendar/useCalendar'
 import { Design } from '../game/Design'
 import { ALL_DONE_BONUS, CARRY_LIMIT } from '../game/logic/catalog'
+import { heroName } from '../game/logic/hero'
 import { Milo } from '../game/logic/milo'
 import { deposit } from '../game/logic/rules'
 import type { GameSave } from '../game/logic/types'
+import { NameHero } from '../game/NameHero'
 import { Panel } from '../game/Panel'
 import { play, useAllDonePaid, useGame } from '../game/save'
 import { Scene } from '../game/scene/Scene'
@@ -12,7 +14,8 @@ import { StoryDialogue } from '../game/StoryCards'
 
 export function GameTab() {
   const save = useGame()
-  return save ? <Game save={save} /> : null
+  if (!save) return null
+  return save.heroName ? <Game save={save} /> : <NameHero />
 }
 
 function Game({ save }: { save: GameSave }) {
@@ -41,6 +44,7 @@ function Game({ save }: { save: GameSave }) {
     if (import.meta.env.DEV) Object.assign(window, { milo })
   }, [milo])
 
+  const hero = heroName(save)
   const waiting = save.worldNotes.filter((note) => !taken.has(note.id))
 
   function sendMilo() {
@@ -78,10 +82,10 @@ function Game({ save }: { save: GameSave }) {
                 />
               </div>
             </div>
-            {save.story.showing && <StoryDialogue key={save.story.showing} sceneId={save.story.showing} />}
+            {save.story.showing && <StoryDialogue key={save.story.showing} sceneId={save.story.showing} hero={hero} />}
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
               <button className="btn btn-main" disabled={waiting.length === 0 || busy} onClick={sendMilo}>
-                Send Milo
+                Send {hero}
               </button>
               {save.upgrades.includes('open-sign') && (
                 <button className="btn" onClick={() => setDesigning(true)}>
@@ -90,10 +94,10 @@ function Game({ save }: { save: GameSave }) {
               )}
               <p className="min-w-48 flex-1" role="status">
                 {busy
-                  ? 'Milo is on his way.'
+                  ? `${hero} is on the way.`
                   : waiting.length === 0
                     ? 'The grass is clear. Finish a task on your calendar and a sticky note will land here.'
-                    : `${waiting.length === 1 ? '1 sticky note is' : `${waiting.length} sticky notes are`} waiting. Milo can carry ${CARRY_LIMIT} at a time.`}
+                    : `${waiting.length === 1 ? '1 sticky note is' : `${waiting.length} sticky notes are`} waiting. ${hero} can carry ${CARRY_LIMIT} at a time.`}
               </p>
             </div>
             {allDone && (

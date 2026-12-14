@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { newId } from '../db/newId'
 import { SketchCard } from '../ui/SketchCard'
 import { NameField, Swatches } from './Controls'
+import { MAX_NAME } from './logic/catalog'
+import { nameHero } from './logic/hero'
 import {
   buyItem,
   canPaint,
@@ -298,8 +300,9 @@ function Outside({ save }: { save: GameSave }) {
   const { look } = save
   return (
     <>
-      <Section title="Sign">
-        <NameField key={look.name} label="Name of the shop" value={look.name} max={MAX_SHOP_NAME} onSave={(name) => void play((s) => nameShop(s, name))} />
+      <Section title="Names">
+        <NameField key={`hero ${save.heroName}`} label="Shopkeeper" value={save.heroName} max={MAX_NAME} onSave={(name) => void play((s) => nameHero(s, name))} />
+        <NameField key={look.name} label="Shop, for the sign on the roof" value={look.name} max={MAX_SHOP_NAME} optional onSave={(name) => void play((s) => nameShop(s, name))} />
       </Section>
       {canPaint(save, 'walls') ? (
         <>

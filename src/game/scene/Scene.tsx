@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { heroName } from '../logic/hero'
 import { solidRects } from '../logic/items'
 import type { Milo } from '../logic/milo'
 import type { Flight, GameSave, WorldNote } from '../logic/types'
@@ -18,7 +19,7 @@ export function StillScene({ save }: { save: GameSave }) {
       viewBox="-280 60 760 460"
       className="scene w-full"
       role="img"
-      aria-label={`Milo outside his shop. ${save.worldNotes.length} sticky notes on the grass.`}
+      aria-label={`${heroName(save)} outside the shop. ${save.worldNotes.length} sticky notes on the grass.`}
     >
       <World
         save={save}
@@ -119,7 +120,7 @@ export function Scene({
       className="scene h-full w-full"
       onClick={onGroundClick}
       role="img"
-      aria-label="The shop and the street. Use the Send Milo button, or tap a sticky note, to collect notes."
+      aria-label={`The shop and the street. Use the Send ${heroName(save)} button, or tap a sticky note, to collect notes.`}
     >
       <g ref={camera}>
         <World

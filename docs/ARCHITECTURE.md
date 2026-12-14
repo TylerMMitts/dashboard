@@ -56,6 +56,7 @@ src/
       planes.ts          the same for planes, flights and orders
       story.ts           scenes, acts, and which purchase comes next
       migrate.ts         converts version 3 and 4 saves
+      hero.ts            the main character's name, chosen by the player
       world.ts           map, buildings and doors, note spots, pathfinding
       milo.ts            Milo's errands and movement
     save.ts              EVERY game read and write; pays each reward once
@@ -71,6 +72,7 @@ src/
     scene/PlaneDrawing.tsx a plane drawn from its upgrade levels
     scene/patterns.tsx   wallpapers and floors
     scene/art.tsx        ground, Milo, sticky notes
+    NameHero.tsx         first screen: name the main character
     Design.tsx           design mode screen: catalog, chosen item, wallpaper, paint
     Controls.tsx         color swatches and name field
     Panel.tsx            side panel: stockpile and build list

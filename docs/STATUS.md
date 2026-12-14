@@ -22,6 +22,7 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 - **Step 7:** walk-in interiors for the shop, workshop, paint shop and hangars. With it, at the user's request: six plane upgrade
   tracks that each change the drawing, plane paint and names, 58 placeable items, design mode, wallpapers and floors, two
   shop expansions, and prices up by about 30%.
+- **Requested after step 7:** the player names the main character when the game first opens.
 
 ## In Progress
 

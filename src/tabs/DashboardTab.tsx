@@ -2,6 +2,7 @@ import { TodayTasks } from '../calendar/TodayTasks'
 import { parseDay } from '../calendar/dates'
 import { useDoneCounts, useToday } from '../calendar/useCalendar'
 import { ALL_DONE_BONUS } from '../game/logic/catalog'
+import { shopTitle } from '../game/logic/hero'
 import { useAllDonePaid, useGame } from '../game/save'
 import { StillScene } from '../game/scene/Scene'
 import { SketchCard } from '../ui/SketchCard'
@@ -23,12 +24,12 @@ export function DashboardTab() {
           <TodayTasks />
           {allDone && (
             <p className="mt-4 bg-sticky px-3 py-1">
-              Everything for today is done! Milo's shop got a bonus of {ALL_DONE_BONUS} coins.
+              Everything for today is done! The shop got a bonus of {ALL_DONE_BONUS} coins.
             </p>
           )}
         </SketchCard>
 
-        <SketchCard title="Milo's shop" className="md:row-span-2">
+        <SketchCard title={game ? shopTitle(game) : 'Your shop'} className="md:row-span-2">
           {game && (
             <>
               <StillScene save={game} />
@@ -36,7 +37,7 @@ export function DashboardTab() {
                 <p className="text-pencil">
                   {game.worldNotes.length === 0
                     ? 'Each task you finish drops a sticky note here.'
-                    : `${game.worldNotes.length === 1 ? '1 sticky note is' : `${game.worldNotes.length} sticky notes are`} waiting for Milo.`}
+                    : `${game.worldNotes.length === 1 ? '1 sticky note is' : `${game.worldNotes.length} sticky notes are`} waiting${game.heroName && ` for ${game.heroName}`}.`}
                 </p>
                 <a className="btn" href="#/game">
                   Visit the shop

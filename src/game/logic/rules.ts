@@ -13,6 +13,7 @@ import { NOTE_COLORS, NOTE_SPOTS } from './world'
 export function newGame(): GameSave {
   return {
     id: 'save',
+    heroName: '',
     worldNotes: [],
     stockpile: 0,
     coins: 0,

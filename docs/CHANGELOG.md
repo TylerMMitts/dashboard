@@ -10,6 +10,7 @@ Newest first. 2–5 bullets per session.
 - **Requested (user):** a shop designer with 58 items to place by hand, wallpapers, floors, paint and a name sign. Pets and old
   decorations became items too.
 - **Requirement change (user):** higher costs for a longer game. The story now takes 136–219 tasks instead of 105–166.
+- **Requirement change (user):** the player names the main character at the start; the game no longer calls them Milo.
 - Database version 5 converts older games. Added two shop expansions and two far destinations.
 
 ## 2026-12-14 — Step 6: story, upgradeable planes, pet shop
