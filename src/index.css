@@ -108,6 +108,35 @@ body::after {
   }
 }
 
+.tab-badge {
+  min-width: 1.3rem;
+  padding: 0 0.3rem;
+  border: 1.5px solid var(--color-ink);
+  border-radius: 8px 10px 7px 9px;
+  background: var(--color-sticky);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  line-height: 1.2rem;
+  text-align: center;
+}
+
+/* Portrait tablets: icon above label, so all seven tabs fit. */
+@media (max-width: 899px) {
+  .tab {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 0;
+    padding-inline: 0.25rem;
+    font-size: 1rem;
+  }
+
+  .tab-badge {
+    position: absolute;
+    top: 2px;
+    left: calc(50% + 10px);
+  }
+}
+
 @media (max-width: 639px) {
   .tabbar {
     position: fixed;
@@ -164,112 +193,115 @@ body::after {
   }
 }
 
-/* ---------- Controls ---------- */
-.btn,
-.chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0.25rem 0.85rem;
-  border: 2px solid var(--color-ink);
-  border-radius: 14px 22px 12px 20px / 20px 12px 22px 14px;
-  background: var(--color-sheet);
-  cursor: pointer;
-}
+/* ---------- Controls. In the components layer so Tailwind classes on an element can override them ---------- */
+@layer components {
+  .btn,
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0.25rem 0.85rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 14px 22px 12px 20px / 20px 12px 22px 14px;
+    background: var(--color-sheet);
+    cursor: pointer;
+  }
 
-.chip {
-  padding-inline: 0.5rem;
-  border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
-}
+  .chip {
+    padding-inline: 0.5rem;
+    border-color: color-mix(in srgb, var(--color-ink) 45%, transparent);
+  }
 
-.chip[aria-pressed='true'] {
-  border-color: var(--color-ink);
-  background: var(--color-sticky);
-}
+  .chip[aria-pressed='true'] {
+    border-color: var(--color-ink);
+    background: var(--color-sticky);
+  }
 
-.btn-main {
-  background: var(--color-ink);
-  color: var(--color-sheet);
-}
+  .btn-main {
+    background: var(--color-ink);
+    color: var(--color-sheet);
+  }
 
-.btn-quiet {
-  border-color: transparent;
-  background: none;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
+  .btn-quiet {
+    border-color: transparent;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 
-.btn:active,
-.chip:active {
-  transform: translateY(1px);
-}
+  .btn:active,
+  .chip:active {
+    transform: translateY(1px);
+  }
 
-.field {
-  display: grid;
-  gap: 0.2rem;
-  min-width: 0;
-}
+  .field {
+    display: grid;
+    gap: 0.2rem;
+    min-width: 0;
+  }
 
-.field input,
-.field textarea {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 0.35rem 0.6rem;
-  border: 2px solid var(--color-ink);
-  border-radius: 10px 16px 9px 14px / 14px 9px 16px 10px;
-  background: #fffefa;
-}
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.35rem 0.6rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 10px 16px 9px 14px / 14px 9px 16px 10px;
+    background: #fffefa;
+  }
 
-.field input:disabled {
-  opacity: 0.4;
-}
+  .field input:disabled {
+    opacity: 0.4;
+  }
 
-/* Checkbox with a drawn tick. ::before enlarges the tap area without moving the layout. */
-.check {
-  position: relative;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  appearance: none;
-  border: 2px solid var(--color-ink);
-  border-radius: 5px 8px 4px 7px / 7px 4px 8px 5px;
-  background: #fffefa;
-  cursor: pointer;
-}
+  /* Checkbox with a drawn tick. ::before enlarges the tap area without moving the layout. */
+  .check {
+    position: relative;
+    flex: none;
+    width: 22px;
+    height: 22px;
+    appearance: none;
+    border: 2px solid var(--color-ink);
+    border-radius: 5px 8px 4px 7px / 7px 4px 8px 5px;
+    background: #fffefa;
+    cursor: pointer;
+  }
 
-.check::before {
-  content: '';
-  position: absolute;
-  inset: -11px;
-}
+  .check::before {
+    content: '';
+    position: absolute;
+    inset: -11px;
+  }
 
-.check:checked {
-  background: var(--color-sticky)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232b2926' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.500l4 4.500 8.500-11'/%3E%3C/svg%3E")
-    center / 100% no-repeat;
-}
+  .check:checked {
+    background: var(--color-sticky)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%232b2926' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 10.500l4 4.500 8.500-11'/%3E%3C/svg%3E")
+      center / 100% no-repeat;
+  }
 
-.editor {
-  width: min(34rem, calc(100vw - 1.5rem));
-  max-height: calc(100dvh - 1.5rem);
-  margin: auto;
-  padding: 1.25rem;
-  overflow-y: auto;
-  border: 2px solid var(--color-ink);
-  border-radius: 22px 14px 24px 12px / 14px 24px 12px 22px;
-  background: var(--color-sheet);
-  color: var(--color-ink);
-}
+  .editor {
+    width: min(34rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
+    margin: auto;
+    padding: 1.25rem;
+    overflow-y: auto;
+    border: 2px solid var(--color-ink);
+    border-radius: 22px 14px 24px 12px / 14px 24px 12px 22px;
+    background: var(--color-sheet);
+    color: var(--color-ink);
+  }
 
-.editor:focus-visible {
-  outline: none;
-}
+  .editor:focus-visible {
+    outline: none;
+  }
 
-.editor::backdrop {
-  background: rgb(43 41 38 / 0.35);
+  .editor::backdrop {
+    background: rgb(43 41 38 / 0.35);
+  }
 }
 
 /* ---------- Calendar: FullCalendar's classic theme, recolored through its own variables ---------- */
@@ -318,4 +350,169 @@ body::after {
 .is-done .event-title {
   text-decoration: line-through;
   color: var(--color-pencil);
+}
+
+/* ---------- Notes: the paper. Every variable comes from styleVars() in notes/style.ts ---------- */
+.note-paper {
+  position: relative;
+  width: 100%;
+  max-width: var(--page-width);
+  margin-inline: auto;
+  border: 1.5px solid rgb(43 41 38 / 0.45);
+  border-radius: 3px 8px 4px 10px / 8px 3px 10px 4px;
+  background: var(--paper);
+  color: var(--text);
+  caret-color: var(--text);
+  font-family: var(--font);
+  font-size: var(--size);
+  line-height: var(--line);
+  overflow: hidden;
+}
+
+.note-paper[data-shadow] {
+  box-shadow: 4px 6px 0 rgb(43 41 38 / 0.16);
+}
+
+.note-paper ::selection {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.note-header-bar {
+  height: 1.1rem;
+  background: var(--accent);
+}
+
+.note-title {
+  padding: 1.5rem clamp(1.25rem, 7%, 4rem) 0.5rem;
+  font-family: var(--title-font);
+  font-size: 1.6em;
+  line-height: 1.25;
+}
+
+.note-body {
+  min-height: max(20rem, 60dvh);
+  padding: 0 clamp(1.25rem, 7%, 4rem) var(--line);
+  /* Pull the rules up from the bottom of each line box to sit just under the letters. */
+  background-position: 0 calc((var(--size) - var(--line)) / 2);
+}
+
+.note-body[data-paper='lined'] {
+  background-image: linear-gradient(transparent calc(100% - 1px), var(--rule) 0);
+  background-size: 100% var(--line);
+}
+
+.note-body[data-paper='grid'] {
+  background-image:
+    linear-gradient(transparent calc(100% - 1px), var(--rule) 0),
+    linear-gradient(90deg, transparent calc(100% - 1px), var(--rule) 0);
+  background-size: var(--line) var(--line);
+}
+
+.note-body[data-paper='dots'] {
+  background-image: radial-gradient(circle, var(--rule) 1.5px, transparent 2px);
+  background-size: var(--line) var(--line);
+}
+
+.note-paper:has([data-paper='grain']) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .7' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .33 0 0 0 1 -.38'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+.growing {
+  display: grid;
+}
+
+.growing::after,
+.growing textarea {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.growing::after {
+  content: attr(data-value) ' ';
+  visibility: hidden;
+}
+
+.growing textarea {
+  resize: none;
+  overflow: hidden;
+  background: none;
+  color: inherit;
+  outline: none; /* the caret shows focus, as in any text editor */
+}
+
+.note-body .growing {
+  min-height: inherit; /* tapping anywhere on the page starts writing */
+}
+
+.growing textarea::placeholder {
+  color: inherit;
+  opacity: 0.6;
+}
+
+.note-card {
+  display: block;
+  padding: 0.4rem 0.7rem;
+  border: 1.5px solid rgb(43 41 38 / 0.45);
+  border-left-width: 7px;
+  border-radius: 3px 8px 4px 10px / 8px 3px 10px 4px;
+}
+
+.note-card[aria-current] {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.style-panel {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  overflow-y: auto;
+  border: 2px solid var(--color-ink);
+  border-radius: 14px 22px 12px 20px / 20px 12px 22px 14px;
+  background: var(--color-sheet);
+}
+
+/* On phones the panel is a half-height sheet above the tab bar, so the note stays visible. */
+@media (max-width: 767px) {
+  .style-panel {
+    position: fixed;
+    inset: auto 0.5rem calc(64px + env(safe-area-inset-bottom));
+    z-index: 5;
+    max-height: 45dvh;
+  }
+}
+
+.style-panel input[type='range'] {
+  display: block;
+  width: 100%;
+  height: 44px;
+  accent-color: var(--color-ink);
+}
+
+.preset {
+  min-height: 48px;
+  padding: 0.25rem 0.4rem;
+  border: 1.5px solid rgb(43 41 38 / 0.5);
+  border-top-width: 6px;
+  border-radius: 3px 8px 4px 10px / 8px 3px 10px 4px;
+  font-size: 0.9375rem;
+  line-height: 1.15;
+  cursor: pointer;
+}
+
+.swatch {
+  flex: none;
+  width: 44px;
+  height: 36px;
+  padding: 2px;
+  border: 2px solid var(--color-ink);
+  border-radius: 10px 14px 9px 12px / 12px 9px 14px 10px;
+  background: var(--color-sheet);
+  cursor: pointer;
 }

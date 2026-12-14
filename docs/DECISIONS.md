@@ -81,3 +81,37 @@ repeating item gives it a new key, so re-ticking that day could pay once more. A
 **Context:** Calendar apps often offer "this one / this and later / all" for edits as well as deletes.
 **Decision:** Offer the three choices for deleting only. Edits apply to every repeat, and the editor says so.
 **Consequences:** Simple data model. To change one day, delete that day and add a one-off.
+
+## 2026-12-14 — Unfinished one-offs stay in the past, in their own tab with a Trash
+
+**Context:** The user decided that unfinished tasks must not carry over to today. They want a tab for them, and a way to throw
+them in the trash.
+**Decision:** A seventh top-level tab, Unfinished, lists past unticked one-offs with "Do today" and "Throw away", beside a
+Trash that can be restored or emptied. Deleting a whole event in the calendar uses the same Trash. Missed days of repeating
+events are left out, since one skipped weekly class would otherwise add an entry every week.
+**Consequences:** Trashing is a soft delete (`trashedAt`), so every query for active items must exclude it. Notes have no Trash
+yet: deleting one asks first and is permanent.
+
+## 2026-12-14 — Own repeat rules instead of an iCalendar (RRULE) library
+
+**Context:** The user asked for more repeat options, such as biweekly. The `rrule` library covers everything but adds a
+dependency and a format far larger than we need.
+**Decision:** A small `Repeat` type with day, week, month and year units, an interval, and three monthly rules. Replaces the
+`weekdays` field; database version 2 migrates existing items.
+**Consequences:** Easy to test and display. Importing calendars from other apps would need a translation step. Short months use
+their last day, whereas iCalendar skips them.
+
+## 2026-12-14 — Notes are plain text
+
+**Context:** The spec asks for per-note appearance, not formatting inside a note. A rich-text editor would be the largest
+dependency in the app.
+**Decision:** A title and a plain-text body in auto-growing textareas. The accent color drives the header bar and text
+selection, which the spec allows ("headings, or a header bar").
+**Consequences:** No bold, lists or highlights inside a note. If wanted later, existing bodies can be imported as paragraphs.
+
+## 2026-12-14 — Four more bundled fonts, loaded with the Notes tab
+
+**Context:** Notes need handwriting, serif, sans and monospace choices.
+**Decision:** Caveat, Lora, Nunito and Courier Prime from `@fontsource`, imported by `NotesTab`. Patrick Hand and Caveat Brush
+are reused.
+**Consequences:** Browsers download only the fonts a page actually uses.

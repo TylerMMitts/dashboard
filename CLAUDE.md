@@ -1,14 +1,15 @@
 # Paper Trail: project orientation
 
-A local-first, multi-tab dashboard (Dashboard, Calendar, Notes, Claude, Grad School, Game) for desktop and tablet, drawn
+A local-first, multi-tab dashboard (Dashboard, Calendar, Unfinished, Notes, Claude, Grad School, Game) for desktop and tablet, drawn
 like an old stick-figure Flash game on off-white paper. Finishing real tasks in the dashboard drops sticky notes into
 "The Paper Trail", an isometric game where Milo collects them to run a paper shop. React + TypeScript + Vite + Tailwind;
 no backend, all data stays in the browser.
 
 ## Current state
 
-- **Current step:** Step 2 (calendar, event bus, live Dashboard tasks) is done and waiting for the user's review.
-- **Next step:** Step 3: notes with full per-note styling.
+- **Current step:** Step 3 (notes) plus requested calendar changes (flexible repeats, Unfinished tab, Trash) are done and
+  waiting for the user's review.
+- **Next step:** Step 4: game scene and core loop. Ask the note-source question in STATUS first.
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test
@@ -59,4 +60,6 @@ STATUS and INTEGRATIONS. Keep this file under 150 lines.
 - If the dev page goes blank with "does not provide an export named…", restart `npm run dev`. Vite can cache a file it
   read while it was being written.
 - FullCalendar is v7: plugins come from `@fullcalendar/react/…` subpaths. Don't install v6's separate packages.
+- Our control classes (`.btn`, `.chip`, `.field`…) are in `@layer components` so Tailwind classes can override them. CSS
+  outside a layer beats every Tailwind utility; only calendar and note-paper styles should be there.
 - `.sketch` uses `::before` for its second outline, so don't put another `::before` on the same element.

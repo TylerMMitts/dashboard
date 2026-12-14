@@ -34,3 +34,17 @@ export function formatTime(time: TimeString): string {
     minute: '2-digit',
   })
 }
+
+/** Whole days from `a` to `b`. Uses UTC so clock changes don't produce 23- or 25-hour days. */
+export function daysBetween(a: DayString, b: DayString): number {
+  return (Date.parse(b) - Date.parse(a)) / 86_400_000
+}
+
+export function daysInMonth(day: DayString): number {
+  const date = parseDay(day)
+  return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
+}
+
+export function formatDay(day: DayString, options: Intl.DateTimeFormatOptions): string {
+  return parseDay(day).toLocaleDateString(undefined, options)
+}

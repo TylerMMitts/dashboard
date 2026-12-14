@@ -3,7 +3,7 @@
 A hand-drawn personal dashboard for desktop and tablet. Finishing real tasks fuels a small game about Milo, a stick
 figure running a paper shop. Everything is stored in your browser; there is no server or account.
 
-**Early days:** the calendar and task list work. Notes and the game come next.
+**Early days:** the calendar, task list and notes work. The game comes next.
 
 ## Setup
 
@@ -23,8 +23,10 @@ works on any static host.
 |---|---|
 | Tabs, sketch look, responsive layout | Live |
 | Dashboard | Live task list and counts; the game preview is a static drawing |
-| Calendar | Live: month/week/day, repeating events, checkboxes |
-| Notes, Claude, Grad School, Game | Placeholder |
+| Calendar | Live: month/week/day, flexible repeats, checkboxes |
+| Unfinished | Live: past unticked tasks, and a Trash |
+| Notes | Live: folders, search, per-note styling |
+| Claude, Grad School, Game | Placeholder |
 | Canvas sync | Not built |
 
 Progress: [docs/STATUS.md](docs/STATUS.md). Integration details: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).

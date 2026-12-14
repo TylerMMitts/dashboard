@@ -15,7 +15,6 @@ import { useMemo, useState } from 'react'
 import { DoneCheckbox } from '../calendar/DoneCheckbox'
 import { EventEditor, type EditorTarget } from '../calendar/EventEditor'
 import { addDays, formatTime, toDay, toTime } from '../calendar/dates'
-import { repeats } from '../calendar/recurrence'
 import { blankFields, updateItem } from '../calendar/repo'
 import { useOccurrences, useToday, type OccurrenceWithState } from '../calendar/useCalendar'
 
@@ -32,7 +31,7 @@ let lastPlace: { view: string; date: Date } | null = null
 
 function toEventInput(occurrence: OccurrenceWithState): EventInput {
   const { key, item, date } = occurrence
-  const once = !repeats(item)
+  const once = !item.repeat
   return {
     id: key,
     title: item.title,

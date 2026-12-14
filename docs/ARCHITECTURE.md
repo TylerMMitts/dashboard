@@ -13,23 +13,33 @@ src/
   main.tsx               entry: fonts, CSS, mounts <App>
   index.css              design tokens, grain, .sketch, tab bar, controls, calendar theme
   app/
-    App.tsx              layout; TAB_VIEWS maps tab id → component; the Calendar tab is lazy-loaded
-    tabs.ts              TABS list, TabId type, tabFromHash()
-    useHashTab.ts        active tab, read from the URL hash
-    TabBar.tsx
+    App.tsx              layout; TAB_VIEWS maps tab id → component; Calendar and Notes are lazy-loaded
+    tabs.ts              TABS list, TabId type, tabFromHash(), paramFromHash()
+    useHashTab.ts        active tab and its parameter, read from the URL hash
+    TabBar.tsx           tabs, with a count on Unfinished
   events/bus.ts          typed event bus (see below)
   db/
     db.ts                the Dexie database and its schema versions
     newId.ts             random ids
   calendar/
-    types.ts             CalendarItem, Completion, Occurrence
+    types.ts             CalendarItem, Repeat, Completion, Occurrence
     dates.ts             day/time string helpers
-    recurrence.ts        pure logic: expand items into occurrences, occurrence keys
+    recurrence.ts        pure logic: repeat patterns, occurrences, keys, descriptions
     repo.ts              EVERY calendar write; emits task:completed
-    useCalendar.ts       live read hooks: useOccurrences, useDoneCounts, useToday
+    useCalendar.ts       live read hooks: useOccurrences, useUnfinished, useTrash, useDoneCounts, useToday
     EventEditor.tsx      create / edit / delete dialog
     DoneCheckbox.tsx     tick box for one occurrence
     TodayTasks.tsx       the Dashboard's checklist
+  notes/
+    types.ts             Note, Folder, Setting
+    style.ts             NoteStyle schema, defaults, presets, fonts, styleVars(), contrast checks
+    repo.ts              EVERY note and folder write; default-style lookup
+    search.ts            word search and list snippets
+    useNotes.ts          live read hooks
+    NoteList.tsx         new note, search, folder picker and actions, list
+    NoteEditor.tsx       one open note: autosave, folder, delete
+    NotePaper.tsx        the styled page, and the textarea that grows with its text
+    StylePanel.tsx       every style control
   tabs/                  one entry component per tab; CalendarTab.tsx wraps FullCalendar
   ui/                    shared presentational pieces
     SketchCard.tsx       sheet of paper with a wobbly outline
@@ -38,15 +48,16 @@ src/
     NotBuiltYet.tsx      placeholder for unbuilt tabs
 ```
 
-Tests sit beside the code as `*.test.ts`. `repo.test.ts` runs against `fake-indexeddb`.
+Tests sit beside the code as `*.test.ts`. Storage tests, including the v1 → v2 migration, run
+against `fake-indexeddb`.
 
-Planned folders: `src/notes/`, `src/claude/`, `src/grad/`,
+Planned folders: `src/claude/`, `src/grad/`,
 `src/game/` (with `logic/` as pure TypeScript and `scene/` as rendering).
 
 ## Navigation (Built)
 
-The URL hash (`#/notes`) is the only source of truth for the active tab. Segments after the tab id are ignored today and
-reserved for deep links such as `#/notes/<id>`. Only the active tab is mounted, so a tab must not keep state that matters
+The URL hash (`#/notes`) is the only source of truth for the active tab. One parameter may follow it: `#/notes/<id>` opens
+that note. Only the active tab is mounted, so a tab must not keep state that matters
 in component state, and background work can't live in a tab.
 
 ## Visual system (Built)
@@ -54,7 +65,7 @@ in component state, and background work can't live in a tab.
 - Tokens are in the `@theme` block of `src/index.css`: `paper`, `sheet`, `ink`, `pencil`, `sticky`, plus the fonts
   `hand` (body) and `brush` (headings). Each is also a Tailwind class (`bg-paper`, `font-brush`).
 - `.sketch` draws the wobbly double outline using uneven border radii and a `::before` line.
-- Below 640px wide the tab bar becomes a fixed bottom bar. Tabs are at least 48px tall at every size.
+- Below 900px wide, tabs put the icon above the label. Below 640px the bar is fixed to the bottom. Tabs are at least 48px tall at every size.
 
 ## State management (Built)
 
@@ -84,12 +95,19 @@ DoneCheckbox → repo.setDone() → saved to IndexedDB → emit('task:completed'
 
 ## Calendar model (Built)
 
-- A repeating item is one `CalendarItem` with `weekdays`; `expand()` turns items into occurrences for the visible range.
+- A repeating item is one `CalendarItem` with a `repeat` rule counted from its `date`: `{ unit: 'day' | 'week' | 'month' |
+  'year', every: n }`, plus `weekdays` for weeks and `by` (same date, nth weekday, last weekday) for months. Biweekly is
+  `unit: 'week', every: 2`. Weeks start on Sunday. Dates a month lacks fall on its last day. `expand()` turns items into occurrences for the visible range.
   FullCalendar only displays them; it knows nothing about our recurrence.
 - **Occurrence key:** `<itemId>|<date>` for repeating items, `<itemId>|once` for one-offs. A one-off therefore keeps its
   tick and its identity when moved to another day.
 - Switching an item between one-off and repeating carries its tick across (`updateItem`).
-- Edits apply to the whole series. Deleting offers one day (`skipped`), this and later (`until`), or everything.
+- Edits apply to the whole series. Deleting offers one day (`skipped`), this and later (`until`), or everything,
+  which goes to the Trash.
+- **Trash:** `trashedAt` is set instead of deleting, so ticks survive a restore. Every read of active items must filter
+  `trashedAt === null`. Emptying the Trash deletes items and their ticks for good.
+- **Unfinished** = one-offs dated before today, unticked, not trashed. Missed days of repeating items never count.
+  Nothing moves to today by itself.
 - Only one-offs can be dragged. Items can't cross midnight.
 
 ## Persistence schema
@@ -98,31 +116,47 @@ One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `
 
 | Table | Status | Holds |
 |---|---|---|
-| `items` | Built, v1 | `CalendarItem`: title, details, date, startTime, endTime, weekdays, until, skipped, source, createdAt |
+| `items` | Built, v1; `repeat` and `trashedAt` in v2 | `CalendarItem`: title, details, date, startTime, endTime, repeat, until, skipped, source, trashedAt, createdAt |
 | `completions` | Built, v1 | one row per ticked occurrence: key, itemId, date, completedAt |
-| `notes`, `folders`, `settings` | Step 3 | notes with their `style`; folders with an optional default style; app defaults |
+| `notes` | Built, v2 | id, title, body (plain text), folderId, style, createdAt, updatedAt |
+| `folders` | Built, v2 | id, name, parentId (one level of nesting), defaultStyle, createdAt |
+| `settings` | Built, v2 | key/value rows; so far only `defaultNoteStyle` |
 | `game` | Step 4 | saved game and rewarded-completion ledger |
 | `claudeItems` | Step 11 | manual projects, links and inbox items |
 | `papers` | Step 12 | paper metadata, notes, and PDF blobs |
 
-## Note-style schema (Planned, step 3)
+## Note-style schema (Built)
 
-Proposed properties and defaults. Stored on each note as `note.style`.
+Defined in `src/notes/style.ts` and stored on each note as `note.style`.
 
 | Property | Type | Default |
 |---|---|---|
-| `paperColor` | hex | `#FAF8F2` |
+| `paperColor` | `#rrggbb` | `#faf8f2` |
 | `paperStyle` | `blank · lined · grid · dots · grain` | `lined` |
-| `ruleColor` | hex | `#C9D3DC` |
-| `textColor` | hex | `#2B2926` |
-| `font` | `handwriting · serif · sans · mono` | `handwriting` |
-| `fontSize` | px | `18` |
-| `lineHeight` | multiplier | `1.6` |
+| `ruleColor` | `#rrggbb`; lines, grid and dots | `#c9d3dc` |
+| `textColor` | `#rrggbb` | `#2b2926` |
+| `accentColor` | `#rrggbb`; header bar, text selection, list edge | `#e0b93b` |
+| `headerBar` | boolean | `false` |
+| `font` | `patrick · caveat · brush · serif · sans · mono` | `patrick` |
+| `titleFont` | a font, or `null` for same as body | `brush` |
+| `fontSize` | px, 14–36 | `20` |
+| `lineHeight` | multiplier, 1.2–2.4 | `1.6` |
 | `pageWidth` | `narrow · normal · wide` | `normal` |
-| `accentColor` | hex | `#E0B93B` |
+| `shadow` | boolean | `true` |
 
-Planned resolution at note creation: app default → folder default → the note's own copy. Changing a default later doesn't
-restyle existing notes. Presets only fill in these fields. Rendering goes through CSS variables built from the object.
+- **Adding a property:** extend `NoteStyle` and `DEFAULT_STYLE`, use it in `styleVars()` or `NotePaper`, add a control to
+  `StylePanel`, and add a row here. No migration needed: `completeStyle()` fills gaps in older notes.
+- **Defaults:** a new note copies the closest one: its folder, the parent folder, the app default, then the built-in. Changing
+  a default never restyles existing notes.
+- **Presets** fill in colors, paper and fonts only. They keep size, spacing and width.
+- **Rendering:** `styleVars()` turns the object into CSS variables read by `.note-paper`. Line height is rounded to whole
+  pixels so text and ruled lines stay together.
+- **Readability:** contrast under 4.5:1 shows a warning with a one-tap fix.
+
+## Note editing (Built)
+
+`NoteEditor` copies the note into local state, then autosaves 400 ms after the last change and whenever the note closes or
+the page is hidden. Two browser tabs editing the same note: the last save wins.
 
 ## Isometric scene and camera (Planned, steps 4 and 7)
 

@@ -3,17 +3,19 @@ import { ClaudeTab } from '../tabs/ClaudeTab'
 import { DashboardTab } from '../tabs/DashboardTab'
 import { GameTab } from '../tabs/GameTab'
 import { GradTab } from '../tabs/GradTab'
-import { NotesTab } from '../tabs/NotesTab'
+import { UnfinishedTab } from '../tabs/UnfinishedTab'
 import { TabBar } from './TabBar'
 import { TABS, type TabId } from './tabs'
 import { useHashTab } from './useHashTab'
 
-// The calendar library is most of the bundle, so it loads only when the tab is opened.
+// Loaded only when opened: the calendar library is most of the bundle, and Notes brings its own fonts.
 const CalendarTab = lazy(() => import('../tabs/CalendarTab').then((m) => ({ default: m.CalendarTab })))
+const NotesTab = lazy(() => import('../tabs/NotesTab').then((m) => ({ default: m.NotesTab })))
 
 const TAB_VIEWS: Record<TabId, ComponentType> = {
   dashboard: DashboardTab,
   calendar: CalendarTab,
+  unfinished: UnfinishedTab,
   notes: NotesTab,
   claude: ClaudeTab,
   grad: GradTab,

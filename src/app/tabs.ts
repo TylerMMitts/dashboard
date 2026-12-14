@@ -1,7 +1,8 @@
-/** The six tabs, in display order. Adding a tab = add it here and in TAB_VIEWS (App.tsx). */
+/** The tabs, in display order. Adding a tab = add it here and in TAB_VIEWS (App.tsx). */
 export const TABS = [
   { id: 'dashboard', label: 'Dashboard', short: 'Home' },
   { id: 'calendar', label: 'Calendar', short: 'Calendar' },
+  { id: 'unfinished', label: 'Unfinished', short: 'Undone' },
   { id: 'notes', label: 'Notes', short: 'Notes' },
   { id: 'claude', label: 'Claude', short: 'Claude' },
   { id: 'grad', label: 'Grad School', short: 'Grad' },
@@ -14,4 +15,9 @@ export type TabId = (typeof TABS)[number]['id']
 export function tabFromHash(hash: string): TabId {
   const id = hash.replace(/^#\/?/, '').split('/')[0]
   return TABS.find((tab) => tab.id === id)?.id ?? 'dashboard'
+}
+
+/** The part after the tab, e.g. the note id in "#/notes/<id>". */
+export function paramFromHash(hash: string): string | undefined {
+  return hash.replace(/^#\/?/, '').split('/')[1] || undefined
 }

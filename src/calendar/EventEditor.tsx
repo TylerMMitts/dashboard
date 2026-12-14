@@ -1,13 +1,46 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { parseDay } from './dates'
+import { formatDay, weekdayOf } from './dates'
 import { createItem, deleteItem, updateItem, validate, type ItemFields } from './repo'
-import { repeats } from './recurrence'
-import type { CalendarItem, DayString } from './types'
+import { describeRepeat, fitRepeat, monthlyChoices } from './recurrence'
+import type { CalendarItem, DayString, MonthlyRule, Repeat } from './types'
 
 export type EditorTarget =
   | { mode: 'create'; fields: ItemFields }
   /** `day` is the occurrence that was tapped, which may differ from the item's first day. */
   | { mode: 'edit'; item: CalendarItem; day: DayString }
+
+/** Biweekly is just weekly with an interval of 2, but it gets its own entry so people can find it. */
+const REPEAT_CHOICES = [
+  { id: 'never', label: "Doesn't repeat" },
+  { id: 'day', label: 'Daily' },
+  { id: 'week', label: 'Weekly' },
+  { id: 'biweek', label: 'Every 2 weeks (biweekly)' },
+  { id: 'month', label: 'Monthly' },
+  { id: 'year', label: 'Yearly' },
+] as const
+type RepeatChoice = (typeof REPEAT_CHOICES)[number]['id']
+
+function choiceOf(repeat: Repeat | null): RepeatChoice {
+  if (!repeat) return 'never'
+  return repeat.unit === 'week' && repeat.every === 2 ? 'biweek' : repeat.unit
+}
+
+function repeatFor(choice: RepeatChoice, date: DayString, current: Repeat | null): Repeat | null {
+  // Keep the weekdays already picked when switching between weekly and biweekly.
+  const weekdays = current?.unit === 'week' ? current.weekdays : [weekdayOf(date)]
+  switch (choice) {
+    case 'never':
+      return null
+    case 'week':
+      return { unit: 'week', every: 1, weekdays }
+    case 'biweek':
+      return { unit: 'week', every: 2, weekdays }
+    case 'month':
+      return { unit: 'month', every: 1, by: 'date' }
+    default:
+      return { unit: choice, every: 1 }
+  }
+}
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
@@ -46,12 +79,16 @@ export function EventEditor({ target, onClose }: { target: EditorTarget; onClose
     void commit(() => (target.mode === 'edit' ? updateItem(target.item.id, fields) : createItem(fields)))
   }
 
+  const { repeat } = fields
+
   function toggleWeekday(day: number) {
-    const on = fields.weekdays.includes(day)
-    set({ weekdays: on ? fields.weekdays.filter((d) => d !== day) : [...fields.weekdays, day].sort() })
+    if (repeat?.unit !== 'week') return
+    const { weekdays } = repeat
+    const next = weekdays.includes(day) ? weekdays.filter((d) => d !== day) : [...weekdays, day].sort()
+    set({ repeat: { ...repeat, weekdays: next } })
   }
 
-  const wasRepeating = target.mode === 'edit' && repeats(target.item)
+  const wasRepeating = target.mode === 'edit' && target.item.repeat !== null
   const remove = (scope: 'one' | 'future' | 'all') => {
     if (target.mode === 'edit') void commit(() => deleteItem(target.item.id, scope, target.day))
   }
@@ -75,8 +112,15 @@ export function EventEditor({ target, onClose }: { target: EditorTarget; onClose
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <label className="field col-span-2 sm:col-span-1">
-            {repeats(fields) ? 'Starts on' : 'Date'}
-            <input type="date" value={fields.date} onChange={(e) => set({ date: e.target.value })} />
+            {repeat ? 'Starts on' : 'Date'}
+            <input
+              type="date"
+              value={fields.date}
+              onChange={(e) => {
+                const date = e.target.value
+                set({ date, repeat: date ? fitRepeat(repeat, date) : repeat })
+              }}
+            />
           </label>
           <label className="field">
             From
@@ -100,25 +144,70 @@ export function EventEditor({ target, onClose }: { target: EditorTarget; onClose
         </div>
         {!fields.startTime && <p className="-mt-2 text-base text-pencil">Leave the times empty for all day.</p>}
 
-        <fieldset>
-          <legend className="mb-1">Repeat every</legend>
-          <div className="flex flex-wrap gap-1.5">
+        <div className="grid grid-cols-[1fr_auto] gap-3">
+          <label className="field">
+            Repeat
+            <select
+              value={choiceOf(repeat)}
+              disabled={!fields.date}
+              onChange={(e) => set({ repeat: repeatFor(e.target.value as RepeatChoice, fields.date, repeat) })}
+            >
+              {REPEAT_CHOICES.map((choice) => (
+                <option key={choice.id} value={choice.id}>
+                  {choice.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          {repeat && (
+            <label className="field">
+              Every how many {repeat.unit}s
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={99}
+                value={repeat.every || ''}
+                onChange={(e) => set({ repeat: { ...repeat, every: Number(e.target.value) } })}
+              />
+            </label>
+          )}
+        </div>
+
+        {repeat?.unit === 'week' && (
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Repeat on">
             {WEEKDAYS.map((name, day) => (
               <button
                 key={name}
                 type="button"
                 className="chip"
                 aria-label={name}
-                aria-pressed={fields.weekdays.includes(day)}
+                aria-pressed={repeat.weekdays.includes(day)}
                 onClick={() => toggleWeekday(day)}
               >
                 {name.slice(0, 2)}
               </button>
             ))}
           </div>
-        </fieldset>
+        )}
 
-        {repeats(fields) && (
+        {repeat?.unit === 'month' && fields.date && (
+          <label className="field">
+            Which day of the month
+            <select
+              value={repeat.by}
+              onChange={(e) => set({ repeat: { ...repeat, by: e.target.value as MonthlyRule } })}
+            >
+              {monthlyChoices(fields.date).map((choice) => (
+                <option key={choice.by} value={choice.by}>
+                  {choice.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+
+        {repeat && (
           <label className="field">
             Until (leave empty to repeat forever)
             <input
@@ -128,6 +217,15 @@ export function EventEditor({ target, onClose }: { target: EditorTarget; onClose
               onChange={(e) => set({ until: e.target.value || null })}
             />
           </label>
+        )}
+
+        {repeat && repeat.every >= 1 && fields.date && (repeat.unit !== 'week' || repeat.weekdays.length > 0) && (
+          <p className="-mt-2 text-base text-pencil">
+            {describeRepeat(fields)}
+            {(repeat.unit === 'year' || (repeat.unit === 'month' && repeat.by === 'date')) &&
+              Number(fields.date.slice(8)) > 28 &&
+              '. Shorter months use their last day.'}
+          </p>
         )}
 
         <label className="field">
@@ -148,19 +246,15 @@ export function EventEditor({ target, onClose }: { target: EditorTarget; onClose
           <div className="grid gap-2" role="group" aria-label="Delete">
             <p>
               {wasRepeating
-                ? `Delete "${target.item.title}"? This can't be undone.`
-                : "Delete this event? This can't be undone."}
+                ? 'Delete which days? Every repeat goes to the Trash. The other two choices are permanent.'
+                : 'Move this event to the Trash? You can put it back from the Unfinished tab.'}
             </p>
             <div className="flex flex-wrap gap-2">
               {wasRepeating && (
                 <>
                   <button type="button" className="btn" onClick={() => remove('one')}>
                     Only{' '}
-                    {parseDay(target.day).toLocaleDateString(undefined, {
-                      weekday: 'short',
-                      month: 'short',
-                      day: 'numeric',
-                    })}
+                    {formatDay(target.day, { weekday: 'short', month: 'short', day: 'numeric' })}
                   </button>
                   <button type="button" className="btn" onClick={() => remove('future')}>
                     This and later
@@ -168,7 +262,7 @@ export function EventEditor({ target, onClose }: { target: EditorTarget; onClose
                 </>
               )}
               <button type="button" className="btn" onClick={() => remove('all')}>
-                {wasRepeating ? 'Every repeat' : 'Delete'}
+                {wasRepeating ? 'Every repeat' : 'Move to Trash'}
               </button>
               <button type="button" className="btn btn-quiet" onClick={() => setConfirmingDelete(false)}>
                 Keep it

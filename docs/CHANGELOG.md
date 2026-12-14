@@ -2,6 +2,14 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 3: notes, plus calendar changes
+
+- **Requirement change (user):** unfinished tasks don't carry over. Added an Unfinished tab and a Trash with restore.
+- **Requirement change (user):** more repeat options. Events repeat every N days, weeks, months or years; the database moved
+  to version 2 and converts existing events.
+- Added notes: folders, search, autosave and a Style panel with presets, colors, fonts, spacing and paper types.
+- New notes take their style from the folder or an app-wide default; hard-to-read colors trigger a warning with a fix.
+
 ## 2026-12-14 — Step 2: calendar and event bus
 
 - Added the calendar: month, week and day views, weekday repeats, an event editor, and checkboxes in week and day views.
