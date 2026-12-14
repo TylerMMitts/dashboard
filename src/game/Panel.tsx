@@ -1,12 +1,11 @@
-import { useState } from 'react'
 import { SketchCard } from '../ui/SketchCard'
-import { COINS_PER_NOTE, PAINT_NAMES, PAINTS, PET_SHOP, UPGRADES } from './logic/catalog'
-import { buy, buyPetItem, canBuy, paintShop, recycle } from './logic/rules'
+import { COINS_PER_NOTE, UPGRADES } from './logic/catalog'
+import { buy, canBuy, recycle } from './logic/rules'
 import { nextGate } from './logic/story'
 import type { GameSave } from './logic/types'
-import { Deliveries, Planes } from './PlaneCards'
+import { Deliveries } from './Deliveries'
+import { Planes } from './PlaneCards'
 import { play } from './save'
-import { PetDrawing } from './scene/pets'
 import { NextMilestone } from './StoryCards'
 import { count, priceText } from './text'
 
@@ -19,8 +18,6 @@ export function Panel({ save }: { save: GameSave }) {
       <Deliveries save={save} />
       <Planes save={save} />
       <Store save={save} />
-      <PetShop save={save} />
-      {save.paint && <Paint paint={save.paint} />}
     </div>
   )
 }
@@ -74,77 +71,6 @@ function Store({ save }: { save: GameSave }) {
           </li>
         ))}
       </ul>
-    </SketchCard>
-  )
-}
-
-function PetShop({ save }: { save: GameSave }) {
-  const [tab, setTab] = useState<'pets' | 'things'>('pets')
-  if (!save.upgrades.includes('open-sign')) return null
-  return (
-    <SketchCard title="Pet shop">
-      <div className="mb-1 flex gap-2" role="group" aria-label="Show">
-        <button className="chip px-3" aria-pressed={tab === 'pets'} onClick={() => setTab('pets')}>
-          Pets
-        </button>
-        <button className="chip px-3" aria-pressed={tab === 'things'} onClick={() => setTab('things')}>
-          Things for pets
-        </button>
-      </div>
-      <ul className="divide-y divide-ink/15">
-        {PET_SHOP.filter((item) => item.isPet === (tab === 'pets')).map((item) => {
-          const owned = save.petItems.includes(item.id)
-          return (
-            <li key={item.id} className="flex items-center gap-3 py-2">
-              <svg viewBox="-22 -42 44 46" className="scene w-11 shrink-0" aria-hidden="true">
-                <PetDrawing id={item.id} />
-              </svg>
-              <span className="flex-1">
-                {item.name}
-                <span className="block text-base text-pencil">{item.blurb}</span>
-                {!owned && <span className="block text-base">{count(item.coins, 'coin')}</span>}
-              </span>
-              {owned ? (
-                <span className="text-base text-pencil">Yours</span>
-              ) : (
-                <button
-                  className="btn"
-                  disabled={save.coins < item.coins}
-                  aria-label={`Buy ${item.name}`}
-                  onClick={() => void play((s) => buyPetItem(s, item.id))}
-                >
-                  Buy
-                </button>
-              )}
-            </li>
-          )
-        })}
-      </ul>
-    </SketchCard>
-  )
-}
-
-function Paint({ paint }: { paint: NonNullable<GameSave['paint']> }) {
-  return (
-    <SketchCard title="Paint">
-      {(['walls', 'roof'] as const).map((part) => (
-        <div key={part} className="mb-2">
-          <p>{part === 'walls' ? 'Walls' : 'Roof'}</p>
-          <div className="flex flex-wrap gap-1" role="group" aria-label={`${part} color`}>
-            {PAINTS[part].map((color, i) => (
-              <button
-                key={color}
-                className="paint-swatch"
-                style={{ background: color }}
-                aria-label={PAINT_NAMES[part][i]}
-                aria-pressed={paint[part] === i}
-                onClick={() => void play((s) => paintShop(s, part, i))}
-              />
-            ))}
-          </div>
-        </div>
-      ))}
-      <p className="text-base text-pencil">Repainting is free.</p>
     </SketchCard>
   )
 }

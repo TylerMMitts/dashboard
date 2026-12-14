@@ -1,13 +1,18 @@
 import {
   BIG_ORDERS,
   DESTINATIONS,
+  FUEL_PER_KM,
   HANGAR_SPACES,
   HANGARS,
+  isColor,
+  MAX_NAME,
   MINUTES_PER_KM,
   NOTES_PER_PLANE,
   PARCELS_BETWEEN_BIG_ORDERS,
   PART_PRICES,
   PARTS,
+  PAPER,
+  PLANE_MARKS,
   PLANE_NAMES,
   SHOP_SPACES,
   STORY_ORDERS,
@@ -23,8 +28,8 @@ export const ability = (plane: Plane, part: PartId) => PARTS[part].levels[plane.
 
 /** How many parcels of this weight the plane can take that far. */
 export function capacity(plane: Plane, cargo: { kg: number; km: number }): number {
-  if (ability(plane, 'wings') < cargo.km) return 0
-  return Math.min(ability(plane, 'hold'), Math.floor(ability(plane, 'frame') / cargo.kg))
+  if (ability(plane, 'range') < cargo.km) return 0
+  return Math.min(ability(plane, 'capacity'), Math.floor(ability(plane, 'lift') / cargo.kg))
 }
 
 export const isFlying = (save: GameSave, plane: Plane) => save.flights.some((f) => f.planeIds.includes(plane.id))
@@ -43,13 +48,33 @@ export const canFold = (save: GameSave) =>
 export function foldPlane(save: GameSave, id: string): GameSave {
   if (!canFold(save)) return save
   const name = PLANE_NAMES.find((n) => !save.planes.some((p) => p.name === n)) ?? 'Paper plane'
-  const plane: Plane = { id, name, parts: { hold: 0, frame: 0, wings: 0, wax: 0 }, reserved: false }
+  const plane: Plane = {
+    id,
+    name,
+    parts: { capacity: 0, lift: 0, range: 0, speed: 0, fuel: 0, landing: 0 },
+    paint: { body: PAPER, trim: '#c8674f', mark: 'None' },
+    reserved: false,
+  }
   return {
     ...save,
     stockpile: save.stockpile - NOTES_PER_PLANE,
     planes: [...save.planes, plane],
     totals: { ...save.totals, folded: save.totals.folded + 1 },
   }
+}
+
+/** Painting and naming are free once there's a workshop. Returns the same save if nothing valid was given. */
+export function customizePlane(save: GameSave, planeId: string, change: Partial<Plane['paint']> & { name?: string }): GameSave {
+  const { name, ...paint } = change
+  if (!save.upgrades.includes('plane-workshop')) return save
+  if ([paint.body, paint.trim].some((c) => c !== undefined && !isColor(c))) return save
+  if (paint.mark !== undefined && !PLANE_MARKS.includes(paint.mark)) return save
+  if (name !== undefined && name.trim() === '') return save
+  return changePlane(save, planeId, (p) => ({
+    ...p,
+    name: name === undefined ? p.name : name.trim().slice(0, MAX_NAME),
+    paint: { ...p.paint, ...paint },
+  }))
 }
 
 /** Price of the part's next level, or null at the top. */
@@ -89,39 +114,49 @@ export const setReserved = (save: GameSave, planeId: string, reserved: boolean) 
 
 /** Planes flying together wait for the slowest. */
 export const flightMinutes = (planes: Plane[], km: number) =>
-  km * MINUTES_PER_KM * (Math.max(...planes.map((p) => ability(p, 'wax'))) / 100)
+  km * MINUTES_PER_KM * (Math.max(...planes.map((p) => ability(p, 'speed'))) / 100)
+
+/** What an everyday delivery earns, after tips and fuel. */
+export function tripPay(plane: Plane, place: Destination, parcels: number) {
+  const fare = place.coins * parcels
+  const tips = Math.round((fare * ability(plane, 'landing')) / 100)
+  const fuel = Math.round((place.km * parcels * FUEL_PER_KM * ability(plane, 'fuel')) / 100)
+  return { tips, fuel, total: fare + tips - fuel }
+}
 
 interface Trip {
   planes: Plane[]
   parcels: number
 }
 
-function takeOff(save: GameSave, target: string, km: number, trip: Trip, notes: number, id: string, now: number) {
+function takeOff(save: GameSave, target: string, km: number, trip: Trip, cost: { notes: number; pay: number }, id: string, now: number) {
   const flight: Flight = {
     id,
     target,
     planeIds: trip.planes.map((p) => p.id),
     parcels: trip.parcels,
+    pay: cost.pay,
     leftAt: now,
     returnsAt: now + Math.round(flightMinutes(trip.planes, km) * 60_000),
   }
-  return { ...save, stockpile: save.stockpile - notes, flights: [...save.flights, flight] }
+  return { ...save, stockpile: save.stockpile - cost.notes, flights: [...save.flights, flight] }
 }
 
 const levelSum = (plane: Plane) => Object.values(plane.parts).reduce((a, b) => a + b, 0)
 
-/** The best plane for an everyday delivery: the fullest load, and the plainest plane that can carry it. */
+/** The best plane for an everyday delivery: the one that earns most, and the plainest if there's a tie. */
 export function planTrip(save: GameSave, place: Destination): Trip | { problem: string } {
   const free = planesHome(save).filter((p) => !p.reserved)
   if (free.length === 0) return { problem: save.planes.length === 0 ? 'Fold a plane first' : 'No plane free' }
   const able = free.filter((p) => capacity(p, place) > 0)
   if (able.length === 0) {
-    return { problem: free.some((p) => ability(p, 'wings') >= place.km) ? 'Needs a stronger frame' : 'Needs longer wings' }
+    return { problem: free.some((p) => ability(p, 'range') >= place.km) ? 'Needs more lift' : 'Needs more range' }
   }
   if (save.stockpile === 0) return { problem: 'Needs a note per parcel' }
   const load = (p: Plane) => Math.min(capacity(p, place), save.stockpile)
+  const earns = (p: Plane) => tripPay(p, place, load(p)).total
   const plane = able.reduce((best, p) =>
-    load(p) > load(best) || (load(p) === load(best) && levelSum(p) < levelSum(best)) ? p : best,
+    earns(p) > earns(best) || (earns(p) === earns(best) && levelSum(p) < levelSum(best)) ? p : best,
   )
   return { planes: [plane], parcels: load(plane) }
 }
@@ -130,7 +165,9 @@ export function sendTrip(save: GameSave, placeId: string, flightId: string, now:
   const place = destination(placeId)
   if (!place || !deliveriesOpen(save)) return save
   const trip = planTrip(save, place)
-  return 'problem' in trip ? save : takeOff(save, placeId, place.km, trip, trip.parcels, flightId, now)
+  if ('problem' in trip) return save
+  const pay = tripPay(trip.planes[0]!, place, trip.parcels).total
+  return takeOff(save, placeId, place.km, trip, { notes: trip.parcels, pay }, flightId, now)
 }
 
 export const parcelsFlying = (save: GameSave, target: string) =>
@@ -171,7 +208,7 @@ export function sendOrder(save: GameSave, orderId: string, flightId: string, now
   const trip = planOrder(save, order)
   if ('problem' in trip) return save
   const info = orderInfo(orderId)
-  return takeOff(save, orderId, info.km, trip, info.ownParcels ? 0 : trip.parcels, flightId, now)
+  return takeOff(save, orderId, info.km, trip, { notes: info.ownParcels ? 0 : trip.parcels, pay: 0 }, flightId, now)
 }
 
 /** Welcome home every plane that's back, and pay for what it delivered. */
@@ -183,7 +220,7 @@ export function land(save: GameSave, now: number): GameSave {
     const place = destination(flight.target)
     next = {
       ...next,
-      coins: next.coins + (place ? place.coins * flight.parcels : 0),
+      coins: next.coins + flight.pay,
       reputation: next.reputation + (place ? place.reputation * flight.parcels : 0),
       orders: next.orders.map((o) => (o.id === flight.target ? { ...o, delivered: o.delivered + flight.parcels } : o)),
       totals: { ...next.totals, delivered: next.totals.delivered + flight.parcels },

@@ -187,3 +187,32 @@ Step 9 needs rethinking (STATUS, open question 2).
 **Context:** The user asked for a pet shop. No effect on play was requested.
 **Decision:** Six pets and four things for them, one of each, paid in coins. They have fixed spots and don't block Milo.
 **Consequences:** A pure treat that never slows the story unless the player chooses it.
+
+## 2026-12-14 — Six upgrade tracks, with fuel taken from the payment
+
+**Context:** The user wants to upgrade specific things, such as capacity or fuel efficiency, and see it on the plane. Nothing used fuel.
+**Decision:** Six tracks of five levels; each changes its own part of the drawing. Fuel costs 2 coins per km per parcel, taken out of the
+payment. Payments went up by the same amount, so a plain plane earns what it did before. Customers pay the fuel for orders.
+**Consequences:** Fuel efficiency and tips add coins per note, but a parcel still costs a note, so tasks stay the only fuel. Nobody can be
+too broke to fly. Replaces the four parts of step 6; old levels carry over.
+
+## 2026-12-14 — The player places everything; the rules protect Milo's path
+
+**Context:** The user wants to design the shop by hand. Furniture could trap Milo or sit where a building will later stand.
+**Decision:** Land for every future building and the largest shop is reserved from the start. A placement is refused if Milo could no
+longer reach a note or a door. Fixed spots for pets and decorations are gone.
+**Consequences:** Buying a building never has to move the player's things. Replaces the earlier "fixed spots" decision for pets. New
+buildings need free land, or a migration that moves items.
+
+## 2026-12-14 — Interiors fade with CSS; still no Motion
+
+**Context:** The decision on Motion was put off until the interior fades of step 7.
+**Decision:** One opacity per building, changed by CSS transitions. The camera pull-back is part of the existing animation loop.
+**Consequences:** No animation library is planned any more. This differs from the spec's suggested stack.
+
+## 2026-12-14 — Prices up by about 30%
+
+**Context:** The user found the step 6 costs slightly low and wants the game to last longer.
+**Decision:** Raise story gates, hangars, decorations and pets by roughly 30%. Plane parts stay near their old price per level, but
+there are more tracks and levels. Payouts and the value of a note are unchanged.
+**Consequences:** The story takes 219 tasks by recycling only, or 136 with deliveries. Things already bought are not charged again.

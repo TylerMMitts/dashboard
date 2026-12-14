@@ -2,6 +2,16 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 7: interiors, design mode, deeper plane upgrades
+
+- Buildings can be walked into: roof and near walls fade, the camera eases back, and doors are the only way through.
+- **Requested (user):** six separate plane upgrade tracks (capacity, lift, range, speed, fuel efficiency, gentle landing), each
+  changing how the plane looks, plus plane colors, markings and names.
+- **Requested (user):** a shop designer with 58 items to place by hand, wallpapers, floors, paint and a name sign. Pets and old
+  decorations became items too.
+- **Requirement change (user):** higher costs for a longer game. The story now takes 136–219 tasks instead of 105–166.
+- Database version 5 converts older games. Added two shop expansions and two far destinations.
+
 ## 2026-12-14 — Step 6: story, upgradeable planes, pet shop
 
 - Added the five-act story with dialogue, upgrade gates, a rival across the road, and a "Next milestone" card.

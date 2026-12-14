@@ -1,145 +1,52 @@
-import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { PAINTS, type UpgradeId } from '../logic/catalog'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { solidRects } from '../logic/items'
 import type { Milo } from '../logic/milo'
-import type { GameSave, WorldNote } from '../logic/types'
-import { FOOTPRINTS, inFrontOfShop, isBlocked, MILO_START, NOTE_SPOTS, PET_SPOTS, type Point } from '../logic/world'
-import { Bench, DepartingPlane, FlowerPot, Ground, MiloFigure, Shop, StickyNote, StreetLamp } from './art'
-import { AcrossTheRoad, Hangar, PaintShop, PetShop, PlaneWorkshop, SecondCounter, Streamers } from './buildings'
+import type { Flight, GameSave, WorldNote } from '../logic/types'
+import { buildings, holds, makeCanStep, MILO_START, type Point } from '../logic/world'
+import { MiloFigure } from './art'
 import { toScreen, toTile } from './iso'
-import { PetDrawing } from './pets'
+import { PlaneDrawing } from './PlaneDrawing'
+import { World } from './World'
 
-/**
- * Painter's order: things farther from the viewer are drawn first. x + y sorts single tiles, but the
- * shop is many tiles wide, so everything is first split into "behind the shop" and "in front of it".
- */
-const SHOP_DEPTH = 500
-const depthOf = (p: Point) => p.x + p.y + (inFrontOfShop(p) ? 1000 : 0)
-
-/** Beyond the side street: in front of everything Milo can reach. */
-const ACROSS_DEPTH = 2000
-
-const UPGRADE_ART: Partial<Record<UpgradeId, ReactNode>> = {
-  'flower-pot': <FlowerPot />,
-  bench: <Bench />,
-  'street-lamp': <StreetLamp />,
-  'plane-workshop': <PlaneWorkshop />,
-  'second-counter': <SecondCounter />,
-  'paint-shop': <PaintShop />,
-  hangar: <Hangar id="hangar" label="1" />,
-  'hangar-2': <Hangar id="hangar-2" label="2" />,
-  'hangar-3': <Hangar id="hangar-3" label="3" />,
-}
-
-function acrossTheRoad({ story }: GameSave): ReactNode {
-  if (story.act === 1) return null
-  const closed = story.seen.includes('rival-closes') || story.showing === 'rival-closes'
-  return <AcrossTheRoad state={story.act === 5 ? 'factory' : closed ? 'closed' : 'rival'} />
-}
-
-interface Thing {
-  key: string
-  depth: number
-  draw: ReactNode
-}
-
-function buildThings(
-  save: GameSave,
-  hidden: Set<string>,
-  { seeThroughShop = false, onNote }: { seeThroughShop?: boolean; onNote?: (note: WorldNote) => void } = {},
-): Thing[] {
-  const things: Thing[] = [
-    {
-      key: 'shop',
-      depth: SHOP_DEPTH,
-      draw: (
-        <g className="shop-fade" opacity={seeThroughShop ? 0.4 : 1}>
-          <Shop
-            upgrades={save.upgrades}
-            walls={save.paint ? PAINTS.walls[save.paint.walls] : undefined}
-            roof={save.paint ? PAINTS.roof[save.paint.roof] : undefined}
-          />
-        </g>
-      ),
-    },
-  ]
-  for (const id of save.upgrades) {
-    const f = FOOTPRINTS[id]
-    if (!f) continue
-    const middle = { x: f.x + (f.w - 1) / 2, y: f.y + (f.d - 1) / 2 }
-    things.push({ key: id, depth: depthOf(middle), draw: UPGRADE_ART[id] })
-  }
-  for (const id of save.petItems) {
-    const spot = PET_SPOTS[id]
-    things.push({
-      key: id,
-      // The cat goes on top of its cushion.
-      depth: depthOf(spot) - (id === 'cushion' ? 0.25 : 0),
-      draw: (
-        <g transform={`translate(${toScreen(spot.x, spot.y).join(' ')})`}>
-          <PetDrawing id={id} />
-        </g>
-      ),
-    })
-  }
-  things.push({ key: 'across', depth: ACROSS_DEPTH, draw: acrossTheRoad(save) })
-  if (save.upgrades.includes('open-sign')) things.push({ key: 'pet-shop', depth: ACROSS_DEPTH + 1, draw: <PetShop /> })
-  if (save.paint) things.push({ key: 'streamers', depth: ACROSS_DEPTH + 2, draw: <Streamers /> })
-  for (const note of save.worldNotes) {
-    if (note.spot < 0 || hidden.has(note.id)) continue
-    const spot = NOTE_SPOTS[note.spot]!
-    things.push({
-      key: note.id,
-      // Notes lie flat, so anything standing on the same tile is drawn over them.
-      depth: depthOf(spot) - 0.5,
-      draw: (
-        <g
-          transform={`translate(${toScreen(spot.x, spot.y).join(' ')})`}
-          className={onNote && 'world-note'}
-          onClick={
-            onNote &&
-            ((event) => {
-              event.stopPropagation()
-              onNote(note)
-            })
-          }
-        >
-          <title>{note.title}</title>
-          {/* Invisible, finger-sized tap area */}
-          {onNote && <circle r="26" fill="transparent" stroke="none" />}
-          <g className="note-drop">
-            <StickyNote color={note.color} />
-          </g>
-        </g>
-      ),
-    })
-  }
-  return things.sort((a, b) => a.depth - b.depth)
-}
+/** Size of the window into the world, in scene pixels. */
+export const VIEW = { width: 720, height: 440 }
 
 /** The street and shop, without interaction: Milo waits by the door. For the Dashboard. */
 export function StillScene({ save }: { save: GameSave }) {
-  const things = buildThings(save, new Set())
-  const depth = depthOf(MILO_START)
   return (
     <svg
-      viewBox="-250 -20 620 400"
+      viewBox="-280 60 760 460"
       className="scene w-full"
       role="img"
       aria-label={`Milo outside his shop. ${save.worldNotes.length} sticky notes on the grass.`}
     >
-      <Ground />
-      {things.filter((t) => t.depth <= depth).map((t) => <Fragment key={t.key}>{t.draw}</Fragment>)}
-      <g transform={`translate(${toScreen(MILO_START.x, MILO_START.y).join(' ')})`} className="milo-idle">
-        <MiloFigure carrying={[]} />
-      </g>
-      {things.filter((t) => t.depth > depth).map((t) => <Fragment key={t.key}>{t.draw}</Fragment>)}
+      <World
+        save={save}
+        milo={{
+          at: MILO_START,
+          draw: (
+            <g transform={`translate(${toScreen(MILO_START.x, MILO_START.y).join(' ')})`} className="milo-idle">
+              <MiloFigure carrying={[]} />
+            </g>
+          ),
+        }}
+      />
     </svg>
   )
 }
 
-const VIEW = { width: 720, height: 440 }
-/** Seconds for the camera to close about two thirds of its distance to Milo. */
+/** Seconds for the camera to close about two thirds of its distance. */
 const CAMERA_LAG = 0.45
+/** Indoors the camera eases back a little, so the whole room fits. */
+const INDOOR_ZOOM = 0.88
+
+const placeFigure = (figure: SVGGElement, milo: Milo) => {
+  const [x, y] = toScreen(milo.position.x, milo.position.y)
+  figure.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${milo.facing} 1)`)
+  figure.classList.toggle('milo-walking', milo.walking)
+}
+
+const halfTile = (p: Point): Point => ({ x: Math.round(p.x * 2) / 2, y: Math.round(p.y * 2) / 2 })
 
 /**
  * The live world. React draws things that change rarely. Milo and the camera move every frame, so the
@@ -159,18 +66,19 @@ export function Scene({
 }) {
   const camera = useRef<SVGGElement>(null)
   const figure = useRef<SVGGElement>(null)
-  const [miloDepth, setMiloDepth] = useState(() => depthOf(milo.position))
-  const things = buildThings(save, taken, { onNote, seeThroughShop: miloDepth < SHOP_DEPTH })
-  const { upgrades } = save
+  const [at, setAt] = useState(() => halfTile(milo.position))
+  /** Kept between renders, so a purchase doesn't make the camera jump. */
+  const lens = useRef<{ x: number; y: number; zoom: number } | null>(null)
+  const { upgrades, items } = save
 
   useEffect(() => {
-    milo.setBlocked((x, y) => isBlocked(x, y, upgrades))
-  }, [milo, upgrades])
+    milo.setWorld(makeCanStep(upgrades, solidRects(items)))
+  }, [milo, upgrades, items])
 
   useEffect(() => {
+    const standing = buildings(upgrades)
     let frame = 0
     let last = performance.now()
-    let view = toScreen(milo.position.x, milo.position.y)
 
     const loop = (now: number) => {
       // A hidden tab pauses this loop; cap the catch-up so Milo doesn't teleport on return.
@@ -180,26 +88,28 @@ export function Scene({
 
       const [x, y] = toScreen(milo.position.x, milo.position.y)
       const ease = 1 - Math.exp(-seconds / CAMERA_LAG)
-      view = [view[0] + (x - view[0]) * ease, view[1] + (y - view[1]) * ease]
-      camera.current?.setAttribute(
-        'transform',
-        `translate(${(VIEW.width / 2 - view[0]).toFixed(2)} ${(VIEW.height * 0.58 - view[1]).toFixed(2)})`,
-      )
-      figure.current?.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${milo.facing} 1)`)
-      figure.current?.classList.toggle('milo-walking', milo.walking)
+      const indoors = standing.some((b) => holds(b.rect, milo.tile))
+      const goal = { x, y: y - 35, zoom: indoors ? INDOOR_ZOOM : 1 }
+      const from = lens.current ?? goal
+      lens.current = {
+        x: from.x + (goal.x - from.x) * ease,
+        y: from.y + (goal.y - from.y) * ease,
+        zoom: from.zoom + (goal.zoom - from.zoom) * ease,
+      }
+      camera.current?.setAttribute('transform', cameraTransform(lens.current))
+      if (figure.current) placeFigure(figure.current, milo)
       // Re-render only when he may have crossed in front of or behind something.
-      setMiloDepth(Math.round(depthOf(milo.position) * 2) / 2)
+      const next = halfTile(milo.position)
+      setAt((old) => (old.x === next.x && old.y === next.y ? old : next))
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
-  }, [milo])
+  }, [milo, upgrades])
 
   function onGroundClick(event: MouseEvent) {
-    const matrix = camera.current?.getScreenCTM()
-    if (!matrix) return
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
-    milo.strollTo(toTile(point.x, point.y))
+    const point = toWorld(camera.current, event)
+    if (point) milo.strollTo(toTile(point.x, point.y))
   }
 
   return (
@@ -212,14 +122,28 @@ export function Scene({
       aria-label="The shop and the street. Use the Send Milo button, or tap a sticky note, to collect notes."
     >
       <g ref={camera}>
-        <Ground />
-        {things.filter((t) => t.depth <= miloDepth).map((t) => <Fragment key={t.key}>{t.draw}</Fragment>)}
-        <g ref={figure}>
-          <MiloFigure carrying={milo.carrying.map((note) => note.color)} />
-        </g>
-        {things.filter((t) => t.depth > miloDepth).map((t) => <Fragment key={t.key}>{t.draw}</Fragment>)}
+        <World
+          save={save}
+          hiddenNotes={taken}
+          onNote={onNote}
+          onEnter={(building) => milo.strollTo(building.door.inside)}
+          milo={{
+            at,
+            draw: (
+              // Going through a door moves this to another parent, so it's placed as soon as it appears.
+              <g
+                ref={(element) => {
+                  figure.current = element
+                  if (element) placeFigure(element, milo)
+                }}
+              >
+                <MiloFigure carrying={milo.carrying.map((note) => note.color)} />
+              </g>
+            ),
+          }}
+        />
         {save.flights.map((flight) => (
-          <TakeOff key={flight.id} leftAt={flight.leftAt} />
+          <TakeOff key={flight.id} flight={flight} save={save} />
         ))}
       </g>
     </svg>
@@ -227,7 +151,29 @@ export function Scene({
 }
 
 /** Plays the take-off only for planes sent just now, not for every plane already out. */
-function TakeOff({ leftAt }: { leftAt: number }) {
-  const [justSent] = useState(() => Date.now() - leftAt < 3000)
-  return justSent && <DepartingPlane />
+function TakeOff({ flight, save }: { flight: Flight; save: GameSave }) {
+  const [justSent] = useState(() => Date.now() - flight.leftAt < 3000)
+  if (!justSent) return null
+  return flight.planeIds.map((id, i) => {
+    const plane = save.planes.find((p) => p.id === id)
+    return (
+      plane && (
+        <g key={id} transform={`translate(${toScreen(11 - i * 0.8, 5 + i, 1.4).join(' ')})`}>
+          <g className="departing-plane">
+            <PlaneDrawing plane={plane} />
+          </g>
+        </g>
+      )
+    )
+  })
+}
+
+/** Puts a scene position in the middle of the window. */
+export const cameraTransform = ({ x, y, zoom }: { x: number; y: number; zoom: number }) =>
+  `translate(${VIEW.width / 2} ${VIEW.height / 2}) scale(${zoom.toFixed(4)}) translate(${(-x).toFixed(2)} ${(-y).toFixed(2)})`
+
+/** Where a tap landed, in scene pixels. */
+export function toWorld(camera: SVGGElement | null, { clientX, clientY }: { clientX: number; clientY: number }): DOMPoint | null {
+  const matrix = camera?.getScreenCTM()
+  return matrix ? new DOMPoint(clientX, clientY).matrixTransform(matrix.inverse()) : null
 }

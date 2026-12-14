@@ -1,0 +1,246 @@
+import { Fragment, useMemo, type ReactNode } from 'react'
+import { PALETTE } from '../logic/catalog'
+import { coverage, itemInfo } from '../logic/items'
+import { isFlying } from '../logic/planes'
+import type { GameSave, Item, Plane, WorldNote } from '../logic/types'
+import {
+  ACROSS,
+  buildings,
+  holds,
+  NOTE_SPOTS,
+  PET_SHOP_LOT,
+  PLANE_PADS,
+  STALL,
+  type Building,
+  type Point,
+} from '../logic/world'
+import { Ground, StickyNote } from './art'
+import {
+  AcrossTheRoad,
+  HangarInside,
+  HangarShell,
+  PaintShopInside,
+  PaintShopShell,
+  PetShop,
+  SecondCounter,
+  ShopInside,
+  ShopShell,
+  Streamers,
+  WorkshopInside,
+  WorkshopShell,
+} from './buildings'
+import { sketch, toScreen } from './iso'
+import { ItemDrawing } from './items'
+import { drawingOrder, type Thing } from './order'
+import { PlaneDrawing, PlaneShadow } from './PlaneDrawing'
+
+export interface WorldProps {
+  save: GameSave
+  /** Notes already in Milo's hands. They stay in the save until he deposits them. */
+  hiddenNotes?: Set<string>
+  /** Milo's position, rounded enough that this re-renders only when the drawing order may change. */
+  milo?: { at: Point; draw: ReactNode }
+  onNote?: (note: WorldNote) => void
+  /** Tapping a closed building sends Milo in. */
+  onEnter?: (building: Building) => void
+  /** Design mode: the shop is opened up, and one item can be highlighted. */
+  designing?: { selectedId: string | null; problem: boolean }
+}
+
+const move = (x: number, y: number, z = 0) => `translate(${toScreen(x, y, z).join(' ')})`
+
+/** Everything in the world, in drawing order: flat things, then standing things from back to front. */
+export function World({ save, hiddenNotes, milo, onNote, onEnter, designing }: WorldProps) {
+  const standing = useMemo(() => buildings(save.upgrades), [save.upgrades])
+  const shop = standing[0]!
+  const placed = save.items.filter((i) => i.at)
+  const indoors = (item: Item) => item.at!.on !== 'floor' || holds(shop.rect, item.at as Point)
+  const isFlat = (item: Item) => Boolean(itemInfo(item.kind).flat)
+  const draw = (item: Item) => (
+    <PlacedItem key={item.id} item={item} shop={shop} highlight={designing?.selectedId === item.id ? (designing.problem ? 'bad' : 'good') : undefined} />
+  )
+  const stand = (items: Item[]): Thing[] =>
+    items
+      .filter((i) => i.at!.on === 'floor' && !isFlat(i))
+      .map((i) => ({ key: i.id, rect: coverage(i, i.at as Point), draw: draw(i) }))
+
+  const tile = milo && { x: Math.round(milo.at.x), y: Math.round(milo.at.y) }
+  const room = tile && standing.find((b) => holds(b.rect, tile))
+  const miloThing: Thing[] = milo
+    ? [{ key: 'milo', rect: { x0: milo.at.x + 0.3, x1: milo.at.x + 0.7, y0: milo.at.y + 0.3, y1: milo.at.y + 0.7 }, draw: milo.draw }]
+    : []
+
+  const opacity = (b: Building) => {
+    if (designing) return b.id === 'shop' ? 0 : 0.35
+    if (!milo || !tile) return 1
+    const atDoor = tile.x === b.door.outside.x && tile.y === b.door.outside.y
+    if (room === b || atDoor) return 0
+    return hides(b, milo.at) ? 0.35 : 1
+  }
+
+  const parkedIn = (b: Building) => {
+    const hangars = standing.filter((s) => s.id.startsWith('hangar'))
+    const first = PLANE_PADS.length + hangars.indexOf(b) * 4
+    return save.planes.slice(first, first + 4).map((plane, i) => ({ plane, away: isFlying(save, plane), i }))
+  }
+
+  const contents = (b: Building): ReactNode => {
+    const milos = room === b ? miloThing : []
+    if (b.id === 'shop') {
+      const inside = placed.filter(indoors)
+      return (
+        <>
+          <ShopInside building={b} look={save.look} />
+          {designing && <Grid x0={b.rect.x0} y0={b.rect.y0} x1={b.rect.x1} y1={b.rect.y1} />}
+          {inside.filter((i) => i.at!.on !== 'floor').map(draw)}
+          {inside.filter((i) => i.at!.on === 'floor' && isFlat(i)).map(draw)}
+          <Ordered things={[...stand(inside), ...milos]} />
+        </>
+      )
+    }
+    if (b.id === 'plane-workshop') return <><WorkshopInside building={b} /><Ordered things={milos} /></>
+    if (b.id === 'paint-shop') return <><PaintShopInside building={b} /><Ordered things={milos} /></>
+    return (
+      <>
+        <HangarInside building={b} />
+        {parkedIn(b).map(({ plane, away, i }) => !away && (
+          <ParkedPlane key={plane.id} plane={plane} x={b.rect.x0 + 0.5 + (i % 2) * 2} y={b.rect.y0 + 0.3 + Math.floor(i / 2) * 1.5} size={0.72} />
+        ))}
+        <Ordered things={milos} />
+      </>
+    )
+  }
+
+  const shell = (b: Building): ReactNode => {
+    if (b.id === 'shop') return <ShopShell building={b} look={save.look} open={save.upgrades.includes('open-sign')} awning={save.upgrades.includes('awning')} />
+    if (b.id === 'plane-workshop') return <WorkshopShell building={b} />
+    if (b.id === 'paint-shop') return <PaintShopShell building={b} />
+    return <HangarShell building={b} label={b.id === 'hangar' ? '1' : b.id === 'hangar-2' ? '2' : '3'} />
+  }
+
+  const things: Thing[] = standing.map((b) => {
+    const seen = opacity(b)
+    return {
+      key: b.id,
+      rect: b.rect,
+      draw: (
+        <>
+          <g className={seen === 0 ? 'room' : 'room room-closed'}>{contents(b)}</g>
+          <g
+            className="shell"
+            opacity={seen}
+            pointerEvents={seen < 1 || !onEnter ? 'none' : undefined}
+            onClick={onEnter && ((event) => {
+              event.stopPropagation()
+              onEnter(b)
+            })}
+          >
+            {shell(b)}
+          </g>
+        </>
+      ),
+    }
+  })
+  PLANE_PADS.forEach((rect, i) => {
+    const plane = save.planes[i]
+    if (plane && !isFlying(save, plane)) {
+      things.push({ key: plane.id, rect, draw: <ParkedPlane plane={plane} x={rect.x0 + 0.5} y={rect.y0 + 0.1} size={0.85} /> })
+    }
+  })
+  if (save.upgrades.includes('second-counter')) things.push({ key: 'stall', rect: STALL, draw: <SecondCounter /> })
+  if (save.story.act > 1) things.push({ key: 'across', rect: ACROSS, draw: <AcrossTheRoad state={rivalState(save)} /> })
+  if (save.upgrades.includes('open-sign')) things.push({ key: 'pet-shop', rect: PET_SHOP_LOT, draw: <PetShop /> })
+  const outside = placed.filter((i) => !indoors(i))
+
+  return (
+    <>
+      <Ground />
+      {designing && <Grid x0={0} y0={0} x1={26} y1={14} />}
+      {outside.filter(isFlat).map(draw)}
+      {save.worldNotes.map((note) => note.spot >= 0 && !hiddenNotes?.has(note.id) && <Note key={note.id} note={note} onNote={onNote} />)}
+      <Ordered things={[...things, ...stand(outside), ...(room ? [] : miloThing)]} />
+      {save.upgrades.includes('paint-shop') && <Streamers />}
+    </>
+  )
+}
+
+const Ordered = ({ things }: { things: Thing[] }) => drawingOrder(things).map((t) => <Fragment key={t.key}>{t.draw}</Fragment>)
+
+function rivalState({ story }: GameSave) {
+  if (story.act === 5) return 'factory'
+  return story.seen.includes('rival-closes') || story.showing === 'rival-closes' ? 'closed' : 'rival'
+}
+
+/** Whether a building stands between Milo and the viewer. */
+function hides({ rect }: Building, at: Point): boolean {
+  const across = at.x - at.y
+  const behind = Math.max(rect.x0 - at.x, rect.y0 - at.y)
+  return behind > 0 && behind <= 3 && across > rect.x0 - rect.y1 && across < rect.x1 - rect.y0
+}
+
+function ParkedPlane({ plane, x, y, size }: { plane: Plane; x: number; y: number; size: number }) {
+  return (
+    <g transform={`${move(x, y)} scale(${size})`}>
+      <PlaneShadow />
+      <PlaneDrawing plane={plane} />
+    </g>
+  )
+}
+
+function Note({ note, onNote }: { note: WorldNote; onNote?: (note: WorldNote) => void }) {
+  const spot = NOTE_SPOTS[note.spot]!
+  return (
+    <g
+      transform={move(spot.x, spot.y)}
+      className={onNote && 'world-note'}
+      onClick={onNote && ((event) => {
+        event.stopPropagation()
+        onNote(note)
+      })}
+    >
+      <title>{note.title}</title>
+      {/* Invisible, finger-sized tap area */}
+      {onNote && <circle r="26" fill="transparent" stroke="none" />}
+      <g className="note-drop">
+        <StickyNote color={note.color} />
+      </g>
+    </g>
+  )
+}
+
+const HIGHLIGHT = { good: PALETTE[12][1], bad: PALETTE[4][1] }
+
+/** `data-item` is how design mode finds what was tapped. In play, items let taps through to the ground. */
+function PlacedItem({ item, shop, highlight }: { item: Item; shop: Building; highlight?: 'good' | 'bad' }) {
+  const drawing = <ItemDrawing kind={item.kind} color={item.color} turned={item.turned} />
+  const { w } = itemInfo(item.kind)
+  const at = item.at!
+
+  if (at.on !== 'floor') {
+    // Walls are drawn left to right, which on the left wall runs toward the back.
+    const start = at.on === 'left' ? toScreen(shop.rect.x0 - 0.5, at.n + w - 0.5) : toScreen(at.n - 0.5, shop.rect.y0 - 0.5)
+    return (
+      <g data-item={item.id} className="item" transform={`matrix(1 ${at.on === 'left' ? -0.5 : 0.5} 0 1 ${start.join(' ')})`}>
+        <rect x="0" y="-68" width={w * 34} height="46" fill={highlight ? HIGHLIGHT[highlight] : 'transparent'} fillOpacity=".7" stroke="none" />
+        {drawing}
+      </g>
+    )
+  }
+  const r = coverage(item, { x: 0, y: 0 })
+  const tiles = sketch([[-0.5, -0.5], [r.x1 - 0.5, -0.5], [r.x1 - 0.5, r.y1 - 0.5], [-0.5, r.y1 - 0.5]], { closed: true, wobble: 0.8 })
+  return (
+    <g data-item={item.id} className="item" transform={move(at.x, at.y)}>
+      <path d={tiles} fill={highlight ? HIGHLIGHT[highlight] : 'transparent'} fillOpacity=".8" stroke="none" />
+      {drawing}
+    </g>
+  )
+}
+
+function Grid(r: { x0: number; y0: number; x1: number; y1: number }) {
+  const lines: string[] = []
+  const line = (a: [number, number], b: [number, number]) => lines.push(`M${toScreen(...a).join(' ')}L${toScreen(...b).join(' ')}`)
+  for (let x = r.x0; x <= r.x1; x++) line([x - 0.5, r.y0 - 0.5], [x - 0.5, r.y1 - 0.5])
+  for (let y = r.y0; y <= r.y1; y++) line([r.x0 - 0.5, y - 0.5], [r.x1 - 0.5, y - 0.5])
+  return <path d={lines.join('')} strokeWidth="1" opacity=".16" />
+}
+

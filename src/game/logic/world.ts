@@ -1,4 +1,4 @@
-import type { PetItemId, UpgradeId } from './catalog'
+import type { UpgradeId } from './catalog'
 
 /**
  * Where things are. Positions are in tiles: x runs down-right on screen, y runs down-left.
@@ -9,116 +9,179 @@ export interface Point {
   y: number
 }
 
-export const WORLD = { width: 18, height: 14 }
+/** Covers tiles x0 ≤ x < x1 and y0 ≤ y < y1. */
+export interface Rect {
+  x0: number
+  y0: number
+  x1: number
+  y1: number
+}
 
-/** The shop covers tiles x0 ≤ x < x1 and y0 ≤ y < y1. Its door is in the x1 wall. */
-export const SHOP = { x0: 4, y0: 3, x1: 8, y1: 7 }
+export const WORLD = { width: 26, height: 18 }
+/** Streets start here. Items can't be placed beyond these lines. */
+export const STREET_Y = 14
+export const SIDE_STREET_X = 26
 
-/** The tile outside the door, where Milo drops off notes. */
-export const DOOR: Point = { x: 8, y: 5 }
-export const MILO_START: Point = { x: 9, y: 6 }
+export const holds = (r: Rect, p: Point) => p.x >= r.x0 && p.x < r.x1 && p.y >= r.y0 && p.y < r.y1
+export const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 
-/** Where notes land: a loose grid on the grass, right of the shop. */
+// ---------- Buildings ----------
+
+export type BuildingId = 'shop' | 'plane-workshop' | 'paint-shop' | 'hangar' | 'hangar-2' | 'hangar-3'
+
+export interface Building {
+  id: BuildingId
+  rect: Rect
+  /** The only way in or out: the tiles on either side of the doorway. */
+  door: { inside: Point; outside: Point }
+  /** Fixed furniture that Milo walks around. */
+  fixtures: Rect[]
+}
+
+/** The shop at its largest. Nothing else may be put on this land, so it can always grow. */
+export const SHOP_LAND: Rect = { x0: 3, y0: 3, x1: 10, y1: 10 }
+/** The shop's front corner and door never move; it grows toward the back. */
+export const DOOR = { inside: { x: 9, y: 7 }, outside: { x: 10, y: 7 } }
+export const MILO_START: Point = { x: 11, y: 8 }
+
+export const shopRect = (upgrades: UpgradeId[]): Rect => ({
+  ...SHOP_LAND,
+  x0: upgrades.includes('wider-shop') ? 3 : 5,
+  y0: upgrades.includes('deeper-shop') ? 3 : 5,
+})
+
+const hangar = (id: BuildingId, x0: number, y0: number): Building => ({
+  id,
+  rect: { x0, y0, x1: x0 + 4, y1: y0 + 4 },
+  door: { inside: { x: x0 + 2, y: y0 + 3 }, outside: { x: x0 + 2, y: y0 + 4 } },
+  // Planes fill the back; Milo can stand along the front.
+  fixtures: [{ x0, y0, x1: x0 + 4, y1: y0 + 3 }],
+})
+
+const OTHER_BUILDINGS: Building[] = [
+  {
+    id: 'plane-workshop',
+    rect: { x0: 12, y0: 0, x1: 16, y1: 3 },
+    door: { inside: { x: 13, y: 2 }, outside: { x: 13, y: 3 } },
+    fixtures: [{ x0: 12, y0: 0, x1: 16, y1: 1 }],
+  },
+  {
+    id: 'paint-shop',
+    rect: { x0: 23, y0: 6, x1: 26, y1: 9 },
+    door: { inside: { x: 24, y: 8 }, outside: { x: 24, y: 9 } },
+    fixtures: [{ x0: 23, y0: 6, x1: 26, y1: 7 }],
+  },
+  hangar('hangar', 17, 0),
+  hangar('hangar-2', 22, 0),
+  hangar('hangar-3', 0, 10),
+]
+
+/** Solid things with no inside. */
+export const STALL: Rect = { x0: 12, y0: 5, x1: 14, y1: 6 }
+/** Where the first two planes stand, before there's a hangar. */
+export const PLANE_PADS: Rect[] = [
+  { x0: 10, y0: 0, x1: 12, y1: 1 },
+  { x0: 8, y0: 0, x1: 10, y1: 1 },
+]
+
+/** Beyond the side street, where Milo can't walk. The rival's building later becomes the Factory Floor. */
+export const ACROSS: Rect = { x0: 29, y0: 3, x1: 33, y1: 7 }
+export const PET_SHOP_LOT: Rect = { x0: 29, y0: 10, x1: 32, y1: 12 }
+
+export const buildings = (upgrades: UpgradeId[]): Building[] => [
+  { id: 'shop', rect: shopRect(upgrades), door: DOOR, fixtures: [] },
+  ...OTHER_BUILDINGS.filter((b) => upgrades.includes(b.id as UpgradeId)),
+]
+
+/** Land kept free for buildings, whether they stand yet or not. */
+export const LOTS: Rect[] = [SHOP_LAND, STALL, ...PLANE_PADS, ...OTHER_BUILDINGS.map((b) => b.rect)]
+export const DOORSTEPS: Point[] = [DOOR.outside, ...OTHER_BUILDINGS.map((b) => b.door.outside)]
+
+// ---------- Notes ----------
+
+/** Where notes land: a loose scatter on the grass, right of the shop. */
 export const NOTE_SPOTS: Point[] = [
-  { x: 11, y: 6 },
-  { x: 13, y: 7 },
-  { x: 12, y: 4 },
-  { x: 14, y: 5 },
-  { x: 11, y: 8 },
-  { x: 15, y: 8 },
-  { x: 13, y: 9 },
-  { x: 14, y: 3 },
-  { x: 16, y: 6 },
-  { x: 12, y: 2 },
-  { x: 16, y: 4 },
-  { x: 11, y: 3 },
+  { x: 13, y: 8 }, { x: 15, y: 7 }, { x: 14, y: 10 }, { x: 17, y: 8 }, { x: 16, y: 11 }, { x: 18, y: 10 },
+  { x: 19, y: 7 }, { x: 13, y: 12 }, { x: 20, y: 9 }, { x: 17, y: 6 }, { x: 20, y: 12 }, { x: 21, y: 6 },
 ]
 
 export const NOTE_COLORS = ['#f6e08a', '#f3b6c0', '#a9d8c8', '#b5cdef', '#f5c592']
 
-/** The rival's building, beyond the side street where Milo can't walk. Later the Factory Floor. */
-export const ACROSS = { x0: 20, y0: 3, x1: 24, y1: 7 }
+// ---------- Walking ----------
 
-export const PET_SHOP_LOT = { x0: 20, y0: 9, x1: 23, y1: 11 }
+/** Whether Milo can step from one tile to the next, in any of eight directions. */
+export type CanStep = (from: Point, to: Point) => boolean
 
-/** Where pets and their things are. They don't block Milo. */
-export const PET_SPOTS: Record<PetItemId, Point> = {
-  cat: { x: 7, y: 8 },
-  dog: { x: 9, y: 8 },
-  rabbit: { x: 3, y: 8 },
-  duck: { x: 4, y: 10 },
-  tortoise: { x: 11, y: 10 },
-  parrot: { x: 6, y: 10 },
-  ball: { x: 10, y: 9 },
-  bowl: { x: 10, y: 8 },
-  cushion: { x: 7, y: 8 },
-  kennel: { x: 8, y: 9 },
+/** `solid` is everything placed that can't be walked over. */
+export function makeCanStep(upgrades: UpgradeId[], solid: Rect[]): CanStep {
+  const standing = buildings(upgrades)
+  const blocks = [...solid, ...standing.flatMap((b) => b.fixtures), ...PLANE_PADS]
+  if (upgrades.includes('second-counter')) blocks.push(STALL)
+  const world: Rect = { x0: 0, y0: 0, x1: WORLD.width, y1: WORLD.height }
+
+  const free = (p: Point) => holds(world, p) && !blocks.some((r) => holds(r, p))
+  const room = (p: Point) => standing.find((b) => holds(b.rect, p))
+  const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y
+
+  /** One step along x or y. Walls can be crossed only at a door. */
+  const straight = (a: Point, b: Point) => {
+    if (!free(b)) return false
+    const [from, to] = [room(a), room(b)]
+    if (from === to) return true
+    const through = ({ door }: Building) =>
+      (same(a, door.inside) && same(b, door.outside)) || (same(a, door.outside) && same(b, door.inside))
+    return (from !== undefined && through(from)) || (to !== undefined && through(to))
+  }
+
+  return (from, to) => {
+    if (from.x === to.x || from.y === to.y) return straight(from, to)
+    // No cutting corners: both ways around a diagonal must be open.
+    const [a, b] = [{ x: to.x, y: from.y }, { x: from.x, y: to.y }]
+    return straight(from, a) && straight(a, to) && straight(from, b) && straight(b, to)
+  }
 }
 
-interface Footprint {
-  x: number
-  y: number
-  /** Size in tiles. */
-  w: number
-  d: number
-}
-
-/** Ground taken up by each upgrade, once bought. Those not listed hang on the shop. */
-export const FOOTPRINTS: Partial<Record<UpgradeId, Footprint>> = {
-  'flower-pot': { x: 8, y: 4, w: 1, d: 1 },
-  bench: { x: 5, y: 8, w: 2, d: 1 },
-  'street-lamp': { x: 13, y: 10, w: 1, d: 1 },
-  'plane-workshop': { x: 0, y: 3, w: 3, d: 3 },
-  'second-counter': { x: 9, y: 3, w: 2, d: 1 },
-  'paint-shop': { x: 16, y: 0, w: 2, d: 2 },
-  hangar: { x: 9, y: 0, w: 2, d: 2 },
-  'hangar-2': { x: 13, y: 0, w: 2, d: 2 },
-  'hangar-3': { x: 1, y: 8, w: 2, d: 2 },
-}
-
-const inShop = (x: number, y: number) => x >= SHOP.x0 && x < SHOP.x1 && y >= SHOP.y0 && y < SHOP.y1
-
-export function isBlocked(x: number, y: number, upgrades: UpgradeId[]): boolean {
-  if (x < 0 || y < 0 || x >= WORLD.width || y >= WORLD.height || inShop(x, y)) return true
-  return upgrades.some((id) => {
-    const f = FOOTPRINTS[id]
-    return f && x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.d
-  })
-}
-
-/** Is this point nearer the viewer than the shop? Decides whether it's drawn over or behind it. */
-export const inFrontOfShop = (p: Point) => p.x >= SHOP.x1 || p.y >= SHOP.y1
+const NEIGHBORS = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ dx, dy }))).filter(({ dx, dy }) => dx || dy)
+const tileId = (p: Point) => p.y * WORLD.width + p.x
 
 /** Shortest walk between two tiles, excluding the start. Null if there's no way. */
-export function findPath(from: Point, to: Point, blocked: (x: number, y: number) => boolean): Point[] | null {
-  if (blocked(to.x, to.y)) return null
-  const id = (p: Point) => p.y * WORLD.width + p.x
-  const cameFrom = new Map<number, Point | null>([[id(from), null]])
+export function findPath(from: Point, to: Point, canStep: CanStep): Point[] | null {
+  const cameFrom = new Map<number, Point | null>([[tileId(from), null]])
+  const best = new Map<number, number>([[tileId(from), 0]])
   const open = [{ point: from, cost: 0 }]
-  const best = new Map<number, number>([[id(from), 0]])
 
   while (open.length > 0) {
-    // The map is tiny, so a linear scan for the cheapest tile beats maintaining a heap.
-    const next = open.splice(open.reduce((min, n, i) => (n.cost < open[min]!.cost ? i : min), 0), 1)[0]!
-    const { point, cost } = next
+    // The map is small, so a linear scan for the cheapest tile beats maintaining a heap.
+    const { point, cost } = open.splice(open.reduce((min, n, i) => (n.cost < open[min]!.cost ? i : min), 0), 1)[0]!
     if (point.x === to.x && point.y === to.y) {
       const path: Point[] = []
-      for (let p: Point | null = point; p && cameFrom.get(id(p)) !== null; p = cameFrom.get(id(p)) ?? null) path.unshift(p)
+      for (let p: Point | null = point; p && cameFrom.get(tileId(p)) !== null; p = cameFrom.get(tileId(p)) ?? null) path.unshift(p)
       return path
     }
-    for (const dx of [-1, 0, 1]) {
-      for (const dy of [-1, 0, 1]) {
-        if (dx === 0 && dy === 0) continue
-        const step = { x: point.x + dx, y: point.y + dy }
-        // No cutting corners: both tiles beside a diagonal step must be free.
-        if (blocked(step.x, step.y) || blocked(point.x + dx, point.y) || blocked(point.x, point.y + dy)) continue
-        const stepCost = cost + Math.hypot(dx, dy)
-        if (stepCost >= (best.get(id(step)) ?? Infinity)) continue
-        best.set(id(step), stepCost)
-        cameFrom.set(id(step), point)
-        open.push({ point: step, cost: stepCost })
-      }
+    for (const { dx, dy } of NEIGHBORS) {
+      const step = { x: point.x + dx, y: point.y + dy }
+      const stepCost = cost + Math.hypot(dx, dy)
+      if (stepCost >= (best.get(tileId(step)) ?? Infinity) || !canStep(point, step)) continue
+      best.set(tileId(step), stepCost)
+      cameFrom.set(tileId(step), point)
+      open.push({ point: step, cost: stepCost })
     }
   }
   return null
+}
+
+/** Every tile that can be walked to from a starting point. */
+export function reachable(from: Point, canStep: CanStep): (p: Point) => boolean {
+  const seen = new Set([tileId(from)])
+  const open = [from]
+  for (let p = open.pop(); p; p = open.pop()) {
+    for (const { dx, dy } of NEIGHBORS) {
+      const step = { x: p.x + dx, y: p.y + dy }
+      if (dx && dy) continue // straight steps reach everything diagonal ones do
+      if (seen.has(tileId(step)) || !canStep(p, step)) continue
+      seen.add(tileId(step))
+      open.push(step)
+    }
+  }
+  return (p) => seen.has(tileId(p))
 }

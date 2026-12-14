@@ -1,4 +1,5 @@
-import type { PartId, PetItemId, UpgradeId } from './catalog'
+import type { PartId, PlaneMark, UpgradeId } from './catalog'
+import type { FloorId, ItemKind, WallpaperId } from './items'
 
 /** A finished task lying in the world, waiting for Milo. */
 export interface WorldNote {
@@ -15,8 +16,10 @@ export interface WorldNote {
 export interface Plane {
   id: string
   name: string
-  /** Level of each part, from 0. */
+  /** Level of each part, from 0. The drawing follows these. */
   parts: Record<PartId, number>
+  /** Just for looks. Colors come from PALETTE. */
+  paint: { body: string; trim: string; mark: PlaneMark }
   /** Kept home for big-ticket customers; everyday deliveries skip it. */
   reserved: boolean
 }
@@ -27,6 +30,8 @@ export interface Flight {
   target: string
   planeIds: string[]
   parcels: number
+  /** Coins for an everyday delivery after tips and fuel, fixed at take-off. Orders pay when finished instead. */
+  pay: number
   /** Epoch ms. */
   leftAt: number
   /** Epoch ms when the planes are back. Nothing ever expires: the payment waits to be collected. */
@@ -38,6 +43,34 @@ export interface Order {
   id: string
   /** Parcels that have arrived. */
   delivered: number
+}
+
+/**
+ * Where an item is. On the floor: its corner tile nearest the back. On a wall: its first tile along
+ * the wall. The left wall runs along y, the right wall along x, as seen from inside.
+ */
+export type Spot = { on: 'floor'; x: number; y: number } | { on: 'left' | 'right'; n: number }
+
+/** Something the player owns and can place: furniture, decorations, pets. */
+export interface Item {
+  id: string
+  kind: ItemKind
+  color: string
+  /** Turned to face the other way. Swaps its width and depth. */
+  turned: boolean
+  /** Null while it's packed away. */
+  at: Spot | null
+}
+
+/** How the shop looks. Colors come from PALETTE. */
+export interface ShopLook {
+  name: string
+  walls: string
+  roof: string
+  door: string
+  awning: string
+  wallpaper: { style: WallpaperId; color: string }
+  floor: { style: FloorId; color: string }
 }
 
 export type Act = 1 | 2 | 3 | 4 | 5
@@ -58,10 +91,10 @@ export interface GameSave {
   /** Big-ticket customers: how many served, and the lifetime parcel count at which the next one comes. */
   bigOrders: { served: number; nextAt: number }
   upgrades: UpgradeId[]
-  /** Bought from the pet shop. */
-  petItems: PetItemId[]
-  /** Indexes into PAINTS, or null before the Paint Shop. */
-  paint: { walls: number; roof: number } | null
+  items: Item[]
+  look: ShopLook
+  /** Wallpapers and floors bought so far. The plain ones are always available. */
+  styles: (WallpaperId | FloorId)[]
   story: {
     act: Act
     /** Scenes already shown, for "what's next" and later the journal. */

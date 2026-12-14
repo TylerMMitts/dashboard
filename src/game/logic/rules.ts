@@ -1,4 +1,4 @@
-import { ALL_DONE_BONUS, COINS_PER_NOTE, PAINTS, PET_SHOP, UPGRADES, type PetItemId, type UpgradeId } from './catalog'
+import { ALL_DONE_BONUS, COINS_PER_NOTE, PAPER, UPGRADES, type UpgradeId } from './catalog'
 import { land, nextBigOrder } from './planes'
 import { afterPurchase, storyLock, tellStory } from './story'
 import type { GameSave, WorldNote } from './types'
@@ -7,7 +7,7 @@ import { NOTE_COLORS, NOTE_SPOTS } from './world'
 /**
  * The game's rules as pure functions: a save goes in, a new save comes out. If a move isn't allowed,
  * the very same object comes back, which callers read as "nothing happened".
- * Planes and deliveries are in planes.ts, the story in story.ts.
+ * Planes and deliveries are in planes.ts, decorating in items.ts, the story in story.ts.
  */
 
 export function newGame(): GameSave {
@@ -23,8 +23,17 @@ export function newGame(): GameSave {
     finishedOrders: [],
     bigOrders: { served: 0, nextAt: 0 },
     upgrades: [],
-    petItems: [],
-    paint: null,
+    items: [],
+    look: {
+      name: '',
+      walls: PAPER,
+      roof: PAPER,
+      door: PAPER,
+      awning: '#c8674f',
+      wallpaper: { style: 'plain-wall', color: PAPER },
+      floor: { style: 'bare-floor', color: PAPER },
+    },
+    styles: [],
     story: { act: 1, seen: [], showing: null },
     totals: { deposited: 0, recycled: 0, folded: 0, delivered: 0 },
   }
@@ -91,19 +100,9 @@ export function buy(save: GameSave, id: UpgradeId): GameSave {
   }
   if (id === 'open-sign') next.orders = [...next.orders, { id: 'crane', delivered: 0 }]
   if (id === 'second-counter') next.orders = [...next.orders, { id: 'school', delivered: 0 }]
-  if (id === 'paint-shop') next.paint = { walls: 0, roof: 0 }
+  // A first coat right away, so the purchase shows.
+  if (id === 'paint-shop') next.look = { ...next.look, walls: '#f3d9b1', roof: '#c8674f', door: '#5b9a9a' }
   return afterPurchase(id === 'hangar' ? nextBigOrder(next) : next, id)
-}
-
-export function buyPetItem(save: GameSave, id: PetItemId): GameSave {
-  const { coins } = PET_SHOP.find((item) => item.id === id)!
-  if (save.petItems.includes(id) || !save.upgrades.includes('open-sign') || save.coins < coins) return save
-  return { ...save, coins: save.coins - coins, petItems: [...save.petItems, id] }
-}
-
-export function paintShop(save: GameSave, part: 'walls' | 'roof', color: number): GameSave {
-  if (!save.paint || !PAINTS[part][color] || save.paint[part] === color) return save
-  return { ...save, paint: { ...save.paint, [part]: color } }
 }
 
 /** Collect every payment that's in. */

@@ -676,6 +676,20 @@ body::after {
     animation: depart 2.4s ease-in forwards;
   }
 
+  .plane-flame {
+    transform-box: fill-box;
+    transform-origin: 100% 60%;
+    animation: plane-flicker 0.5s ease-in-out infinite alternate;
+  }
+
+  .departing-plane .plane-propeller {
+    animation: plane-spin 0.15s linear infinite alternate;
+  }
+
+  .fountain-water {
+    animation: milo-breathe 1.6s ease-in-out infinite;
+  }
+
   .count-bump {
     animation: count-bump 0.35s ease-out;
   }
@@ -735,15 +749,57 @@ body::after {
   }
 }
 
+@keyframes plane-flicker {
+  to {
+    transform: scale(0.8, 0.9);
+  }
+}
+
+@keyframes plane-spin {
+  to {
+    transform: scaleY(0.2);
+  }
+}
+
 @keyframes count-bump {
   40% {
     transform: scale(1.3);
   }
 }
 
-/* The shop turns see-through while Milo is behind it, so he can't get lost. */
-.shop-fade {
-  transition: opacity 0.25s;
+/* Roofs and near walls fade away when Milo goes in, and turn see-through when he's behind them. */
+.shell {
+  cursor: pointer;
+  transition: opacity 0.4s;
+}
+
+/* A closed room isn't drawn, but stays until its roof has faded back in. */
+.room {
+  transition: visibility 0s;
+}
+
+.room-closed {
+  visibility: hidden;
+  transition-delay: 0.4s;
+}
+
+/* In play, taps go through furniture to the ground. */
+.item {
+  pointer-events: none;
+}
+
+.designing {
+  cursor: grab;
+  touch-action: none;
+}
+
+.designing .item {
+  cursor: move;
+  pointer-events: auto;
+}
+
+.designing:focus-visible {
+  outline-offset: -6px;
 }
 
 .wall-text {
@@ -787,8 +843,7 @@ body::after {
     animation: milo-breathe 2.8s ease-in-out infinite;
   }
 
-  .pet-rabbit,
-  .pet-duck {
+  .pet-hops {
     animation: pet-hop 5s ease-in-out infinite;
   }
 

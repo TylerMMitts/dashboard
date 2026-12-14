@@ -19,14 +19,17 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
   building. Finished tasks drop sticky notes. Step 5 was done with step 4 because the game has no notes without it.
 - **Step 6:** five story acts with upgrade gates, dialogue, and a "Next milestone" card. The user's new plane rules: 3 notes a plane,
   planes are kept and upgraded, hangars, a reserve, and big-ticket customers. Also a pet shop and shop painting.
+- **Step 7:** walk-in interiors for the shop, workshop, paint shop and hangars. With it, at the user's request: six plane upgrade
+  tracks that each change the drawing, plane paint and names, 58 placeable items, design mode, wallpapers and floors, two
+  shop expansions, and prices up by about 30%.
 
 ## In Progress
 
-- Nothing. Step 6 is waiting for the user's review, including whether the task costs in GAME_DESIGN feel right.
+- Nothing. Step 7 is waiting for the user's review, including the new task costs in GAME_DESIGN.
 
 ## Next
 
-- **Step 7:** building interiors: roof and wall fade, camera pull-back.
+- **Step 8:** employees and wages. Ask open question 1 first.
 
 ## Blocked
 
@@ -47,7 +50,9 @@ The proposed answers apply only if the user agrees.
 
 - Tasks ticked before the game existed pay nothing, unless they are ticked again.
 - The Factory Floor can be bought, but it is only a building: factory lines are step 9, and endless mode's extras step 10.
-- Reputation has no use yet (step 10), and the shop can't be entered (step 7).
+- Reputation has no use yet (step 10).
+- The workshop, paint shop and hangars can be entered but have fixed furniture; only Milo's shop and land can be decorated.
+- Design mode zooms with buttons only, not by pinching.
 - Handwriting isn't searchable, and strokes can be erased but not selected or moved.
 - Canvas assignments: the `source: 'canvas'` type exists, but nothing creates or displays it differently yet (step 13).
 - Can't edit a single day of a repeating event, and events can't cross midnight. Deliberate limits for now.
@@ -56,4 +61,4 @@ The proposed answers apply only if the user agrees.
 - Claude and Grad School tabs are placeholders that list what's coming.
 - Integrations: see [INTEGRATIONS.md](INTEGRATIONS.md). None exist yet.
 - Not tested on a physical tablet, only at emulated sizes with a mouse and simulated pen and
-  touch. Try writing with a real pen (pressure, resting palm, finger scrolling) and touch dragging in the calendar.
+  touch. Try writing with a real pen (pressure, resting palm, finger scrolling), and touch dragging in the calendar and in design mode.

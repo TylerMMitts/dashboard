@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useToday } from '../calendar/useCalendar'
+import { Design } from '../game/Design'
 import { ALL_DONE_BONUS, CARRY_LIMIT } from '../game/logic/catalog'
 import { Milo } from '../game/logic/milo'
 import { deposit } from '../game/logic/rules'
@@ -19,6 +20,7 @@ function Game({ save }: { save: GameSave }) {
   // Ids never repeat, so this only grows: a note Milo picked up is never drawn on the grass again.
   const [taken, setTaken] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
+  const [designing, setDesigning] = useState(false)
   const [milo] = useState(
     () =>
       new Milo({
@@ -58,42 +60,51 @@ function Game({ save }: { save: GameSave }) {
         </dl>
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="lg:sticky lg:top-4">
-          <div className="sketch h-[min(58dvh,32rem)] bg-sheet">
-            <div className="scene-clip">
-              <Scene
-                save={save}
-                milo={milo}
-                taken={taken}
-                onNote={(note) => {
-                  milo.fetch(note)
-                  setBusy(milo.busy)
-                }}
-              />
+      {designing ? (
+        <Design save={save} onDone={() => setDesigning(false)} />
+      ) : (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="lg:sticky lg:top-4">
+            <div className="sketch h-[min(58dvh,32rem)] bg-sheet">
+              <div className="scene-clip">
+                <Scene
+                  save={save}
+                  milo={milo}
+                  taken={taken}
+                  onNote={(note) => {
+                    milo.fetch(note)
+                    setBusy(milo.busy)
+                  }}
+                />
+              </div>
             </div>
+            {save.story.showing && <StoryDialogue key={save.story.showing} sceneId={save.story.showing} />}
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button className="btn btn-main" disabled={waiting.length === 0 || busy} onClick={sendMilo}>
+                Send Milo
+              </button>
+              {save.upgrades.includes('open-sign') && (
+                <button className="btn" onClick={() => setDesigning(true)}>
+                  Decorate
+                </button>
+              )}
+              <p className="min-w-48 flex-1" role="status">
+                {busy
+                  ? 'Milo is on his way.'
+                  : waiting.length === 0
+                    ? 'The grass is clear. Finish a task on your calendar and a sticky note will land here.'
+                    : `${waiting.length === 1 ? '1 sticky note is' : `${waiting.length} sticky notes are`} waiting. Milo can carry ${CARRY_LIMIT} at a time.`}
+              </p>
+            </div>
+            {allDone && (
+              <p className="mt-3 inline-block bg-sticky px-3 py-1">
+                Everything planned for today is done! Bonus: {ALL_DONE_BONUS} coins.
+              </p>
+            )}
           </div>
-          {save.story.showing && <StoryDialogue key={save.story.showing} sceneId={save.story.showing} />}
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <button className="btn btn-main" disabled={waiting.length === 0 || busy} onClick={sendMilo}>
-              Send Milo
-            </button>
-            <p className="min-w-48 flex-1" role="status">
-              {busy
-                ? 'Milo is on his way.'
-                : waiting.length === 0
-                  ? 'The grass is clear. Finish a task on your calendar and a sticky note will land here.'
-                  : `${waiting.length === 1 ? '1 sticky note is' : `${waiting.length} sticky notes are`} waiting. Milo can carry ${CARRY_LIMIT} at a time.`}
-            </p>
-          </div>
-          {allDone && (
-            <p className="mt-3 inline-block bg-sticky px-3 py-1">
-              Everything planned for today is done! Bonus: {ALL_DONE_BONUS} coins.
-            </p>
-          )}
+          <Panel save={save} />
         </div>
-        <Panel save={save} />
-      </div>
+      )}
     </>
   )
 }

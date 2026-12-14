@@ -4,14 +4,15 @@ import { toDay } from '../calendar/dates'
 import { blankFields, createItem, deleteItem, setDone } from '../calendar/repo'
 import { db } from '../db/db'
 import { startGameBridge } from './bridge'
-import { ALL_DONE_BONUS, BIG_ORDERS, CARRY_LIMIT, COINS_PER_NOTE, DESTINATIONS, PART_IDS, UPGRADES } from './logic/catalog'
-import { upgradeSave } from './logic/migrate'
+import { ALL_DONE_BONUS, BIG_ORDERS, CARRY_LIMIT, COINS_PER_NOTE, DESTINATIONS, PART_IDS, UPGRADES, type PartId } from './logic/catalog'
+import { buyItem, canPaint, chooseStyle, colorItem, ITEM_KINDS, itemInfo, packItem, paintShop, placeItem, solidRects, turnItem, whyNot } from './logic/items'
+import { toV4, toV5, type SaveV4 } from './logic/migrate'
 import { Milo } from './logic/milo'
-import { foldPlane, sendOrder, sendTrip, setReserved, spaces, upgradePart } from './logic/planes'
-import { buy, buyPetItem, collect, deposit, dropNote, newGame, paintShop, recycle } from './logic/rules'
+import { capacity, customizePlane, foldPlane, sendOrder, sendTrip, setReserved, spaces, tripPay, upgradePart } from './logic/planes'
+import { buy, collect, deposit, dropNote, newGame, recycle } from './logic/rules'
 import { closeScene, nextGate, SCENES, storyLock } from './logic/story'
 import type { GameSave, WorldNote } from './logic/types'
-import { DOOR, findPath, isBlocked, NOTE_SPOTS } from './logic/world'
+import { buildings, DOOR, findPath, makeCanStep, NOTE_SPOTS, shopRect, type Point } from './logic/world'
 
 const withNotes = (count: number) =>
   Array.from({ length: count }, (_, i) => `n${i}`).reduce((save, id) => dropNote(save, id, id), newGame())
@@ -39,28 +40,15 @@ describe('rules', () => {
 
   it('sells each upgrade once, in order, at its price', () => {
     const save = rich()
-    expect(buy(save, 'bench')).toBe(save) // needs the OPEN sign
+    expect(buy(save, 'awning')).toBe(save) // needs the OPEN sign
     const open = buy(save, 'open-sign')
-    expect(open).toMatchObject({ coins: 85, upgrades: ['open-sign'] })
+    expect(open).toMatchObject({ coins: 80, upgrades: ['open-sign'] })
     expect(buy(open, 'open-sign')).toBe(open)
-    expect(buy(open, 'bench')).toMatchObject({ coins: 60, stockpile: 9 })
+    expect(buy(open, 'awning')).toMatchObject({ coins: 0, stockpile: 8 })
     const poor = rich({ coins: 14 })
     expect(buy(poor, 'open-sign')).toBe(poor)
   })
 
-  it('sells pets once the shop is open, one of each', () => {
-    expect(buyPetItem(rich(), 'cat').petItems).toEqual([])
-    const withCat = buyPetItem(rich({ upgrades: ['open-sign'] }), 'cat')
-    expect(withCat).toMatchObject({ coins: 40, petItems: ['cat'] })
-    expect(buyPetItem({ ...withCat, coins: 500 }, 'cat').petItems).toEqual(['cat'])
-  })
-
-  it('paints only after the Paint Shop, with real colors', () => {
-    expect(paintShop(newGame(), 'walls', 1).paint).toBeNull()
-    const save = rich({ paint: { walls: 0, roof: 0 } })
-    expect(paintShop(save, 'walls', 2).paint).toEqual({ walls: 2, roof: 0 })
-    expect(paintShop(save, 'roof', 99)).toBe(save)
-  })
 })
 
 const LATER = 1e13
@@ -89,31 +77,52 @@ describe('planes', () => {
     const park = DESTINATIONS[0]!
     expect(collect(flying, 119_999)).toBe(flying)
     const home = collect(flying, LATER)
-    expect(home).toMatchObject({ coins: save.coins + park.coins, reputation: 1, flights: [] })
+    expect(home).toMatchObject({ coins: save.coins + park.coins - 2, reputation: 1, flights: [] })
     expect(home.planes).toHaveLength(1)
     const noNotes = { ...home, stockpile: 0 }
     expect(sendTrip(noNotes, 'park', 'f3', 0)).toBe(noNotes)
   })
 
-  it('carry more, lift more, fly farther and faster once upgraded', () => {
+  const improve = (save: GameSave, ...parts: PartId[]) => parts.reduce((s, part) => upgradePart(s, 'p0', part), save)
+
+  it('gain one ability per upgrade track', () => {
     const plain = fleet(shop(), 1)
     expect(sendTrip(plain, 'harbor', 'f', 0)).toBe(plain) // out of range
-    const wings = upgradePart(plain, 'p0', 'wings')
-    expect(sendTrip(wings, 'harbor', 'f', 0).flights[0]).toMatchObject({ parcels: 1, returnsAt: 360_000 })
-    const hold = upgradePart(wings, 'p0', 'hold')
-    expect(sendTrip(hold, 'harbor', 'f', 0).flights[0]).toMatchObject({ parcels: 1 }) // frame lifts just one
-    const frame = upgradePart(upgradePart(hold, 'p0', 'frame'), 'p0', 'wax')
-    expect(sendTrip(frame, 'harbor', 'f', 0).flights[0]).toMatchObject({ parcels: 2, returnsAt: 288_000 })
+    const ranged = improve(plain, 'range')
+    expect(sendTrip(ranged, 'harbor', 'f', 0).flights[0]).toMatchObject({ parcels: 1, returnsAt: 360_000, pay: 13 })
+    const roomy = improve(ranged, 'capacity')
+    expect(sendTrip(roomy, 'harbor', 'f', 0).flights[0]).toMatchObject({ parcels: 1 }) // lift allows just one
+    const strong = improve(roomy, 'lift', 'speed')
+    expect(sendTrip(strong, 'harbor', 'f', 0).flights[0]).toMatchObject({ parcels: 2, returnsAt: 288_000, pay: 26 })
+  })
+
+  it('earn more with better fuel efficiency and gentler landings', () => {
+    const library = DESTINATIONS[1]!
+    const pay = (save: GameSave) => tripPay(save.planes[0]!, library, 1)
+    const plain = fleet(shop(), 1)
+    expect(pay(plain)).toEqual({ tips: 0, fuel: 4, total: 10 })
+    expect(pay(improve(plain, 'fuel', 'fuel', 'fuel'))).toEqual({ tips: 0, fuel: 2, total: 12 })
+    expect(pay(improve(plain, 'landing', 'landing'))).toEqual({ tips: 1, fuel: 4, total: 11 })
   })
 
   it('cannot be upgraded past the top, while flying, or without a workshop', () => {
     let save = fleet(shop(), 1)
-    for (let i = 0; i < 5; i++) save = upgradePart(save, 'p0', 'hold')
-    expect(save.planes[0]!.parts.hold).toBe(3)
+    for (let i = 0; i < 9; i++) save = improve(save, 'capacity')
+    expect(save.planes[0]!.parts.capacity).toBe(5)
     const flying = sendTrip(save, 'park', 'f', 0)
-    expect(upgradePart(flying, 'p0', 'wax')).toBe(flying)
+    expect(improve(flying, 'speed')).toBe(flying)
     const noShop = { ...save, upgrades: ['open-sign' as const] }
-    expect(upgradePart(noShop, 'p0', 'wax')).toBe(noShop)
+    expect(improve(noShop, 'speed')).toBe(noShop)
+  })
+
+  it('can be painted and renamed, with valid choices only', () => {
+    const save = fleet(shop(), 1)
+    expect(customizePlane(save, 'p0', { body: '#c6dbe8', mark: 'Star', name: '  Zippy ' }).planes[0]).toMatchObject({
+      name: 'Zippy',
+      paint: { body: '#c6dbe8', mark: 'Star' },
+    })
+    expect(customizePlane(save, 'p0', { body: 'url(x)' })).toBe(save)
+    expect(customizePlane(save, 'p0', { name: '  ' })).toBe(save)
   })
 })
 
@@ -142,7 +151,8 @@ describe('big-ticket customers', () => {
   it('can all be served by a full set of hangars', () => {
     let save = shop({ coins: 1e5, stockpile: 1e4, upgrades: ['open-sign', 'plane-workshop', 'hangar', 'hangar-2', 'hangar-3'] })
     save = fleet(save, 14)
-    for (const plane of save.planes) for (const part of PART_IDS) for (let i = 0; i < 3; i++) save = upgradePart(save, plane.id, part)
+    for (const plane of save.planes) for (const part of PART_IDS) for (let i = 0; i < 5; i++) save = upgradePart(save, plane.id, part)
+    for (const place of DESTINATIONS) expect(capacity(save.planes[0]!, place), place.id).toBeGreaterThan(3)
     for (const order of BIG_ORDERS) {
       const waiting = { ...save, orders: [{ id: order.id, delivered: 0 }] }
       expect(sendOrder(waiting, order.id, 'f', 0).flights, order.id).toHaveLength(1)
@@ -196,7 +206,7 @@ describe('story', () => {
     for (const useDeliveries of [false, true]) {
       const { save, perAct } = playThrough(useDeliveries)
       // Quoted in docs/GAME_DESIGN.md. If a price change breaks this, update both.
-      expect(perAct).toEqual(useDeliveries ? [11, 13, 26, 55] : [13, 22, 36, 95])
+      expect(perAct).toEqual(useDeliveries ? [14, 17, 33, 72] : [18, 29, 48, 124])
       expect(save.story.act).toBe(5)
       for (const id of ['first-customer', 'crane-delivered', 'rival-arrives', 'school-order', 'school-done', 'rival-closes', 'endless']) {
         expect(save.story.seen).toContain(id)
@@ -220,43 +230,149 @@ describe('story', () => {
   })
 })
 
-it('turns a version 3 save into notes, coins and the first order', () => {
-  const save = upgradeSave({
-    ...newGame(),
-    coins: 7,
-    stockpile: 1,
-    planes: 3,
-    deliveries: [{ destination: 'harbor' }],
-    upgrades: ['open-sign', 'bench'],
+describe('decorating', () => {
+  const at = (x: number, y: number) => ({ on: 'floor' as const, x, y })
+  const decorated = (over: Partial<GameSave> = {}) => shop({ coins: 1e5, ...over })
+
+  it('needs the OPEN sign, and sells one of each pet but any number of chairs', () => {
+    expect(buyItem(rich(), 'chair', 'a').items).toEqual([])
+    let save = decorated()
+    for (const id of ['a', 'b']) save = buyItem(buyItem(save, 'chair', id), 'cat', `cat-${id}`)
+    expect(save.items.map((i) => i.kind)).toEqual(['chair', 'cat', 'chair'])
+    expect(save.coins).toBe(1e5 - 2 * itemInfo('chair').coins - itemInfo('cat').coins)
   })
-  expect(save).toMatchObject({ coins: 16, reputation: 2, stockpile: 3, planes: [], orders: [{ id: 'crane' }] })
+
+  it('finds a legal spot for every item it sells', () => {
+    for (const kind of ITEM_KINDS) {
+      const save = buyItem(decorated(), kind, 'x')
+      const bought = save.items[0]!
+      expect(bought.at, kind).not.toBeNull()
+      expect(whyNot(save, bought, bought.at!), kind).toBeNull()
+    }
+  })
+
+  it('refuses overlaps, doorways, note spots, streets and building land', () => {
+    const save = placeItem(buyItem(buyItem(decorated(), 'sofa', 's'), 'stool', 't'), 's', at(6, 6))
+    const why = (x: number, y: number) => whyNot(save, { id: 't', kind: 'stool', turned: false }, at(x, y))
+    expect(why(7, 6)).toContain('already')
+    expect(why(9, 7)).toContain('doorway')
+    expect(why(10, 7)).toContain('doorway')
+    expect(why(13, 8)).toContain('notes')
+    expect(why(5, 14)).toContain('own land')
+    expect(why(18, 1)).toContain('buildings')
+    expect(why(4, 6)).toContain('buildings') // where the shop can still grow
+    expect(why(6, 7)).toBeNull()
+    expect(whyNot(save, { id: 'r', kind: 'round-rug', turned: false }, at(6, 6))).toBeNull() // rugs go underneath
+    expect(whyNot(save, { id: 't', kind: 'stool', turned: false }, { on: 'left', n: 6 })).toContain('floor')
+  })
+
+  it('never lets furniture wall Milo in', () => {
+    let save = decorated()
+    for (const [id, x, y] of [['a', 8, 6], ['b', 8, 7]] as const) save = placeItem(buyItem(save, 'crate', id), id, at(x, y))
+    save = placeItem(buyItem(save, 'crate', 'c'), 'c', at(8, 8))
+    const walls = makeCanStep(save.upgrades, solidRects(save.items))
+    for (const spot of NOTE_SPOTS) expect(findPath(DOOR.inside, spot, walls)).not.toBeNull()
+    const outside = { id: 'z', kind: 'fence' as const, turned: false }
+    let fenced = save
+    for (const [i, p] of [[11, 6], [11, 8], [10, 6], [10, 8]].entries()) {
+      fenced = placeItem(buyItem(fenced, 'fence', `f${i}`), `f${i}`, at(p[0]!, p[1]!))
+    }
+    expect(whyNot(fenced, outside, at(11, 7))).toContain("couldn't get past")
+  })
+
+  it('turns, recolors and packs away', () => {
+    const save = placeItem(buyItem(decorated(), 'sofa', 's'), 's', at(6, 6))
+    expect(turnItem(save, 's').items[0]!.turned).toBe(true)
+    const edge = placeItem(save, 's', at(6, 9))
+    expect(turnItem(edge, 's')).toBe(edge) // would poke through the wall
+    expect(colorItem(save, 's', '#c6dbe8').items[0]!.color).toBe('#c6dbe8')
+    expect(colorItem(save, 's', 'red')).toBe(save)
+    expect(packItem(save, 's').items[0]!.at).toBeNull()
+  })
+
+  it('hangs things on walls that fit', () => {
+    const save = placeItem(buyItem(decorated(), 'shelf', 's'), 's', { on: 'left', n: 5 })
+    const poster = { id: 'p', kind: 'poster' as const, turned: false }
+    expect(whyNot(save, poster, { on: 'left', n: 6 })).toContain('already')
+    expect(whyNot(save, poster, { on: 'right', n: 6 })).toBeNull()
+    expect(whyNot(save, poster, { on: 'right', n: 10 })).toContain('fit')
+  })
+
+  it('sells wallpapers once, and paints the outside only after the Paint Shop', () => {
+    const striped = chooseStyle(decorated(), 'stripes')
+    expect(striped.look.wallpaper.style).toBe('stripes')
+    expect(chooseStyle(chooseStyle(striped, 'plain-wall'), 'stripes').coins).toBe(striped.coins)
+    expect(paintShop(striped, 'wallpaper', '#c6dbe8').look.wallpaper.color).toBe('#c6dbe8')
+    expect(canPaint(striped, 'roof')).toBe(false)
+    expect(paintShop(striped, 'roof', '#c6dbe8')).toBe(striped)
+    expect(paintShop(decorated({ upgrades: ['paint-shop'] }), 'roof', '#c6dbe8').look.roof).toBe('#c6dbe8')
+  })
+
+  it('keeps everything in place when the shop grows', () => {
+    const save = placeItem(buyItem(decorated(), 'sofa', 's'), 's', at(5, 5))
+    const bigger = buy(buy(save, 'wider-shop'), 'deeper-shop')
+    expect(shopRect(bigger.upgrades)).toEqual({ x0: 3, y0: 3, x1: 10, y1: 10 })
+    expect(whyNot(bigger, bigger.items[0]!, bigger.items[0]!.at!)).toBeNull()
+  })
+})
+
+describe('older saves', () => {
+  it('version 3: planes and flights become notes and coins', () => {
+    const save = toV5(
+      toV4({ ...newGame(), coins: 7, stockpile: 1, planes: 3, deliveries: [{ destination: 'harbor' }], upgrades: ['open-sign', 'bench'] }),
+    )
+    expect(save).toMatchObject({ coins: 16, reputation: 2, stockpile: 3, planes: [], orders: [{ id: 'crane' }], upgrades: ['open-sign'] })
+    expect(save.items.map((i) => i.kind)).toEqual(['bench'])
+  })
+
+  it('version 4: every decoration and pet keeps a legal place, and planes keep their abilities', () => {
+    const pets = ['cat', 'dog', 'rabbit', 'duck', 'tortoise', 'parrot', 'ball', 'bowl', 'cushion', 'kennel'] as const
+    const old: SaveV4 = {
+      ...newGame(),
+      upgrades: ['open-sign', 'plane-workshop', 'flower-pot', 'bench', 'street-lamp', 'hangar'],
+      planes: [{ id: 'p', name: 'Wren', reserved: true, parts: { hold: 2, frame: 1, wings: 3, wax: 3 } }],
+      flights: [{ id: 'f', target: 'park', planeIds: ['p'], parcels: 2, leftAt: 0, returnsAt: 1 }],
+      petItems: [...pets],
+      paint: { walls: 1, roof: 0 },
+    }
+    const save = toV5(old)
+    expect(save.items).toHaveLength(13)
+    expect(save.items.filter((i) => !i.at).map((i) => i.kind)).toEqual([])
+    expect(save.look).toMatchObject({ walls: '#cfe0c3', roof: '#c8674f' })
+    expect(save.planes[0]!.parts).toEqual({ capacity: 2, lift: 1, range: 4, speed: 4, fuel: 0, landing: 0 })
+    expect(save.flights[0]!.pay).toBe(16)
+    expect(save).not.toHaveProperty('petItems')
+  })
 })
 
 describe('Milo', () => {
-  const blocked = (x: number, y: number) => isBlocked(x, y, UPGRADES.map((u) => u.id))
+  const everything = UPGRADES.map((u) => u.id)
+  const canStep = makeCanStep(everything, [])
+  const room = (p: Point) => buildings(everything).find(({ rect: r }) => p.x >= r.x0 && p.x < r.x1 && p.y >= r.y0 && p.y < r.y1)?.id
 
-  it('can reach every spot and the door with every decoration in place', () => {
-    for (const spot of NOTE_SPOTS) expect(findPath(DOOR, spot, blocked)).not.toBeNull()
+  it('can reach every note and go inside every building', () => {
+    for (const spot of NOTE_SPOTS) expect(findPath(DOOR.inside, spot, canStep)).not.toBeNull()
+    for (const b of buildings(everything)) expect(findPath(DOOR.inside, b.door.inside, canStep), b.id).not.toBeNull()
   })
 
-  it('walks around the shop, not through it', () => {
-    const path = findPath({ x: 2, y: 5 }, DOOR, blocked)!
-    expect(path.at(-1)).toEqual(DOOR)
-    expect(path.some((p) => blocked(p.x, p.y))).toBe(false)
+  it('goes in and out only through doors', () => {
+    const path = [DOOR.outside, ...findPath(DOOR.outside, { x: 4, y: 4 }, canStep)!]
+    const crossings = path.filter((p, i) => i > 0 && room(p) !== room(path[i - 1]!))
+    expect(crossings).toEqual([DOOR.inside])
   })
 
   it('collects a trip of notes, then deposits them together', () => {
     const notes = withNotes(CARRY_LIMIT + 1).worldNotes
     const deposits: WorldNote[][] = []
     const milo = new Milo({ pickUp: () => {}, deposit: (n) => deposits.push(n) })
-    milo.setBlocked(blocked)
+    milo.setWorld(canStep)
     expect(notes.map((n) => milo.fetch(n))).toEqual([...Array<boolean>(CARRY_LIMIT).fill(true), false])
     expect(milo.fetch(notes[0]!)).toBe(false)
     for (let i = 0; i < 60 * 60 && deposits.length === 0; i++) milo.tick(1 / 60)
     expect(deposits).toHaveLength(1)
     expect(deposits[0]!.map((n) => n.id)).toEqual(notes.slice(0, CARRY_LIMIT).map((n) => n.id))
     expect(milo.busy).toBe(false)
-    expect(milo.position).toEqual(DOOR)
+    expect(milo.position).toEqual(DOOR.inside)
   })
 })
 

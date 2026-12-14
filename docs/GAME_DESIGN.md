@@ -1,15 +1,16 @@
 # Game design: as implemented
 
 Only rules that exist in code. The requested design is in [SPEC.md](SPEC.md) under "GAME"; contradictions in it that need
-an answer are in [STATUS.md](STATUS.md) under "Open questions". Every number below lives in `src/game/logic/catalog.ts`.
+an answer are in [STATUS.md](STATUS.md) under "Open questions". Planes, orders
+and buildings are priced in `src/game/logic/catalog.ts`, furniture and other items in `src/game/logic/items.ts`.
 
 | Area | Build step | Status |
 |---|---|---|
 | Core loop: collect, deposit, recycle, deliver, build | 4–5 | Built |
 | Story acts and upgrade gates | 6 | Built |
 | Plane upgrades, hangars, big-ticket customers | 6 (user request) | Built; replaces most of the spec's plane tree |
-| Pet shop | 6 (user request) | Built, cosmetic |
-| Building interiors | 7 | Not yet implemented |
+| Decorating: furniture, garden, pets, wallpaper, paint | 6–7 (user request) | Built, cosmetic |
+| Building interiors | 7 | Built |
 | Employees and wages | 8 | Not yet implemented |
 | Part Stations, factory lines | 9 | Not yet implemented; the Factory Floor is only a building so far |
 | Daily delivery board, museum, journal | 10 | Not yet implemented |
@@ -27,8 +28,9 @@ an answer are in [STATUS.md](STATUS.md) under "Open questions". Every number bel
 
 ## Collecting
 
-- Tapping a note, or "Send Milo", sends him to fetch it. He carries up to 5 per trip and drops them at the door, where they
-  join the stockpile. Tapping open ground makes him stroll there, unless he's on a trip.
+- Tapping a note, or "Send Milo", sends him to fetch it. He carries up to 5 per trip and carries them in through the shop's
+  door, where they join the stockpile. Tapping open ground makes him stroll there, unless he's on a trip. Tapping a building
+  sends him inside: its roof and near walls fade once he reaches the door.
 - A note counts only once deposited. If the app closes mid-trip, the notes are back on the grass.
 
 ## What a note is worth
@@ -36,30 +38,37 @@ an answer are in [STATUS.md](STATUS.md) under "Open questions". Every number bel
 | Use | Coins per note |
 |---|---|
 | Recycle | 5 |
-| Park (1 km, 1 kg) | 8 |
-| Library (2 km, 2 kg) | 10 |
-| Harbor (3 km, 2 kg) | 13 |
-| Observatory (4 km, 3 kg) | 17 |
-| Lighthouse island (6 km, 3 kg) | 22 |
-| Big orders | 15 to 30 |
+| Park (1 km, 1 kg) | 10 − 2 fuel = 8 |
+| Library (2 km, 2 kg) | 14 − 4 = 10 |
+| Harbor (3 km, 2 kg) | 19 − 6 = 13 |
+| Observatory (4 km, 3 kg) | 25 − 8 = 17 |
+| Vineyard (5 km, 2 kg) | 29 − 10 = 19 |
+| Lighthouse island (6 km, 3 kg) | 34 − 12 = 22 |
+| Mountain post (8 km, 4 kg) | 44 − 16 = 28 |
+| Big orders | 15 to 30, fuel paid by the customer |
 
-Flights take 2 minutes per km. Payments wait until collected, however late.
+Those are for a plane without fuel or landing upgrades. Fuel is 2 coins per km per parcel and comes out of the payment, so a
+delivery never costs coins up front and never loses money. Flights take 2 minutes per km. Payments wait until collected, however late.
 
 ## Planes
 
 - Folding a plane costs 3 notes. Planes come back from every flight and are kept forever.
 - The shop holds 2 planes; each hangar (up to 3) holds 4 more. A flying plane keeps its space.
-- The Plane Workshop unlocks upgrades. Each part has 3 levels, costing 20 coins + 1 note, 45 + 2, and 90 + 3.
+- The Plane Workshop unlocks upgrades. Six separate tracks of 5 levels, and every level changes the drawing of the plane
+  (`scene/PlaneDrawing.tsx`). Prices by level: 20 coins + 1 note, 40 + 1, 70 + 2, 110 + 3, 170 + 4.
 
-| Part | Start | Level 1 | Level 2 | Level 3 |
-|---|---|---|---|---|
-| Cargo hold (parcels) | 1 | 2 | 3 | 4 |
-| Frame (kg lifted) | 2 | 4 | 6 | 9 |
-| Wings (km range) | 2 | 3 | 4 | 6 |
-| Wax coat (flying time) | 100% | 80% | 65% | 50% |
+| Track | Start | 1 | 2 | 3 | 4 | 5 | What changes on the plane |
+|---|---|---|---|---|---|---|---|
+| Capacity (parcels) | 1 | 2 | 3 | 4 | 5 | 6 | Bigger hull, one hatch per parcel |
+| Lift (kg) | 2 | 4 | 6 | 9 | 12 | 18 | Spine, keel, struts, second wing, ribs |
+| Range (km) | 2 | 3 | 4 | 5 | 6 | 8 | Longer wings, winglets |
+| Speed (flying time) | 100% | 80% | 65% | 50% | 40% | 30% | Nose, tail fins |
+| Fuel efficiency (fuel burned) | 100% | 80% | 60% | 45% | 30% | 20% | Candle, rubber band, wind-up key, propellers, sun panel |
+| Gentle landing (tips) | 0% | 5% | 10% | 15% | 20% | 25% | Skids, wheels, floats |
 
-- A load is limited by both the hold and the frame. The game picks the plane for everyday deliveries: the fullest load, then
-  the plainest plane.
+- Once there's a workshop, a plane's name, body color, trim color and marking can be changed for free.
+- A load is limited by both capacity and lift. The game picks the plane that earns most for an everyday delivery, then the
+  plainest one. The slowest plane in a group sets the flying time.
 - Planes marked "in reserve" are skipped by everyday deliveries and the school order, and used for big orders.
 
 ## Orders
@@ -95,6 +104,21 @@ the act. "Next milestone" always shows the next gate and what's blocking it.
 
 Reputation only accumulates for now (step 10 plans VIP customers).
 
+## Decorating
+
+"Decorate" (after the OPEN sign) takes the roof off. Items are dragged, or chosen and then tapped or moved with the arrow keys
+to where they should go. They can be turned, recolored, packed away and put out again, all for free. Buying puts an item
+at the first free spot.
+
+- Furniture may stand outdoors and garden things indoors. Wall items need one of the shop's two back walls. Rugs and other flat
+  things can be walked on and go under furniture.
+- An item is refused if it overlaps another, covers a doorway, a spot where notes land or ground kept for buildings, or leaves
+  Milo no way to reach a note or a door.
+- There is one of each pet; everything else can be bought again, up to 200 items in all.
+- Wallpapers and floors are bought once and can then be switched freely. Indoor colors are free. The outside (walls, roof, door, awning)
+  can be painted for free once the Paint Shop is bought. The shop can be named at any time.
+- The shop starts at 5 × 5 tiles. "Wider shop" and "Back room" each add two rows, toward the back, so nothing has to move.
+
 ## Cost overview, in finished tasks
 
 "Recycling" turns every note into 5 coins. "Delivering" earns 10 a note, which any new plane can do at the library. Upgraded planes do
@@ -105,42 +129,46 @@ this table wrong.
 
 | Act | Recycling | Delivering |
 |---|---|---|
-| 1 The Empty Shop | 13 | 11 |
-| 2 The Rival | 22 | 13 |
-| 3 The Big Order | 36 | 26 |
-| 4 The Paper Festival | 95 | 55 |
-| **Whole story** | **166** | **105** |
+| 1 The Empty Shop | 18 | 14 |
+| 2 The Rival | 29 | 17 |
+| 3 The Big Order | 48 | 33 |
+| 4 The Paper Festival | 124 | 72 |
+| **Whole story** | **219** | **136** |
 
 **Per purchase**
 
 | Purchase | Coins + notes | Recycling | Delivering |
 |---|---|---|---|
-| OPEN sign | 15 | 3 | 3 (no planes yet) |
-| Plane Workshop | 40 + 2 | 10 | 6 |
-| Second Counter | 90 + 4 | 22 | 13 |
-| Paint Shop | 160 + 6 | 38 | 22 |
-| Factory Floor | 400 + 15 | 95 | 55 |
+| OPEN sign | 20 | 4 | 2 |
+| Plane Workshop | 55 + 3 | 14 | 9 |
+| Second Counter | 120 + 5 | 29 | 17 |
+| Paint Shop | 210 + 8 | 50 | 29 |
+| Factory Floor | 520 + 20 | 124 | 72 |
+| Hangar | 80 + 4 | 20 | 12 |
+| Second hangar | 155 + 6 | 37 | 22 |
+| Third hangar | 260 + 10 | 62 | 36 |
+| Wider shop | 90 + 4 | 22 | 13 |
+| Back room | 160 + 6 | 38 | 22 |
+| Striped awning | 80 + 2 | 18 | 10 |
 | Plane | 0 + 3 | 3 | 3 |
 | Plane part, level 1 | 20 + 1 | 5 | 3 |
-| Plane part, level 2 | 45 + 2 | 11 | 7 |
-| Plane part, level 3 | 90 + 3 | 21 | 12 |
-| Hangar | 60 + 3 | 15 | 9 |
-| Second hangar | 120 + 5 | 29 | 17 |
-| Third hangar | 200 + 8 | 48 | 28 |
-| Flower pot | 12 | 3 | 2 |
-| Bench | 25 + 1 | 6 | 4 |
-| Street lamp | 40 + 1 | 9 | 5 |
-| Striped awning | 60 + 2 | 14 | 8 |
-| Ball | 10 | 2 | 1 |
-| Food bowl | 15 | 3 | 2 |
-| Cushion | 25 | 5 | 3 |
-| Duck | 35 | 7 | 4 |
-| Rabbit | 45 | 9 | 5 |
-| Kennel | 50 | 10 | 5 |
-| Cat | 60 | 12 | 6 |
-| Dog | 75 | 15 | 8 |
-| Tortoise | 90 | 18 | 9 |
-| Parrot | 120 | 24 | 12 |
+| Plane part, level 2 | 40 + 1 | 9 | 5 |
+| Plane part, level 3 | 70 + 2 | 16 | 9 |
+| Plane part, level 4 | 110 + 3 | 25 | 14 |
+| Plane part, level 5 | 170 + 4 | 38 | 21 |
 
-The whole pet shop is 525 coins: 105 tasks recycling, 53 delivering. Pets and their things need the OPEN sign, can be bought once
-each, and change nothing but the view.
+One plane with every track at level 5 takes 2,460 coins and 66 notes: 558 tasks recycling, 312 delivering, and less with the
+better-paying destinations it unlocks along the way.
+
+**Things to place**, in coins. Divide by 5 for tasks when recycling, by 10 when delivering. None are needed for the story.
+
+| Group | Prices |
+|---|---|
+| Furniture | Counter 35, Cash desk 40, Small table 18, Long table 32, Chair 10, Stool 8, Armchair 28, Sofa 50, Bookshelf 45, Paper rack 36, Writing desk 38, Cabinet 26, Crate 8, Stack of paper 6, Floor lamp 24, Big plant 18, Globe 38, Stove 65, Grandfather clock 85, Piano 150 |
+| Rugs | Doormat 8, Runner 20, Round rug 30, Big rug 48 |
+| On the wall | Poster 10, Framed plane 18, Wall clock 22, Lantern 16, Shelf 20, Window 26, Pennants 14, Town map 30 |
+| Garden | Flower pot 15, Bush 8, Hedge 8, Fence 5, Tree 28, Flower bed 22, Stepping stone 3, Bench 35, Street lamp 55, Mailbox 30, Signpost 16, Birdbath 38, Picnic table 55, Pond 110, Fountain 190, Paper crane statue 250 |
+| Pets | Duck 45, Rabbit 55, Cat 75, Dog 95, Tortoise 115, Parrot 150 |
+| Pet things | Ball 12, Food bowl 18, Cushion 30, Kennel 65 |
+| Wallpapers | Stripes 25, Dots 25, Checks 30, Wood panels 35, Leaves 40, Bricks 40, Stars 45 |
+| Floors | Planks 30, Tiles 35, Checkerboard 40, Flagstones 45, Herringbone 55 |

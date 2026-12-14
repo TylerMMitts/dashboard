@@ -49,23 +49,33 @@ src/
     StylePanel.tsx       every style control
   game/
     logic/               pure rules, no React or storage
-      catalog.ts         every price, payout and upgrade
+      catalog.ts         palette; every price and payout for planes, orders and buildings
+      items.ts           everything that can be placed: prices, placement rules, wallpaper, paint
       types.ts           GameSave, Plane, Flight, Order, Reward
-      rules.ts           save in, new save out: notes, purchases, pets, paint
+      rules.ts           save in, new save out: notes and purchases
       planes.ts          the same for planes, flights and orders
       story.ts           scenes, acts, and which purchase comes next
-      migrate.ts         converts version 3 saves
-      world.ts           map, note spots, blocked tiles, pathfinding
+      migrate.ts         converts version 3 and 4 saves
+      world.ts           map, buildings and doors, note spots, pathfinding
       milo.ts            Milo's errands and movement
     save.ts              EVERY game read and write; pays each reward once
     bridge.ts            turns bus events into notes and bonuses
     scene/iso.ts         tile ↔ pixel math, hand-drawn lines
-    scene/art.tsx        ground, shop, Milo, decorations
-    scene/buildings.tsx  every other building
-    scene/pets.tsx       pets and their things
+    scene/World.tsx      draws the whole world in order; shared by the three scenes below
     scene/Scene.tsx      live scene (camera, animation loop) and the Dashboard's still one
-    Panel.tsx            side panel: stockpile, build list, pet shop, paint
-    PlaneCards.tsx       planes and deliveries
+    scene/DesignScene.tsx design mode: dragging, tapping, panning, arrow keys
+    scene/order.ts       back-to-front drawing order
+    scene/shapes.tsx     boxes, drums, faces and lines in tile space
+    scene/buildings.tsx  inside and shell of each building
+    scene/items.tsx      one drawing per item
+    scene/PlaneDrawing.tsx a plane drawn from its upgrade levels
+    scene/patterns.tsx   wallpapers and floors
+    scene/art.tsx        ground, Milo, sticky notes
+    Design.tsx           design mode screen: catalog, chosen item, wallpaper, paint
+    Controls.tsx         color swatches and name field
+    Panel.tsx            side panel: stockpile and build list
+    Deliveries.tsx       flights, orders and destinations
+    PlaneCards.tsx       planes: upgrade tracks and looks
     StoryCards.tsx       "Next milestone" and the dialogue
     text.ts              wording helpers
   tabs/                  one entry component per tab; CalendarTab.tsx wraps FullCalendar
@@ -153,7 +163,7 @@ One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `
 | `folders` | Built, v2 | id, name, parentId (one level of nesting), defaultStyle, createdAt |
 | `settings` | Built, v2 | key/value rows; so far only `defaultNoteStyle` |
 | `ink` | Built, v3 | one row per handwritten note: noteId, layout width, strokes |
-| `game` | Built, v3; kept planes and story in v4 | one row, `save`: the `GameSave` in `game/logic/types.ts` |
+| `game` | Built, v3; kept planes and story in v4; placed items and six-part planes in v5 | one row, `save`: the `GameSave` in `game/logic/types.ts` |
 | `rewards` | Built, v3 | key and time of every payout, so nothing pays twice |
 | `claudeItems` | Step 11 | manual projects, links and inbox items |
 | `papers` | Step 12 | paper metadata, notes, and PDF blobs |
@@ -201,24 +211,38 @@ only, while the note stays open.
   ignored as a resting palm. "Draw with finger" overrides this.
 - The layer needs `touch-action: none` to receive pen strokes, so `InkLayer` scrolls for fingers itself.
 
-## Isometric scene and camera (Outdoors built; interiors are step 7)
+## Isometric scene and camera (Built)
 
-SVG in one continuous world. Logic uses tiles; `scene/iso.ts` converts to pixels. React draws things that rarely change,
-while the animation loop in `Scene.tsx` writes Milo's and the camera's transforms straight to the DOM every frame.
+SVG in one continuous world; walking indoors never changes scene. Logic uses tiles; `scene/iso.ts` converts to pixels.
+React draws things that rarely change, while the animation loop in `Scene.tsx` writes Milo's and the camera's transforms straight
+to the DOM every frame. The HUD is HTML outside the SVG.
 
-**Draw order:** ground, then everything else sorted by depth. Depth is `x + y`, but the shop covers many tiles, so things
-are first split into behind it and in front of it (`inFrontOfShop`). Other buildings sort by the middle of their footprint
-(`FOOTPRINTS` in `world.ts`), which holds as long as they are roughly square. Across the side street, where Milo can't walk,
-everything is drawn last. React re-renders only when Milo's depth changes.
-The HUD is HTML outside the SVG.
+**Draw order** (`World.tsx`):
+
+1. Ground, flat items outdoors, sticky notes.
+2. Standing things, sorted by `drawingOrder`. Each covers a rectangle of tiles, and A goes before B if it ends before B begins on
+   either axis. Anything new that stands in the world needs a rectangle that overlaps no other.
+3. A building is one standing thing with three layers: **inside** (floor and back walls), **contents** (sorted the same way, Milo
+   included while he's in), and **shell** (near walls and roof).
+
+Milo's drawing moves between the outdoor list and a building's contents, and React re-renders only when he crosses half a tile.
+
+**Interiors:** the shell's opacity is 0 when Milo is in the building or on its doorstep, 0.35 when he's behind it, and 1
+otherwise; CSS does the fade. The contents aren't painted while the shell is closed. The camera eases back to 88% indoors. Doors are
+the only way through a wall: `makeCanStep` in `world.ts` refuses any other step between inside and outside.
+
+**Adding a building:** give it a rectangle, door and fixtures in `world.ts`, then an inside and a shell in `buildings.tsx`, and map both in
+`World.tsx`. `LOTS` and `DOORSTEPS` then keep items off its land, whether it's been bought or not.
+
+## Items and the shop's look (Built)
+
+- `save.items`: `{ id, kind, color, turned, at }`. `at` is a floor tile (the corner nearest the back), a position along the left or
+  right wall, or `null` when packed away. `save.look` holds paint, wallpaper, floor and the shop's name; `save.styles` the
+  patterns bought.
+- `whyNot()` decides every placement and returns the reason for the player. The scene uses it for the red highlight and the
+  rules use it again when saving, so the two can't disagree.
+- **Adding an item:** one line in `ITEMS` and one drawing in `scene/items.tsx`. Turning mirrors the drawing, which in this projection
+  equals swapping x and y. Colors come from the shared `PALETTE`.
 
 **Adding to the save:** put a default in `newGame()`. `save.ts` fills gaps in older saves, so only a changed meaning needs a
 database migration.
-
-**Camera:** follows Milo with a smooth lerp.
-
-**Behind the shop:** the whole shop fades to 40% so Milo stays visible.
-
-**For step 7:** the shop's walls and roof are already separate groups, `shop-cutaway` and `shop-roof`, to fade when Milo is
-inside. Still to add: floors, back walls, furniture, door tiles as the only trigger, and a slight camera pull-back. With
-several buildings, the behind/in-front split must be made per building.

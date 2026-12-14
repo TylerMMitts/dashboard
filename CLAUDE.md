@@ -7,8 +7,8 @@ no backend, all data stays in the browser.
 
 ## Current state
 
-- **Current step:** Step 6 (story, upgradeable planes, hangars, pet shop) is done and waiting for the user's review.
-- **Next step:** Step 7: building interiors.
+- **Current step:** Step 7 (walk-in interiors, shop designer, six plane upgrade tracks) is done and waiting for the user's review.
+- **Next step:** Step 8: employees and wages. Ask open question 1 in STATUS first.
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test
@@ -57,6 +57,7 @@ STATUS and INTEGRATIONS. Keep this file under 150 lines.
 - TypeScript is pinned to 6.0.x: `typescript-eslint` doesn't support 7 yet (peer range `<6.1.0`).
 - The dev server uses `strictPort` 5173 on purpose. IndexedDB is per-origin, so a different port would look like lost data.
 - The grain overlay is `body::after` at `z-index: 100` with `pointer-events: none`. Dialogs belong below 100.
+- Stop the dev server before rewriting many files: an open page can load half-written code and upgrade real data with it.
 - Don't use `crypto.randomUUID()`; use `src/db/newId.ts`. It doesn't exist when a tablet opens the app over plain http.
 - Days are `"YYYY-MM-DD"` strings. Never call `new Date("YYYY-MM-DD")`, which is UTC; use `parseDay`.
 - If the dev page goes blank with "does not provide an export named…", restart `npm run dev`. Vite can cache a file it

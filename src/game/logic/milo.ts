@@ -1,11 +1,11 @@
 import { CARRY_LIMIT } from './catalog'
 import type { WorldNote } from './types'
-import { DOOR, findPath, MILO_START, NOTE_SPOTS, type Point } from './world'
+import { DOOR, findPath, MILO_START, NOTE_SPOTS, type CanStep, type Point } from './world'
 
-const TILES_PER_SECOND = 3.2
+const TILES_PER_SECOND = 3.4
 
 /**
- * Milo's errands: walk to notes, pick them up, carry them to the door. Knows nothing about drawing;
+ * Milo's errands: walk to notes, pick them up, carry them into the shop. Knows nothing about drawing;
  * the scene calls tick() every frame and reads `position`. Nothing here is saved. Notes leave the world
  * only when deposited, so closing the app mid-trip loses nothing.
  */
@@ -17,14 +17,22 @@ export class Milo {
   private errands: WorldNote[] = []
   private path: Point[] = []
   private readonly on: { pickUp: (note: WorldNote) => void; deposit: (notes: WorldNote[]) => void }
-  private blocked: (x: number, y: number) => boolean = () => false
+  private canStep: CanStep = () => true
 
   constructor(on: { pickUp: (note: WorldNote) => void; deposit: (notes: WorldNote[]) => void }) {
     this.on = on
   }
 
-  setBlocked(blocked: (x: number, y: number) => boolean) {
-    this.blocked = blocked
+  /** Call when anything he walks around has changed. If he's on his way somewhere, he finds a new route. */
+  setWorld(canStep: CanStep) {
+    this.canStep = canStep
+    const goal = this.path.at(-1)
+    if (goal) this.path = this.route(goal) ?? this.path
+  }
+
+  /** The tile he's on. */
+  get tile(): Point {
+    return { x: Math.round(this.position.x), y: Math.round(this.position.y) }
   }
 
   get walking(): boolean {
@@ -71,14 +79,13 @@ export class Milo {
   }
 
   private route(to: Point): Point[] | null {
-    const here = { x: Math.round(this.position.x), y: Math.round(this.position.y) }
-    return findPath(here, to, this.blocked)
+    return findPath(this.tile, to, this.canStep)
   }
 
   private headToNextStop() {
     const next = this.errands[0]
     if (!next && this.carrying.length === 0) return
-    const path = this.route(next ? NOTE_SPOTS[next.spot]! : DOOR) ?? []
+    const path = this.route(next ? NOTE_SPOTS[next.spot]! : DOOR.inside) ?? []
     this.path = path
     if (path.length === 0) this.arrive() // already there
   }

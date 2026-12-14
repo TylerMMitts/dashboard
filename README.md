@@ -3,7 +3,8 @@
 A hand-drawn personal dashboard for desktop and tablet. Finishing real tasks fuels a small game about Milo, a stick
 figure running a paper shop. Everything is stored in your browser; there is no server or account.
 
-**Early days:** the calendar, task list, notes and the basic game loop work. So does the story. Building interiors come next.
+**Early days:** the calendar, task list, notes and the basic game loop work. So do the story, walk-in
+buildings and the shop designer. Employees come next.
 
 ## Setup
 
@@ -26,7 +27,7 @@ works on any static host.
 | Calendar | Live: month/week/day, flexible repeats, checkboxes |
 | Unfinished | Live: past unticked tasks, and a Trash |
 | Notes | Live: folders, previews, typing or handwriting, per-note styling |
-| Game | Live: story, planes, deliveries, buildings, pets. No interiors, employees or factory lines yet |
+| Game | Live: story, upgradeable planes, deliveries, walk-in buildings, shop designer. No employees or factory lines yet |
 | Claude, Grad School | Placeholder |
 | Canvas sync | Not built |
 
@@ -38,5 +39,5 @@ Not built yet. It will ask for your Canvas URL and access token inside the app a
 
 ## Game layers and camera
 
-The scene is SVG: a ground layer, then everything else sorted by depth, with a camera that follows Milo. Building interiors
-aren't built yet. Details: "Isometric scene and camera" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The scene is SVG: a ground layer, then everything else drawn from back to front, with a camera that follows Milo. Roofs and near
+walls fade when he walks into a building. Details: "Isometric scene and camera" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

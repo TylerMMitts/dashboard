@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { CalendarItem, Completion } from '../calendar/types'
-import { upgradeSave, type SaveV3 } from '../game/logic/migrate'
+import { toV4, toV5, type SaveV3, type SaveV4 } from '../game/logic/migrate'
 import type { GameSave, Reward } from '../game/logic/types'
 import type { Ink } from '../notes/ink'
 import type { Folder, Note, Setting } from '../notes/types'
@@ -54,6 +54,16 @@ db.version(4).upgrade((tx) =>
     .table('game')
     .toCollection()
     .modify((save: SaveV3, ref: { value: unknown }) => {
-      ref.value = upgradeSave(save)
+      ref.value = toV4(save)
+    }),
+)
+
+// v5: decorations became items that can be placed by hand; planes have six parts.
+db.version(5).upgrade((tx) =>
+  tx
+    .table('game')
+    .toCollection()
+    .modify((save: SaveV4, ref: { value: unknown }) => {
+      ref.value = toV5(save)
     }),
 )
