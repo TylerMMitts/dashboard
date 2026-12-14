@@ -1,0 +1,165 @@
+@import 'tailwindcss';
+
+/* ---------- Design tokens (also available as Tailwind classes: bg-paper, text-ink…) ---------- */
+@theme {
+  --color-paper: #f4f1ea; /* app background, never pure white */
+  --color-sheet: #faf8f2; /* a sheet of paper lying on the background */
+  --color-ink: #2b2926; /* linework and main text */
+  --color-pencil: #67625a; /* secondary text; passes 4.5:1 on paper */
+  --color-sticky: #f6e08a; /* the one UI accent; use sparingly */
+
+  --font-hand: 'Patrick Hand', 'Segoe Print', 'Comic Sans MS', cursive;
+  --font-brush: 'Caveat Brush', 'Patrick Hand', cursive;
+}
+
+@layer base {
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-hand);
+    font-size: 1.125rem;
+    line-height: 1.45;
+  }
+
+  h1,
+  h2 {
+    font-family: var(--font-brush);
+    line-height: 1.1;
+    text-wrap: balance;
+  }
+
+  a,
+  button {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px dashed var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+/* ---------- Paper grain: one fixed overlay above everything, invisible to input ---------- */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0.5;
+  mix-blend-mode: multiply;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .27 0 0 0 0 .22 0 0 0 1.1 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Sketchy frame: two wobbly outlines that don't quite line up ---------- */
+@utility sketch {
+  position: relative;
+  border: 2px solid var(--color-ink);
+  border-radius: 255px 18px 225px 15px / 15px 225px 18px 255px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px -3px -4px -2px;
+    border: 1px solid var(--color-ink);
+    border-radius: 18px 225px 15px 255px / 225px 15px 255px 18px;
+    opacity: 0.45;
+    pointer-events: none;
+  }
+}
+
+/* ---------- Tab bar: paper index tabs on top; a bottom bar on phone-width screens ---------- */
+.tabbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+  border-bottom: 2px solid var(--color-ink);
+}
+
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 48px; /* touch target */
+  padding: 0.4rem 0.9rem;
+  border: 2px solid transparent;
+  border-bottom: 0;
+  border-radius: 14px 22px 0 0 / 22px 12px 0 0;
+  color: var(--color-pencil);
+  white-space: nowrap;
+}
+
+.tab:nth-child(even) {
+  border-radius: 24px 12px 0 0 / 12px 20px 0 0;
+}
+
+.tab[aria-current='page'] {
+  margin-bottom: -2px; /* cover the bar's line so the tab joins the page */
+  border-color: var(--color-ink);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--color-ink);
+  }
+}
+
+@media (max-width: 639px) {
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    align-items: stretch;
+    gap: 0;
+    padding: 0 0.25rem env(safe-area-inset-bottom);
+    border-top: 2px solid var(--color-ink);
+    border-bottom: 0;
+    background: var(--color-paper);
+  }
+
+  .tab,
+  .tab:nth-child(even) {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0;
+    min-height: 58px;
+    padding: 0.35rem 0;
+    border: 0;
+    border-radius: 0;
+    font-size: 0.8125rem;
+  }
+
+  .tab[aria-current='page'] {
+    margin: 0;
+    background: none;
+  }
+
+  .tab[aria-current='page']::before {
+    content: '';
+    position: absolute;
+    inset: 4px 2px;
+    z-index: -1;
+    border-radius: 14px 20px 12px 22px / 20px 12px 22px 14px;
+    background: var(--color-sticky);
+  }
+}
+
+/* ---------- Milo idles on the dashboard ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .milo-idle {
+    animation: milo-breathe 2.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: bottom;
+  }
+}
+
+@keyframes milo-breathe {
+  50% {
+    transform: scaleY(0.97);
+  }
+}
