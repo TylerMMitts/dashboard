@@ -1,4 +1,4 @@
-import type { UpgradeId } from './catalog'
+import type { PetItemId, UpgradeId } from './catalog'
 
 /**
  * Where things are. Positions are in tiles: x runs down-right on screen, y runs down-left.
@@ -36,21 +36,54 @@ export const NOTE_SPOTS: Point[] = [
 
 export const NOTE_COLORS = ['#f6e08a', '#f3b6c0', '#a9d8c8', '#b5cdef', '#f5c592']
 
-/** Tiles taken up by decorations, once bought. Those not listed hang on the shop. */
-export const DECOR_TILES: Partial<Record<UpgradeId, Point[]>> = {
-  'flower-pot': [{ x: 8, y: 4 }],
-  bench: [
-    { x: 5, y: 8 },
-    { x: 6, y: 8 },
-  ],
-  'street-lamp': [{ x: 13, y: 10 }],
+/** The rival's building, beyond the side street where Milo can't walk. Later the Factory Floor. */
+export const ACROSS = { x0: 20, y0: 3, x1: 24, y1: 7 }
+
+export const PET_SHOP_LOT = { x0: 20, y0: 9, x1: 23, y1: 11 }
+
+/** Where pets and their things are. They don't block Milo. */
+export const PET_SPOTS: Record<PetItemId, Point> = {
+  cat: { x: 7, y: 8 },
+  dog: { x: 9, y: 8 },
+  rabbit: { x: 3, y: 8 },
+  duck: { x: 4, y: 10 },
+  tortoise: { x: 11, y: 10 },
+  parrot: { x: 6, y: 10 },
+  ball: { x: 10, y: 9 },
+  bowl: { x: 10, y: 8 },
+  cushion: { x: 7, y: 8 },
+  kennel: { x: 8, y: 9 },
+}
+
+interface Footprint {
+  x: number
+  y: number
+  /** Size in tiles. */
+  w: number
+  d: number
+}
+
+/** Ground taken up by each upgrade, once bought. Those not listed hang on the shop. */
+export const FOOTPRINTS: Partial<Record<UpgradeId, Footprint>> = {
+  'flower-pot': { x: 8, y: 4, w: 1, d: 1 },
+  bench: { x: 5, y: 8, w: 2, d: 1 },
+  'street-lamp': { x: 13, y: 10, w: 1, d: 1 },
+  'plane-workshop': { x: 0, y: 3, w: 3, d: 3 },
+  'second-counter': { x: 9, y: 3, w: 2, d: 1 },
+  'paint-shop': { x: 16, y: 0, w: 2, d: 2 },
+  hangar: { x: 9, y: 0, w: 2, d: 2 },
+  'hangar-2': { x: 13, y: 0, w: 2, d: 2 },
+  'hangar-3': { x: 1, y: 8, w: 2, d: 2 },
 }
 
 const inShop = (x: number, y: number) => x >= SHOP.x0 && x < SHOP.x1 && y >= SHOP.y0 && y < SHOP.y1
 
 export function isBlocked(x: number, y: number, upgrades: UpgradeId[]): boolean {
   if (x < 0 || y < 0 || x >= WORLD.width || y >= WORLD.height || inShop(x, y)) return true
-  return upgrades.some((id) => DECOR_TILES[id]?.some((t) => t.x === x && t.y === y))
+  return upgrades.some((id) => {
+    const f = FOOTPRINTS[id]
+    return f && x >= f.x && x < f.x + f.w && y >= f.y && y < f.y + f.d
+  })
 }
 
 /** Is this point nearer the viewer than the shop? Decides whether it's drawn over or behind it. */

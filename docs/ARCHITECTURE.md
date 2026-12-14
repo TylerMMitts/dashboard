@@ -50,16 +50,24 @@ src/
   game/
     logic/               pure rules, no React or storage
       catalog.ts         every price, payout and upgrade
-      types.ts           GameSave, WorldNote, Delivery, Reward
-      rules.ts           save in, new save out
+      types.ts           GameSave, Plane, Flight, Order, Reward
+      rules.ts           save in, new save out: notes, purchases, pets, paint
+      planes.ts          the same for planes, flights and orders
+      story.ts           scenes, acts, and which purchase comes next
+      migrate.ts         converts version 3 saves
       world.ts           map, note spots, blocked tiles, pathfinding
       milo.ts            Milo's errands and movement
     save.ts              EVERY game read and write; pays each reward once
     bridge.ts            turns bus events into notes and bonuses
     scene/iso.ts         tile ↔ pixel math, hand-drawn lines
-    scene/art.tsx        the drawings
+    scene/art.tsx        ground, shop, Milo, decorations
+    scene/buildings.tsx  every other building
+    scene/pets.tsx       pets and their things
     scene/Scene.tsx      live scene (camera, animation loop) and the Dashboard's still one
-    Panel.tsx            stockpile, deliveries, build list
+    Panel.tsx            side panel: stockpile, build list, pet shop, paint
+    PlaneCards.tsx       planes and deliveries
+    StoryCards.tsx       "Next milestone" and the dialogue
+    text.ts              wording helpers
   tabs/                  one entry component per tab; CalendarTab.tsx wraps FullCalendar
   ui/                    shared presentational pieces
     SketchCard.tsx       sheet of paper with a wobbly outline
@@ -145,7 +153,7 @@ One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `
 | `folders` | Built, v2 | id, name, parentId (one level of nesting), defaultStyle, createdAt |
 | `settings` | Built, v2 | key/value rows; so far only `defaultNoteStyle` |
 | `ink` | Built, v3 | one row per handwritten note: noteId, layout width, strokes |
-| `game` | Built, v3 | one row, `save`: the `GameSave` in `game/logic/types.ts` |
+| `game` | Built, v3; kept planes and story in v4 | one row, `save`: the `GameSave` in `game/logic/types.ts` |
 | `rewards` | Built, v3 | key and time of every payout, so nothing pays twice |
 | `claudeItems` | Step 11 | manual projects, links and inbox items |
 | `papers` | Step 12 | paper metadata, notes, and PDF blobs |
@@ -199,8 +207,13 @@ SVG in one continuous world. Logic uses tiles; `scene/iso.ts` converts to pixels
 while the animation loop in `Scene.tsx` writes Milo's and the camera's transforms straight to the DOM every frame.
 
 **Draw order:** ground, then everything else sorted by depth. Depth is `x + y`, but the shop covers many tiles, so things
-are first split into behind it and in front of it (`inFrontOfShop`). React re-renders only when Milo's depth changes.
+are first split into behind it and in front of it (`inFrontOfShop`). Other buildings sort by the middle of their footprint
+(`FOOTPRINTS` in `world.ts`), which holds as long as they are roughly square. Across the side street, where Milo can't walk,
+everything is drawn last. React re-renders only when Milo's depth changes.
 The HUD is HTML outside the SVG.
+
+**Adding to the save:** put a default in `newGame()`. `save.ts` fills gaps in older saves, so only a changed meaning needs a
+database migration.
 
 **Camera:** follows Milo with a smooth lerp.
 

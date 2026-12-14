@@ -17,14 +17,16 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
   finishing everything planned for a day.
 - **Steps 4 and 5:** isometric scene, Milo, camera, and the loop of collecting, depositing, recycling, folding, delivering and
   building. Finished tasks drop sticky notes. Step 5 was done with step 4 because the game has no notes without it.
+- **Step 6:** five story acts with upgrade gates, dialogue, and a "Next milestone" card. The user's new plane rules: 3 notes a plane,
+  planes are kept and upgraded, hangars, a reserve, and big-ticket customers. Also a pet shop and shop painting.
 
 ## In Progress
 
-- Nothing. Steps 4 and 5 are waiting for the user's review.
+- Nothing. Step 6 is waiting for the user's review, including whether the task costs in GAME_DESIGN feel right.
 
 ## Next
 
-- **Step 6:** story acts and upgrade gates. Ask open question 1 first.
+- **Step 7:** building interiors: roof and wall fade, camera pull-back.
 
 ## Blocked
 
@@ -32,19 +34,20 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 
 ## Open questions for the user
 
-Number 1 should be settled before step 6. The proposed answers apply only if the user agrees.
+The proposed answers apply only if the user agrees.
 
-1. **The 50-plane order (before step 6).** One note now folds 2 planes, so it takes 25 finished tasks. Proposal: raise that
-   through paper upgrades, or make the order smaller.
-2. **Wages while away (before step 8).** Proposal: wages are charged only for days the app is opened, and unpaid employees
+1. **Wages while away (before step 8).** Proposal: wages are charged only for days the app is opened, and unpaid employees
    pause instead of building up debt.
+2. **What's left of step 9.** Plane upgrades now cover what the spec's six plane tiers did. Proposal: keep Part Stations and the
+   factory line as ways to fold and upgrade planes automatically, and drop the separate tiers.
 3. **Limited-time events (before step 10).** These conflict with "no real-time deadlines". Proposal: seasonal events come
    back, so nothing is missed for good.
 
 ## Stubbed / Follow-ups
 
 - Tasks ticked before the game existed pay nothing, unless they are ticked again.
-- Reputation has no use yet (step 6), and the shop can't be entered (step 7).
+- The Factory Floor can be bought, but it is only a building: factory lines are step 9, and endless mode's extras step 10.
+- Reputation has no use yet (step 10), and the shop can't be entered (step 7).
 - Handwriting isn't searchable, and strokes can be erased but not selected or moved.
 - Canvas assignments: the `source: 'canvas'` type exists, but nothing creates or displays it differently yet (step 13).
 - Can't edit a single day of a repeating event, and events can't cross midnight. Deliberate limits for now.

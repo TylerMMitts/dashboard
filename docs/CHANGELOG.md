@@ -2,6 +2,14 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 6: story, upgradeable planes, pet shop
+
+- Added the five-act story with dialogue, upgrade gates, a rival across the road, and a "Next milestone" card.
+- **Requirement change (user):** a plane takes 3 notes, is kept, and can be upgraded. Added hangars, a reserve and big-ticket customers.
+- **Requested (user):** a pet shop with six pets and four things for them.
+- The Paint Shop paints Milo's walls and roof. New buildings appear in the street as they're bought.
+- Added a task-cost overview to GAME_DESIGN, checked by a simulated playthrough. Database version 4 converts older games.
+
 ## 2026-12-14 — Steps 4 and 5: the game, plus handwriting and folders
 
 - **Requirement change (user):** no daily bonus note. Finishing everything planned for a day pays 10 coins instead.

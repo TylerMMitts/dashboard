@@ -7,6 +7,7 @@ import type { GameSave } from '../game/logic/types'
 import { Panel } from '../game/Panel'
 import { play, useAllDonePaid, useGame } from '../game/save'
 import { Scene } from '../game/scene/Scene'
+import { StoryDialogue } from '../game/StoryCards'
 
 export function GameTab() {
   const save = useGame()
@@ -52,7 +53,7 @@ function Game({ save }: { save: GameSave }) {
         <dl className="flex gap-7">
           <Count label="coins" value={save.coins} />
           <Count label="notes" value={save.stockpile} />
-          <Count label="planes" value={save.planes} />
+          <Count label="planes" value={save.planes.length} />
           <Count label="reputation" value={save.reputation} />
         </dl>
       </div>
@@ -72,6 +73,7 @@ function Game({ save }: { save: GameSave }) {
               />
             </div>
           </div>
+          {save.story.showing && <StoryDialogue key={save.story.showing} sceneId={save.story.showing} />}
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
             <button className="btn btn-main" disabled={waiting.length === 0 || busy} onClick={sendMilo}>
               Send Milo

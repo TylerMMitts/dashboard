@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { CalendarItem, Completion } from '../calendar/types'
+import { upgradeSave, type SaveV3 } from '../game/logic/migrate'
 import type { GameSave, Reward } from '../game/logic/types'
 import type { Ink } from '../notes/ink'
 import type { Folder, Note, Setting } from '../notes/types'
@@ -46,3 +47,13 @@ db.version(3).stores({
   game: 'id',
   rewards: 'key',
 })
+
+// v4: planes are kept and upgraded instead of used up; orders and the story.
+db.version(4).upgrade((tx) =>
+  tx
+    .table('game')
+    .toCollection()
+    .modify((save: SaveV3, ref: { value: unknown }) => {
+      ref.value = upgradeSave(save)
+    }),
+)

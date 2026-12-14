@@ -1,17 +1,13 @@
-import {
-  ALL_DONE_BONUS,
-  COINS_PER_NOTE,
-  DESTINATIONS,
-  PLANES_PER_NOTE,
-  UPGRADES,
-  type UpgradeId,
-} from './catalog'
+import { ALL_DONE_BONUS, COINS_PER_NOTE, PAINTS, PET_SHOP, UPGRADES, type PetItemId, type UpgradeId } from './catalog'
+import { land, nextBigOrder } from './planes'
+import { afterPurchase, storyLock, tellStory } from './story'
 import type { GameSave, WorldNote } from './types'
 import { NOTE_COLORS, NOTE_SPOTS } from './world'
 
 /**
  * The game's rules as pure functions: a save goes in, a new save comes out. If a move isn't allowed,
  * the very same object comes back, which callers read as "nothing happened".
+ * Planes and deliveries are in planes.ts, the story in story.ts.
  */
 
 export function newGame(): GameSave {
@@ -21,9 +17,15 @@ export function newGame(): GameSave {
     stockpile: 0,
     coins: 0,
     reputation: 0,
-    planes: 0,
-    deliveries: [],
+    planes: [],
+    flights: [],
+    orders: [],
+    finishedOrders: [],
+    bigOrders: { served: 0, nextAt: 0 },
     upgrades: [],
+    petItems: [],
+    paint: null,
+    story: { act: 1, seen: [], showing: null },
     totals: { deposited: 0, recycled: 0, folded: 0, delivered: 0 },
   }
 }
@@ -47,18 +49,16 @@ export function deposit(save: GameSave, ids: string[]): GameSave {
   const left = save.worldNotes.filter((n) => !ids.includes(n.id))
   const count = save.worldNotes.length - left.length
   if (count === 0) return save
-  return {
+  return tellStory({
     ...save,
     worldNotes: fillSpots(left),
     stockpile: save.stockpile + count,
     totals: { ...save.totals, deposited: save.totals.deposited + count },
-  }
+  })
 }
 
-const canSpend = (save: GameSave, notes: number) => Number.isInteger(notes) && notes > 0 && notes <= save.stockpile
-
 export function recycle(save: GameSave, notes: number): GameSave {
-  if (!canSpend(save, notes)) return save
+  if (!Number.isInteger(notes) || notes <= 0 || notes > save.stockpile) return save
   return {
     ...save,
     stockpile: save.stockpile - notes,
@@ -67,22 +67,14 @@ export function recycle(save: GameSave, notes: number): GameSave {
   }
 }
 
-export function foldPlanes(save: GameSave, notes: number): GameSave {
-  if (!canSpend(save, notes)) return save
-  const planes = notes * PLANES_PER_NOTE
-  return {
-    ...save,
-    stockpile: save.stockpile - notes,
-    planes: save.planes + planes,
-    totals: { ...save.totals, folded: save.totals.folded + planes },
-  }
-}
+export const upgradeInfo = (id: UpgradeId) => UPGRADES.find((u) => u.id === id)!
 
 export function canBuy(save: GameSave, id: UpgradeId): boolean {
-  const upgrade = UPGRADES.find((u) => u.id === id)!
+  const upgrade = upgradeInfo(id)
   return (
     !save.upgrades.includes(id) &&
     (!upgrade.needs || save.upgrades.includes(upgrade.needs)) &&
+    storyLock(save, id) === null &&
     save.coins >= upgrade.coins &&
     save.stockpile >= upgrade.notes
   )
@@ -90,39 +82,32 @@ export function canBuy(save: GameSave, id: UpgradeId): boolean {
 
 export function buy(save: GameSave, id: UpgradeId): GameSave {
   if (!canBuy(save, id)) return save
-  const upgrade = UPGRADES.find((u) => u.id === id)!
-  return {
+  const upgrade = upgradeInfo(id)
+  const next: GameSave = {
     ...save,
     coins: save.coins - upgrade.coins,
     stockpile: save.stockpile - upgrade.notes,
     upgrades: [...save.upgrades, id],
   }
+  if (id === 'open-sign') next.orders = [...next.orders, { id: 'crane', delivered: 0 }]
+  if (id === 'second-counter') next.orders = [...next.orders, { id: 'school', delivered: 0 }]
+  if (id === 'paint-shop') next.paint = { walls: 0, roof: 0 }
+  return afterPurchase(id === 'hangar' ? nextBigOrder(next) : next, id)
 }
 
-export const deliveriesOpen = (save: GameSave) => save.upgrades.includes('open-sign')
-
-/** One plane per trip. The plane is used up; the payout comes when it's collected. */
-export function sendPlane(save: GameSave, destinationId: string, deliveryId: string, now: number): GameSave {
-  const destination = DESTINATIONS.find((d) => d.id === destinationId)
-  if (!destination || save.planes < 1 || !deliveriesOpen(save)) return save
-  const returnsAt = now + destination.minutes * 60_000
-  return {
-    ...save,
-    planes: save.planes - 1,
-    deliveries: [...save.deliveries, { id: deliveryId, destination: destinationId, returnsAt }],
-  }
+export function buyPetItem(save: GameSave, id: PetItemId): GameSave {
+  const { coins } = PET_SHOP.find((item) => item.id === id)!
+  if (save.petItems.includes(id) || !save.upgrades.includes('open-sign') || save.coins < coins) return save
+  return { ...save, coins: save.coins - coins, petItems: [...save.petItems, id] }
 }
 
-/** Collect every delivery that's back. */
+export function paintShop(save: GameSave, part: 'walls' | 'roof', color: number): GameSave {
+  if (!save.paint || !PAINTS[part][color] || save.paint[part] === color) return save
+  return { ...save, paint: { ...save.paint, [part]: color } }
+}
+
+/** Collect every payment that's in. */
 export function collect(save: GameSave, now: number): GameSave {
-  const back = save.deliveries.filter((d) => d.returnsAt <= now)
-  if (back.length === 0) return save
-  const trips = back.map((d) => DESTINATIONS.find((place) => place.id === d.destination)!)
-  return {
-    ...save,
-    deliveries: save.deliveries.filter((d) => d.returnsAt > now),
-    coins: save.coins + trips.reduce((sum, t) => sum + t.coins, 0),
-    reputation: save.reputation + trips.reduce((sum, t) => sum + t.reputation, 0),
-    totals: { ...save.totals, delivered: save.totals.delivered + back.length },
-  }
+  const landed = land(save, now)
+  return landed === save ? save : tellStory(landed)
 }

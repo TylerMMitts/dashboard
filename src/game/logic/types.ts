@@ -1,4 +1,4 @@
-import type { UpgradeId } from './catalog'
+import type { PartId, PetItemId, UpgradeId } from './catalog'
 
 /** A finished task lying in the world, waiting for Milo. */
 export interface WorldNote {
@@ -11,12 +11,36 @@ export interface WorldNote {
   spot: number
 }
 
-export interface Delivery {
+/** Planes are kept: they come back from every flight. */
+export interface Plane {
   id: string
-  destination: string
-  /** Epoch ms when the plane is back. Nothing ever expires: it waits to be collected. */
+  name: string
+  /** Level of each part, from 0. */
+  parts: Record<PartId, number>
+  /** Kept home for big-ticket customers; everyday deliveries skip it. */
+  reserved: boolean
+}
+
+export interface Flight {
+  id: string
+  /** A destination id or an order id. */
+  target: string
+  planeIds: string[]
+  parcels: number
+  /** Epoch ms. */
+  leftAt: number
+  /** Epoch ms when the planes are back. Nothing ever expires: the payment waits to be collected. */
   returnsAt: number
 }
+
+/** An order being worked on. Its details are in the catalog. */
+export interface Order {
+  id: string
+  /** Parcels that have arrived. */
+  delivered: number
+}
+
+export type Act = 1 | 2 | 3 | 4 | 5
 
 /** The whole saved game. One row in the database. */
 export interface GameSave {
@@ -26,11 +50,26 @@ export interface GameSave {
   stockpile: number
   coins: number
   reputation: number
-  /** Classic Darts ready to fly. */
-  planes: number
-  deliveries: Delivery[]
+  planes: Plane[]
+  flights: Flight[]
+  orders: Order[]
+  /** Story orders that are finished. */
+  finishedOrders: string[]
+  /** Big-ticket customers: how many served, and the lifetime parcel count at which the next one comes. */
+  bigOrders: { served: number; nextAt: number }
   upgrades: UpgradeId[]
-  /** Lifetime totals, for milestones later. */
+  /** Bought from the pet shop. */
+  petItems: PetItemId[]
+  /** Indexes into PAINTS, or null before the Paint Shop. */
+  paint: { walls: number; roof: number } | null
+  story: {
+    act: Act
+    /** Scenes already shown, for "what's next" and later the journal. */
+    seen: string[]
+    /** The scene on screen now. Saved, so a reload doesn't lose it. */
+    showing: string | null
+  }
+  /** Lifetime totals. `delivered` counts parcels. */
   totals: { deposited: number; recycled: number; folded: number; delivered: number }
 }
 

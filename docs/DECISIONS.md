@@ -160,3 +160,30 @@ animations.
 **Context:** The spec said buying the Factory Floor ends Act 4, but also that it unlocks only after Act 4 ends.
 **Decision (user):** It goes on sale once the festival scenes have played. Buying it opens endless mode.
 **Consequences:** The festival is the end of Act 4, and the purchase is the gate into endless mode (steps 6, 9 and 10).
+
+## 2026-12-14 — Planes are kept and upgraded; every parcel costs a note
+
+**Context:** The user wants a plane to take several notes, planes that can be upgraded (storage, weight, distance), and hangars to keep
+some in reserve for big-ticket customers. Kept planes that fly for free would earn coins without any real tasks.
+**Decision:** A plane costs 3 notes and comes back from every flight. Each parcel is wrapped from 1 note. Four parts with three levels
+replace the spec's plane tiers. Big orders must leave all at once, which is what makes a reserve and hangars worth having.
+**Consequences:** Finished tasks stay the only fuel. Better planes raise what a note is worth instead of creating coins from nothing.
+Step 9 needs rethinking (STATUS, open question 2).
+
+## 2026-12-14 — The school's 50 planes are 10 parcels
+
+**Context:** At 3 notes each, 50 real planes would take 150 tasks.
+**Decision:** They are little planes to sell at a fair, packed 5 to a parcel, delivered over any number of flights.
+**Consequences:** The order takes 10 notes, and the number from the brief survives.
+
+## 2026-12-14 — The rival's building becomes the Factory Floor
+
+**Context:** The spec has a rival across the street who shuts down, and later a factory that needs a place.
+**Decision:** ZeroPaper Co. stands across a new side street. After the festival it closes, and the same building is what the player buys.
+**Consequences:** The story explains the purchase, and no extra ground is needed.
+
+## 2026-12-14 — Pets are cosmetic and cost coins only
+
+**Context:** The user asked for a pet shop. No effect on play was requested.
+**Decision:** Six pets and four things for them, one of each, paid in coins. They have fixed spots and don't block Milo.
+**Consequences:** A pure treat that never slows the story unless the player chooses it.

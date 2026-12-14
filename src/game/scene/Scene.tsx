@@ -1,10 +1,12 @@
 import { Fragment, useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { DESTINATIONS } from '../logic/catalog'
+import { PAINTS, type UpgradeId } from '../logic/catalog'
 import type { Milo } from '../logic/milo'
 import type { GameSave, WorldNote } from '../logic/types'
-import { inFrontOfShop, isBlocked, MILO_START, NOTE_SPOTS, type Point } from '../logic/world'
+import { FOOTPRINTS, inFrontOfShop, isBlocked, MILO_START, NOTE_SPOTS, PET_SPOTS, type Point } from '../logic/world'
 import { Bench, DepartingPlane, FlowerPot, Ground, MiloFigure, Shop, StickyNote, StreetLamp } from './art'
+import { AcrossTheRoad, Hangar, PaintShop, PetShop, PlaneWorkshop, SecondCounter, Streamers } from './buildings'
 import { toScreen, toTile } from './iso'
+import { PetDrawing } from './pets'
 
 /**
  * Painter's order: things farther from the viewer are drawn first. x + y sorts single tiles, but the
@@ -12,6 +14,27 @@ import { toScreen, toTile } from './iso'
  */
 const SHOP_DEPTH = 500
 const depthOf = (p: Point) => p.x + p.y + (inFrontOfShop(p) ? 1000 : 0)
+
+/** Beyond the side street: in front of everything Milo can reach. */
+const ACROSS_DEPTH = 2000
+
+const UPGRADE_ART: Partial<Record<UpgradeId, ReactNode>> = {
+  'flower-pot': <FlowerPot />,
+  bench: <Bench />,
+  'street-lamp': <StreetLamp />,
+  'plane-workshop': <PlaneWorkshop />,
+  'second-counter': <SecondCounter />,
+  'paint-shop': <PaintShop />,
+  hangar: <Hangar id="hangar" label="1" />,
+  'hangar-2': <Hangar id="hangar-2" label="2" />,
+  'hangar-3': <Hangar id="hangar-3" label="3" />,
+}
+
+function acrossTheRoad({ story }: GameSave): ReactNode {
+  if (story.act === 1) return null
+  const closed = story.seen.includes('rival-closes') || story.showing === 'rival-closes'
+  return <AcrossTheRoad state={story.act === 5 ? 'factory' : closed ? 'closed' : 'rival'} />
+}
 
 interface Thing {
   key: string
@@ -30,15 +53,37 @@ function buildThings(
       depth: SHOP_DEPTH,
       draw: (
         <g className="shop-fade" opacity={seeThroughShop ? 0.4 : 1}>
-          <Shop upgrades={save.upgrades} />
+          <Shop
+            upgrades={save.upgrades}
+            walls={save.paint ? PAINTS.walls[save.paint.walls] : undefined}
+            roof={save.paint ? PAINTS.roof[save.paint.roof] : undefined}
+          />
         </g>
       ),
     },
   ]
-  const has = (id: GameSave['upgrades'][number]) => save.upgrades.includes(id)
-  if (has('flower-pot')) things.push({ key: 'pot', depth: depthOf({ x: 8, y: 4 }), draw: <FlowerPot /> })
-  if (has('bench')) things.push({ key: 'bench', depth: depthOf({ x: 6, y: 8 }), draw: <Bench /> })
-  if (has('street-lamp')) things.push({ key: 'lamp', depth: depthOf({ x: 13, y: 10 }), draw: <StreetLamp /> })
+  for (const id of save.upgrades) {
+    const f = FOOTPRINTS[id]
+    if (!f) continue
+    const middle = { x: f.x + (f.w - 1) / 2, y: f.y + (f.d - 1) / 2 }
+    things.push({ key: id, depth: depthOf(middle), draw: UPGRADE_ART[id] })
+  }
+  for (const id of save.petItems) {
+    const spot = PET_SPOTS[id]
+    things.push({
+      key: id,
+      // The cat goes on top of its cushion.
+      depth: depthOf(spot) - (id === 'cushion' ? 0.25 : 0),
+      draw: (
+        <g transform={`translate(${toScreen(spot.x, spot.y).join(' ')})`}>
+          <PetDrawing id={id} />
+        </g>
+      ),
+    })
+  }
+  things.push({ key: 'across', depth: ACROSS_DEPTH, draw: acrossTheRoad(save) })
+  if (save.upgrades.includes('open-sign')) things.push({ key: 'pet-shop', depth: ACROSS_DEPTH + 1, draw: <PetShop /> })
+  if (save.paint) things.push({ key: 'streamers', depth: ACROSS_DEPTH + 2, draw: <Streamers /> })
   for (const note of save.worldNotes) {
     if (note.spot < 0 || hidden.has(note.id)) continue
     const spot = NOTE_SPOTS[note.spot]!
@@ -173,8 +218,8 @@ export function Scene({
           <MiloFigure carrying={milo.carrying.map((note) => note.color)} />
         </g>
         {things.filter((t) => t.depth > miloDepth).map((t) => <Fragment key={t.key}>{t.draw}</Fragment>)}
-        {save.deliveries.map((delivery) => (
-          <TakeOff key={delivery.id} destination={delivery.destination} returnsAt={delivery.returnsAt} />
+        {save.flights.map((flight) => (
+          <TakeOff key={flight.id} leftAt={flight.leftAt} />
         ))}
       </g>
     </svg>
@@ -182,10 +227,7 @@ export function Scene({
 }
 
 /** Plays the take-off only for planes sent just now, not for every plane already out. */
-function TakeOff({ destination, returnsAt }: { destination: string; returnsAt: number }) {
-  const [justSent] = useState(() => {
-    const minutes = DESTINATIONS.find((d) => d.id === destination)?.minutes ?? 0
-    return Date.now() - (returnsAt - minutes * 60_000) < 3000
-  })
+function TakeOff({ leftAt }: { leftAt: number }) {
+  const [justSent] = useState(() => Date.now() - leftAt < 3000)
   return justSent && <DepartingPlane />
 }

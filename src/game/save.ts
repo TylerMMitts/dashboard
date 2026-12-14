@@ -5,9 +5,12 @@ import type { GameSave } from './logic/types'
 
 /** All game reads and writes go through this file. */
 
+/** Fills in anything a newer version of the game has added since this save was written. */
+const load = async (): Promise<GameSave> => ({ ...newGame(), ...(await db.game.get('save')) })
+
 /** Undefined while loading. */
 export function useGame(): GameSave | undefined {
-  return useLiveQuery(async () => (await db.game.get('save')) ?? newGame())
+  return useLiveQuery(load)
 }
 
 /**
@@ -16,7 +19,7 @@ export function useGame(): GameSave | undefined {
  */
 export async function play(rule: (save: GameSave) => GameSave): Promise<boolean> {
   return db.transaction('rw', db.game, async () => {
-    const before = (await db.game.get('save')) ?? newGame()
+    const before = await load()
     const after = rule(before)
     if (after === before) return false
     await db.game.put(after)

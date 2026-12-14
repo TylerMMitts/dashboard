@@ -17,12 +17,14 @@ const TUFTS = [
 
 export const Ground = memo(function Ground() {
   const { width: w, height: h } = WORLD
+  const far = w + 7 // past the side street, where Milo doesn't go
   return (
     <g>
-      <path d={sketch([[-0.5, -0.5], [w - 0.5, -0.5], [w - 0.5, h - 0.5], [-0.5, h - 0.5]], { closed: true, wobble: 5 })} opacity=".5" />
+      <path d={sketch([[-0.5, -0.5], [far, -0.5], [far, h - 0.5], [-0.5, h - 0.5]], { closed: true, wobble: 5 })} opacity=".5" />
       {/* Street along the front, and the path from the door down to it */}
-      <path d={sketch([[-0.5, 10.6], [w - 0.5, 10.6]], { wobble: 4, seed: 2 })} opacity=".6" />
-      {Array.from({ length: 9 }, (_, i) => (
+      <path d={sketch([[-0.5, 10.6], [17.7, 10.6], [17.7, -0.5]], { wobble: 4, seed: 2 })} opacity=".6" />
+      <path d={sketch([[19.2, -0.5], [19.2, 10.6], [far, 10.6]], { wobble: 4, seed: 9 })} opacity=".6" />
+      {Array.from({ length: 12 }, (_, i) => (
         <path key={i} d={sketch([[i * 2, 12.1], [i * 2 + 1, 12.1]], { seed: i })} opacity=".35" strokeWidth="2.5" />
       ))}
       <path d={sketch([[7.6, 4.5], [9.4, 4.6], [9.5, 7.5], [9.4, 10.5]], { wobble: 5, seed: 3 })} opacity=".3" />
@@ -46,16 +48,24 @@ const [L, R, B, F] = [x0 - 0.5, x1 - 0.5, y0 - 0.5, y1 - 0.5]
  * The shop. Walls and roof are separate groups so step 7 can fade `shop-cutaway` and `shop-roof` to
  * show the inside.
  */
-export const Shop = memo(function Shop({ upgrades }: { upgrades: UpgradeId[] }) {
+export const Shop = memo(function Shop({
+  upgrades,
+  walls = PAPER,
+  roof = PAPER,
+}: {
+  upgrades: UpgradeId[]
+  walls?: string
+  roof?: string
+}) {
   const open = upgrades.includes('open-sign')
   const awning = upgrades.includes('awning')
   return (
     <g>
       <g className="shop-cutaway">
-        <path fill={PAPER} d={sketch([[L, F, 0], [R, F, 0], [R, F, WALL], [L, F, WALL]], { closed: true })} />
-        <path fill={PAPER} d={sketch([[R, F, 0], [R, B, 0], [R, B, WALL], [R, F, WALL]], { closed: true, seed: 2 })} />
+        <path fill={walls} d={sketch([[L, F, 0], [R, F, 0], [R, F, WALL], [L, F, WALL]], { closed: true })} />
+        <path fill={walls} d={sketch([[R, F, 0], [R, B, 0], [R, B, WALL], [R, F, WALL]], { closed: true, seed: 2 })} />
         {/* Shop window */}
-        <path d={sketch([[4.2, F, 0.6], [6.6, F, 0.6], [6.6, F, 1.5], [4.2, F, 1.5]], { closed: true, seed: 5 })} />
+        <path fill={PAPER} d={sketch([[4.2, F, 0.6], [6.6, F, 0.6], [6.6, F, 1.5], [4.2, F, 1.5]], { closed: true, seed: 5 })} />
         <path d={sketch([[5.4, F, 0.6], [5.4, F, 1.5]])} strokeWidth="1.4" />
         <path d={sketch([[4.5, F, 1.2], [4.8, F, 1.4]])} strokeWidth="1.2" opacity=".6" />
         {/* Door */}
@@ -86,11 +96,11 @@ export const Shop = memo(function Shop({ upgrades }: { upgrades: UpgradeId[] }) 
       </g>
       <g className="shop-roof">
         <path
-          fill={PAPER}
+          fill={roof}
           d={sketch([[L - EAVE, F + EAVE, WALL], [R + EAVE, F + EAVE, WALL], [R - 1, ridgeY, top], [L + 1, ridgeY, top]], { closed: true, wobble: 2.5 })}
         />
         <path
-          fill={PAPER}
+          fill={roof}
           d={sketch([[R + EAVE, F + EAVE, WALL], [R + EAVE, B - EAVE, WALL], [R - 1, ridgeY, top]], { closed: true, wobble: 2.5, seed: 8 })}
         />
         {[0.2, 0.4, 0.6, 0.8].map((t) => (

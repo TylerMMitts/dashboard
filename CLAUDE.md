@@ -7,9 +7,8 @@ no backend, all data stays in the browser.
 
 ## Current state
 
-- **Current step:** Steps 4 and 5 (game scene, core loop, tasks → sticky notes) plus requested notes changes (folders, previews,
-  handwriting, fonts) are done and waiting for the user's review.
-- **Next step:** Step 6: story acts and upgrade gates. Ask open question 1 in STATUS first.
+- **Current step:** Step 6 (story, upgradeable planes, hangars, pet shop) is done and waiting for the user's review.
+- **Next step:** Step 7: building interiors.
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test
@@ -48,6 +47,7 @@ STATUS and INTEGRATIONS. Keep this file under 150 lines.
 - **Game and dashboard code never import each other.** They talk only through the event bus (ARCHITECTURE → Event bus).
   Files in `src/tabs/` may use both.
 - **No real-time deadlines in the game.** Story beats fire only on specific purchases.
+- **Anything in the game that earns coins must use up notes,** so real tasks stay the only fuel.
 - **No invented data.** Unbuilt features say they're unbuilt (`src/ui/NotBuiltYet.tsx`).
 - **Add a dependency only when the step that needs it starts,** with its justification in DECISIONS.
 
