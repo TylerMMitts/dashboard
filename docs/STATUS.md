@@ -6,18 +6,17 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 
 - **Step 1:** project scaffold and tooling, sketch shell (paper background, grain, tab bar, six tabs), context docs.
 
+- **Step 2:** calendar with month/week/day views, repeating events, checkboxes in week and day views, create/edit/delete,
+  dragging one-offs; event bus with `task:completed`; Dashboard checklist, quick add and completion counts.
+
 ## In Progress
 
-- Nothing. Step 1 is waiting for the user's review.
+- Nothing. Step 2 is waiting for the user's review.
 
 ## Next
 
-- **Step 2:** calendar (month/week/day, repeating events, checkboxes), event bus, Zustand and Dexie, and real data in the
-  Dashboard's "Today's tasks" card.
-  - Calendar candidate: FullCalendar (MIT). It has all three views, weekday recurrence, custom event content for
-    checkboxes, and dragging in from outside, which step 11 needs. Its current React package (7.x) also requires
-    `temporal-polyfill`. Confirm it can be restyled to the sketch look before committing to it.
-- **Step 3:** notes with per-note styling.
+- **Step 3:** notes, folders, search and per-note styling. The proposed style schema is in
+  [ARCHITECTURE.md](ARCHITECTURE.md). Needs more bundled fonts (serif, sans, monospace, another handwriting one).
 - **Step 4:** game scene and core loop. Motion (formerly Framer Motion) is the specified animation library.
 
 ## Blocked
@@ -26,7 +25,7 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 
 ## Open questions for the user
 
-None block step 2. The proposed answers apply only if the user agrees.
+None block step 3. The proposed answers apply only if the user agrees.
 
 1. **Factory Floor (before step 6).** The spec says buying it ends Act 4, and also that it unlocks only after Act 4 ends.
    Proposal: it goes on sale once the festival scenes have played, and buying it opens endless mode.
@@ -42,7 +41,12 @@ None block step 2. The proposed answers apply only if the user agrees.
 
 ## Stubbed / Follow-ups
 
-- Calendar, Notes, Claude, Grad School and Game tabs are placeholders that list what's coming.
-- Dashboard cards have no data. The shop picture is a static drawing, not a game preview.
+- Nothing listens to `task:completed` yet (step 5), so finishing a task has no effect in the game.
+- Canvas assignments: the `source: 'canvas'` type exists, but nothing creates or displays it differently yet (step 13).
+- Can't edit a single day of a repeating event, and events can't cross midnight. Deliberate limits for now.
+- Unfinished one-off tasks from past days don't carry over to the Dashboard. Ask the user if they want that.
+- Notes, Claude, Grad School and Game tabs are placeholders that list what's coming.
+- The Dashboard shop picture is a static drawing, not a game preview, and stats cover tasks only.
 - Integrations: see [INTEGRATIONS.md](INTEGRATIONS.md). None exist yet.
-- Not tested on a physical tablet, only at emulated sizes in the desktop app's built-in browser.
+- Not tested on a physical tablet, only at emulated sizes with mouse clicks. Touch dragging in the
+  calendar is the main thing to try.

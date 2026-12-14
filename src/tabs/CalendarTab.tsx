@@ -1,16 +1,191 @@
-import { NotBuiltYet } from '../ui/NotBuiltYet'
+import FullCalendar, {
+  useCalendarController,
+  type EventChangeInfo,
+  type EventDisplayInfo,
+  type EventInput,
+} from '@fullcalendar/react'
+import dayGridPlugin from '@fullcalendar/react/daygrid'
+import interactionPlugin from '@fullcalendar/react/interaction'
+import '@fullcalendar/react/skeleton.css'
+import classicThemePlugin from '@fullcalendar/react/themes/classic'
+import '@fullcalendar/react/themes/classic/palette.css'
+import '@fullcalendar/react/themes/classic/theme.css'
+import timeGridPlugin from '@fullcalendar/react/timegrid'
+import { useMemo, useState } from 'react'
+import { DoneCheckbox } from '../calendar/DoneCheckbox'
+import { EventEditor, type EditorTarget } from '../calendar/EventEditor'
+import { addDays, formatTime, toDay, toTime } from '../calendar/dates'
+import { repeats } from '../calendar/recurrence'
+import { blankFields, updateItem } from '../calendar/repo'
+import { useOccurrences, useToday, type OccurrenceWithState } from '../calendar/useCalendar'
+
+const PLUGINS = [dayGridPlugin, timeGridPlugin, interactionPlugin, classicThemePlugin]
+
+const VIEWS = [
+  { id: 'dayGridMonth', label: 'Month' },
+  { id: 'timeGridWeek', label: 'Week' },
+  { id: 'timeGridDay', label: 'Day' },
+]
+
+/** Where the user was. Module-level because the tab unmounts whenever another tab is open. */
+let lastPlace: { view: string; date: Date } | null = null
+
+function toEventInput(occurrence: OccurrenceWithState): EventInput {
+  const { key, item, date } = occurrence
+  const once = !repeats(item)
+  return {
+    id: key,
+    title: item.title,
+    start: item.startTime ? `${date}T${item.startTime}` : date,
+    end: item.startTime && item.endTime ? `${date}T${item.endTime}` : undefined,
+    allDay: !item.startTime,
+    // Dragging one day of a series is ambiguous, so only one-offs move. Series change in the editor.
+    startEditable: once,
+    durationEditable: once && item.startTime !== null,
+    extendedProps: { occurrence },
+  }
+}
+
+const occurrenceOf = (event: { extendedProps: Record<string, unknown> }) =>
+  event.extendedProps.occurrence as OccurrenceWithState
+
+function EventBody({ info }: { info: EventDisplayInfo }) {
+  const occurrence = occurrenceOf(info.event)
+  const { item, done } = occurrence
+  const isMonth = info.view.type === 'dayGridMonth'
+  return (
+    <div className={`event-body ${done ? 'is-done' : ''}`}>
+      {!isMonth && <DoneCheckbox occurrence={occurrence} disabled={info.isMirror} />}
+      <span className="min-w-0">
+        {isMonth && done && <span aria-label="Done">✓ </span>}
+        <span className="event-title">{item.title}</span>
+        {!isMonth && item.startTime && !info.isShort && (
+          <span className="block text-sm text-pencil">{info.timeText}</span>
+        )}
+        {isMonth && item.startTime && <span className="event-time"> {formatTime(item.startTime)}</span>}
+      </span>
+    </div>
+  )
+}
+
+async function saveDrag(info: EventChangeInfo) {
+  const { event } = info
+  const { item } = occurrenceOf(event)
+  const start = event.start!
+  const end = event.end
+  // Items live within one day, so an event stretched or dropped across midnight snaps back.
+  if (!event.allDay && end && toDay(end) !== toDay(start)) return info.revert()
+  try {
+    await updateItem(item.id, {
+      ...item,
+      date: toDay(start),
+      startTime: event.allDay ? null : toTime(start),
+      endTime: event.allDay || !end ? null : toTime(end),
+    })
+  } catch (error) {
+    console.error('Could not save the moved event', error)
+    info.revert()
+  }
+}
 
 export function CalendarTab() {
+  const today = useToday()
+  const controller = useCalendarController()
+  const [initial] = useState(
+    () =>
+      lastPlace ?? {
+        view: window.innerWidth < 640 ? 'timeGridDay' : 'dayGridMonth',
+        date: new Date(),
+      },
+  )
+  const [shown, setShown] = useState({ view: initial.view, title: '', from: today, to: today })
+  const [editing, setEditing] = useState<EditorTarget | null>(null)
+
+  const occurrences = useOccurrences(shown.from, shown.to)
+  const events = useMemo(() => occurrences?.map(toEventInput) ?? [], [occurrences])
+
+  function newEvent() {
+    const day = today >= shown.from && today <= shown.to ? today : shown.from
+    setEditing({ mode: 'create', fields: blankFields(day) })
+  }
+
   return (
-    <NotBuiltYet
-      title="Calendar"
-      step="step 2 (Canvas in step 13)"
-      plans={[
-        'Month, week and day views',
-        'Repeating events, such as every Tuesday and Thursday',
-        'Checkboxes that send finished tasks to the game',
-        'Canvas assignments, using your own URL and token',
-      ]}
-    />
+    <>
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h1 className="mr-auto text-3xl sm:text-4xl" aria-live="polite">
+          {shown.title || 'Calendar'}
+        </h1>
+        <div className="flex gap-1.5">
+          <button className="btn" aria-label="Earlier" onClick={() => controller.prev()}>
+            ←
+          </button>
+          <button className="btn" onClick={() => controller.today()}>
+            Today
+          </button>
+          <button className="btn" aria-label="Later" onClick={() => controller.next()}>
+            →
+          </button>
+        </div>
+        <div className="flex gap-1.5" role="group" aria-label="View">
+          {VIEWS.map((view) => (
+            <button
+              key={view.id}
+              className="chip px-3"
+              aria-pressed={shown.view === view.id}
+              onClick={() => controller.changeView(view.id)}
+            >
+              {view.label}
+            </button>
+          ))}
+        </div>
+        <button className="btn btn-main" onClick={newEvent}>
+          New event
+        </button>
+      </div>
+
+      <div className="calendar sketch bg-sheet p-2 sm:p-3">
+        <FullCalendar
+          controller={controller}
+          plugins={PLUGINS}
+          headerToolbar={false}
+          initialView={initial.view}
+          initialDate={initial.date}
+          height="100%"
+          dayMaxEvents
+          nowIndicator
+          navLinks
+          scrollTime="07:00:00"
+          scrollTimeReset={false}
+          eventMinHeight={30}
+          events={events}
+          eventClass="event"
+          eventContent={(info) => <EventBody info={info} />}
+          datesSet={(info) => {
+            // `info.end` is exclusive.
+            const to = addDays(toDay(info.end), -1)
+            lastPlace = { view: info.view.type, date: controller.getDate() ?? info.start }
+            setShown({ view: info.view.type, title: info.view.title, from: toDay(info.start), to })
+          }}
+          dateClick={(info) =>
+            setEditing({
+              mode: 'create',
+              fields: blankFields(toDay(info.date), info.allDay ? null : toTime(info.date)),
+            })
+          }
+          eventClick={(info) => {
+            if ((info.jsEvent.target as Element).closest('.check')) return
+            const { item, date } = occurrenceOf(info.event)
+            setEditing({ mode: 'edit', item, day: date })
+          }}
+          eventDrop={saveDrag}
+          eventResize={saveDrag}
+        />
+      </div>
+      <p className="mt-3 text-base text-pencil">
+        Canvas assignments aren't connected yet. They arrive in build step 13.
+      </p>
+
+      {editing && <EventEditor target={editing} onClose={() => setEditing(null)} />}
+    </>
   )
 }

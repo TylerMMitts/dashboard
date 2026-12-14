@@ -11,14 +11,26 @@ vite.config.ts           Vite + Tailwind + Vitest config
 eslint.config.js         lint rules
 src/
   main.tsx               entry: fonts, CSS, mounts <App>
-  index.css              design tokens, paper grain, .sketch frame, tab bar styles
+  index.css              design tokens, grain, .sketch, tab bar, controls, calendar theme
   app/
-    App.tsx              layout; TAB_VIEWS maps tab id → component
+    App.tsx              layout; TAB_VIEWS maps tab id → component; the Calendar tab is lazy-loaded
     tabs.ts              TABS list, TabId type, tabFromHash()
-    tabs.test.ts
     useHashTab.ts        active tab, read from the URL hash
     TabBar.tsx
-  tabs/                  one entry component per tab (only DashboardTab has a layout so far)
+  events/bus.ts          typed event bus (see below)
+  db/
+    db.ts                the Dexie database and its schema versions
+    newId.ts             random ids
+  calendar/
+    types.ts             CalendarItem, Completion, Occurrence
+    dates.ts             day/time string helpers
+    recurrence.ts        pure logic: expand items into occurrences, occurrence keys
+    repo.ts              EVERY calendar write; emits task:completed
+    useCalendar.ts       live read hooks: useOccurrences, useDoneCounts, useToday
+    EventEditor.tsx      create / edit / delete dialog
+    DoneCheckbox.tsx     tick box for one occurrence
+    TodayTasks.tsx       the Dashboard's checklist
+  tabs/                  one entry component per tab; CalendarTab.tsx wraps FullCalendar
   ui/                    shared presentational pieces
     SketchCard.tsx       sheet of paper with a wobbly outline
     TabIcon.tsx          hand-drawn line icons
@@ -26,7 +38,9 @@ src/
     NotBuiltYet.tsx      placeholder for unbuilt tabs
 ```
 
-Planned folders: `src/events/` (bus), `src/db/` (Dexie), `src/calendar/`, `src/notes/`, `src/claude/`, `src/grad/`,
+Tests sit beside the code as `*.test.ts`. `repo.test.ts` runs against `fake-indexeddb`.
+
+Planned folders: `src/notes/`, `src/claude/`, `src/grad/`,
 `src/game/` (with `logic/` as pure TypeScript and `scene/` as rendering).
 
 ## Navigation (Built)
@@ -42,34 +56,54 @@ in component state, and background work can't live in a tab.
 - `.sketch` draws the wobbly double outline using uneven border radii and a `::before` line.
 - Below 640px wide the tab bar becomes a fixed bottom bar. Tabs are at least 48px tall at every size.
 
-## State management (Planned, step 2+)
+## State management (Built)
 
-Zustand stores, one per domain (calendar, notes, game…). Dexie is the durable copy: stores load from it at startup and
-write through to it.
+IndexedDB is the source of truth for anything that must survive a reload. Components read it through `useLiveQuery` hooks,
+which re-render when the data changes, even from another browser tab. There is no second copy in a store.
 
-## Event bus (Planned, step 2)
+- Reads: hooks such as `calendar/useCalendar.ts`. Writes: plain async functions such as `calendar/repo.ts`.
+- Short-lived UI state is component state. The calendar's last view and date are a module variable, so they survive
+  switching tabs but not a reload.
+- Zustand is planned for the game's fast-changing runtime state (step 4).
 
-A small typed emitter in `src/events/`, and the only link between dashboard and game.
+## Event bus (Built, no listeners yet)
+
+`src/events/bus.ts` is the only link between dashboard and game. Add event types to `AppEvents`.
 
 ```
-calendar → emit('task:completed', { taskId, occurrenceDate, title, source }) → game bridge → sticky note
+DoneCheckbox → repo.setDone() → saved to IndexedDB → emit('task:completed') → [step 5: game bridge → sticky note]
 ```
 
-- The game's listener starts in `main.tsx`, not in the Game tab, because the tab is usually unmounted.
-- `taskId + occurrenceDate` identifies one completion. The game keeps a saved ledger of rewarded keys, so unticking and
-  re-ticking can't farm notes, and each occurrence of a repeating task can still earn one.
+- Payload: `key`, `taskId`, `occurrenceDate` (scheduled day), `title`, `source`, `completedAt`.
+- Emitted once per new tick, after it's stored. Unticking emits nothing; **re-ticking emits again with the same `key`**.
+- So the game must keep a saved ledger of rewarded keys and ignore repeats. Otherwise re-ticking farms notes.
+- Delivery is in-memory, so an event is lost if the app closes at that instant. Step 5 should decide whether that needs
+  a catch-up pass at startup.
+- Start the game's listener in `main.tsx`, not in the Game tab, which is usually unmounted.
+- A listener that throws is logged and skipped.
 
-## Persistence schema (Planned, step 2+)
+## Calendar model (Built)
 
-Nothing is stored yet. Plan: one Dexie database with versioned migrations; tables are added by the step that needs them.
+- A repeating item is one `CalendarItem` with `weekdays`; `expand()` turns items into occurrences for the visible range.
+  FullCalendar only displays them; it knows nothing about our recurrence.
+- **Occurrence key:** `<itemId>|<date>` for repeating items, `<itemId>|once` for one-offs. A one-off therefore keeps its
+  tick and its identity when moved to another day.
+- Switching an item between one-off and repeating carries its tick across (`updateItem`).
+- Edits apply to the whole series. Deleting offers one day (`skipped`), this and later (`until`), or everything.
+- Only one-offs can be dragged. Items can't cross midnight.
 
-| Table | Step | Holds |
+## Persistence schema
+
+One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `src/db/db.ts`.
+
+| Table | Status | Holds |
 |---|---|---|
-| `events`, `completions` | 2 | calendar items with recurrence rules; completions keyed by `taskId + occurrenceDate` |
-| `notes`, `folders`, `settings` | 3 | notes with their `style`; folders with an optional default style; app defaults |
-| `game` | 4 | saved game and rewarded-completion ledger |
-| `claudeItems` | 11 | manual projects, links and inbox items |
-| `papers` | 12 | paper metadata, notes, and PDF blobs |
+| `items` | Built, v1 | `CalendarItem`: title, details, date, startTime, endTime, weekdays, until, skipped, source, createdAt |
+| `completions` | Built, v1 | one row per ticked occurrence: key, itemId, date, completedAt |
+| `notes`, `folders`, `settings` | Step 3 | notes with their `style`; folders with an optional default style; app defaults |
+| `game` | Step 4 | saved game and rewarded-completion ledger |
+| `claudeItems` | Step 11 | manual projects, links and inbox items |
+| `papers` | Step 12 | paper metadata, notes, and PDF blobs |
 
 ## Note-style schema (Planned, step 3)
 

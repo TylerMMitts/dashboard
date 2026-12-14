@@ -49,3 +49,35 @@ buildings, dozens of notes), mostly linework, with fading roofs and tappable obj
 **Decision:** SVG rendered by React, with game logic kept in plain TypeScript.
 **Consequences:** Fades, hit-testing and sharp scaling come built in. Per-frame movement should update transforms directly
 rather than re-render React. If the late-game factory gets too heavy, only the renderer needs replacing.
+
+## 2026-12-14 — FullCalendar 7 for the calendar views
+
+**Context:** Step 2 needs month, week and day views with checkboxes inside events, and step 11 needs dragging onto the
+calendar from outside.
+**Decision:** `@fullcalendar/react` 7 (MIT) with its classic theme, recolored through the theme's CSS variables and topped
+with our own toolbar. It requires `temporal-polyfill`, so that is installed too.
+**Consequences:** About 300 kB of JavaScript (83 kB gzipped), loaded only when the Calendar tab opens. Recurrence stays in
+our own code, so the Dashboard and tests don't need the library and it could be swapped out.
+
+## 2026-12-14 — Dexie live queries as the state layer; Zustand waits for the game
+
+**Context:** The plan in ARCHITECTURE was Zustand stores that load from and write through to Dexie. That keeps two copies
+of the same data in sync. The spec allows "Zustand (or similar)".
+**Decision:** `dexie` for storage and `dexie-react-hooks` for reading it live. Add Zustand in step 4 if the game's runtime
+state needs it.
+**Consequences:** One source of truth, and several browser tabs stay in step. Reads are asynchronous, so components handle
+a brief "loading" value. `fake-indexeddb` is a dev dependency so tests run the real queries.
+
+## 2026-12-14 — Completion keys: one per repeat, one fixed key for a one-off
+
+**Context:** Completions will pay out sticky notes, so moving or re-ticking a task mustn't pay twice, while each day of a
+repeating task should pay.
+**Decision:** Key completions by `itemId|date` when repeating and `itemId|once` otherwise.
+**Consequences:** The game can reward each key once and needs no other rule. Known gap: turning a finished one-off into a
+repeating item gives it a new key, so re-ticking that day could pay once more. Accepted as not worth guarding.
+
+## 2026-12-14 — Edits change the whole series
+
+**Context:** Calendar apps often offer "this one / this and later / all" for edits as well as deletes.
+**Decision:** Offer the three choices for deleting only. Edits apply to every repeat, and the editor says so.
+**Consequences:** Simple data model. To change one day, delete that day and add a one-off.

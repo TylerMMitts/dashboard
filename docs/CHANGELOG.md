@@ -2,6 +2,13 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 2: calendar and event bus
+
+- Added the calendar: month, week and day views, weekday repeats, an event editor, and checkboxes in week and day views.
+- Added the event bus; each new tick announces `task:completed` with a key the game can use to avoid double rewards.
+- The Dashboard now has a working checklist with quick add, and counts of finished tasks.
+- Data is stored in IndexedDB through Dexie. Softened the paper grain.
+
 ## 2026-12-14 — Step 1: scaffold
 
 - Set up Vite, React, TypeScript, Tailwind, ESLint and Vitest, with `npm run check` to run everything.
