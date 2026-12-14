@@ -8,7 +8,7 @@ no backend, all data stays in the browser.
 ## Current state
 
 - **Current step:** Step 7 (walk-in interiors, shop designer, six plane upgrade tracks) is done and waiting for the user's review.
-- **Next step:** Step 8: employees and wages. Ask open question 1 in STATUS first.
+- **Next step:** Step 8: employees and wages.
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test

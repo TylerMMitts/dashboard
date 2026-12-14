@@ -168,7 +168,7 @@ some in reserve for big-ticket customers. Kept planes that fly for free would ea
 **Decision:** A plane costs 3 notes and comes back from every flight. Each parcel is wrapped from 1 note. Four parts with three levels
 replace the spec's plane tiers. Big orders must leave all at once, which is what makes a reserve and hangars worth having.
 **Consequences:** Finished tasks stay the only fuel. Better planes raise what a note is worth instead of creating coins from nothing.
-Step 9 needs rethinking (STATUS, open question 2).
+Step 9 needs rethinking (STATUS, open questions).
 
 ## 2026-12-14 — The school's 50 planes are 10 parcels
 
@@ -222,3 +222,10 @@ there are more tracks and levels. Payouts and the value of a note are unchanged.
 **Context:** The user wants to choose the name at the start instead of always playing Milo.
 **Decision:** `save.heroName`, asked for on the first screen of the game. "Milo" stays as the working name in code and docs.
 **Consequences:** Text on screen goes through `heroName()` and avoids pronouns. A test checks the story for the old name.
+
+## 2026-12-14 — Wages are charged only for days the app is opened
+
+**Context:** The spec has daily wages, which could pile up while the player is away. That clashes with "no real-time deadlines".
+**Decision (user):** A day costs wages only if the app was opened that day.
+**Consequences:** Time away never costs anything. What happens when the player can't afford a day's wages is still only a proposal: employees
+pause, and no debt builds up.

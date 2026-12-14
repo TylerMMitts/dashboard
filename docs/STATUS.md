@@ -30,7 +30,7 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 
 ## Next
 
-- **Step 8:** employees and wages. Ask open question 1 first.
+- **Step 8:** employees and wages. Wages are charged only for days the app is opened (DECISIONS).
 
 ## Blocked
 
@@ -40,11 +40,9 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 
 The proposed answers apply only if the user agrees.
 
-1. **Wages while away (before step 8).** Proposal: wages are charged only for days the app is opened, and unpaid employees
-   pause instead of building up debt.
-2. **What's left of step 9.** Plane upgrades now cover what the spec's six plane tiers did. Proposal: keep Part Stations and the
+1. **What's left of step 9.** Plane upgrades now cover what the spec's six plane tiers did. Proposal: keep Part Stations and the
    factory line as ways to fold and upgrade planes automatically, and drop the separate tiers.
-3. **Limited-time events (before step 10).** These conflict with "no real-time deadlines". Proposal: seasonal events come
+2. **Limited-time events (before step 10).** These conflict with "no real-time deadlines". Proposal: seasonal events come
    back, so nothing is missed for good.
 
 ## Stubbed / Follow-ups
