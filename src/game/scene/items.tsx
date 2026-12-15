@@ -387,6 +387,81 @@ const FLOOR_ITEMS: Partial<Record<ItemKind, (color: string) => ReactNode>> = {
       {eye(-1, -34)}
     </g>
   ),
+  // ---------- Seasonal ----------
+  'paper-tree': (c) => (
+    <At>
+      <path d="M-3 2v-8h6v8z" fill="#8a6040" />
+      <path d="M0-74-12-52h6l-12 18h7l-14 20h50l-14-20h7l-12-18h6z" fill={c} />
+      <path d="M0-80l2 5 5 .5-4 3 1.5 5-4.5-3-4.5 3 1.5-5-4-3 5-.5z" fill={GLOW} strokeWidth="1.3" />
+      {[[-8, -40], [7, -28], [-12, -20], [10, -48], [2, -56]].map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="2.6" fill={['#c65b78', GLOW, '#4f7393'][i % 3]} strokeWidth="1.1" />
+      ))}
+    </At>
+  ),
+  snowman: (c) => (
+    <At>
+      <ellipse cy="-9" rx="13" ry="10" fill={c} />
+      <circle cy="-27" r="9" fill={c} />
+      <path d="M-7-39h14l-2-8h-10z" fill={DARK} />
+      <path d="M0-27l7 2-7 1z" fill="#e9a15f" strokeWidth="1.2" />
+      {eye(-3, -30)}{eye(3, -30)}
+      <path d="M-9-20q9 5 18 0l2 6" stroke="#c65b78" strokeWidth="2.6" fill="none" />
+    </At>
+  ),
+  kite: (c) => (
+    <At>
+      <path d="M0 1v-58" />
+      <path d="M0-58q14-16 22-36" strokeWidth="1.1" opacity=".7" />
+      <path d="M22-112l12 14-10 18-12-16z" fill={c} />
+      <path d="M22-112l2 32M12-96l22-2" strokeWidth="1.2" />
+      <path d="M24-80q-4 8 2 12t-2 12" strokeWidth="1.2" />
+      {[0, 1, 2].map((i) => <path key={i} d={`M${22 + (i % 2) * 2}-${74 - i * 7}l5 2-5 2z`} fill={i % 2 ? PAPER : c} strokeWidth="1" />)}
+    </At>
+  ),
+  tulips: (c) => (
+    <>
+      <Drum z={[0, 0.3]} r={0.22} fill="#c8674f" />
+      {([[-7, -2], [0, -6], [7, -1]] as const).map(([x, h], i) => (
+        <At key={i} x={0} y={0} z={0.3}>
+          <path d={`M${x} 0q1-12 ${x / 2}-${24 - h}`} stroke="#4d8058" fill="none" />
+          <path d={`M${x / 2 - 4}-${24 - h}c0-8 8-8 8 0l-2-3-2 3-2-3z`} fill={i === 1 ? PAPER : c} strokeWidth="1.3" />
+        </At>
+      ))}
+    </>
+  ),
+  'beach-umbrella': (c) => (
+    <At>
+      <path d="M2 1-4-62" />
+      <path d="M-34-52q30-30 60 0q-7-4-15 0-7-4-15 0-8-4-15 0-8-4-15 0z" fill={c} />
+      <path d="M-4-62-19-52M-4-62l7 10M-4-62l20 10" strokeWidth="1.2" fill="none" />
+      <path d="M-24 4h30l-4-8h-22z" fill="#f3d9b1" strokeWidth="1.4" />
+    </At>
+  ),
+  sandcastle: (c) => (
+    <>
+      <Box x={[-0.32, 0.32]} y={[-0.32, 0.32]} z={[0, 0.25]} fill={c} />
+      <Drum z={[0.25, 0.6]} r={0.14} fill={c} />
+      <Drum x={0.22} y={0.22} z={[0.25, 0.45]} r={0.08} fill={c} />
+      <At z={0.6}><path d="M0 0v-14l9 4-9 3" fill="#c65b78" strokeWidth="1.3" /></At>
+    </>
+  ),
+  pumpkins: (c) => (
+    <At>
+      <ellipse cx="-6" cy="-9" rx="13" ry="10" fill={c} />
+      <path d="M-6-18v18M-13-17q-3 9 0 17M1-17q3 9 0 17" strokeWidth="1.2" opacity=".6" />
+      <path d="M-6-19l2-6" stroke="#4d8058" strokeWidth="2.4" />
+      <ellipse cx="12" cy="-6" rx="8" ry="6" fill={c} />
+      <path d="M12-12l1-4" stroke="#4d8058" strokeWidth="2" />
+    </At>
+  ),
+  'leaf-pile': (c) => (
+    <At>
+      <path d="M-26 2q-2-14 14-16 10-10 22-2 14 0 14 14q-24 9-50 4z" fill={c} />
+      {[[-14, -6, '#e9a15f'], [2, -10, '#f2d05c'], [12, -4, '#8a6040'], [-4, -2, '#e9a15f']].map(([x, y, f], i) => (
+        <path key={i} d={`M${x} ${y}q4-6 8 0q-4 4-8 0z`} fill={f as string} strokeWidth="1.1" />
+      ))}
+    </At>
+  ),
   ball: (c) => <At><circle cy="-5" r="5.5" fill={c} /><path d="M-5-6c4 2 7 2 10-1" strokeWidth="1.4" /></At>,
   bowl: (c) => <At><path d="M-9-6H9L7 0H-7zM-6-6c2-4 10-4 12 0" fill={c} /></At>,
   cushion: (c) => <At><path d="M-19 1c-3-7 5-9 19-9s22 2 19 9-35 6-38 0z" fill={c} /></At>,
@@ -444,7 +519,7 @@ export function ItemIcon({ kind, color }: { kind: ItemKind; color: string }) {
         ? '-24 -44 48 48'
         : kind === 'street-lamp'
           ? '-40 -112 80 118'
-          : `${-d * 34} ${kind === 'tree' ? -80 : kind === 'clock' ? -72 : kind === 'stove' ? -70 : -58} ${(w + d) * 34} ${(w + d) * 17 + 60}`
+          : `${-d * 34} ${kind === 'tree' || kind === 'paper-tree' || kind === 'beach-umbrella' ? -84 : kind === 'kite' ? -118 : kind === 'clock' ? -72 : kind === 'stove' ? -70 : -58} ${(w + d) * 34} ${(w + d) * 17 + 60}`
   return (
     <svg viewBox={box} className="scene h-12 w-14 shrink-0" aria-hidden="true">
       <ItemDrawing kind={kind} color={color} />

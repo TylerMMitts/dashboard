@@ -2,6 +2,14 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 10: endless mode
+
+- Added today's delivery board: three customers a day who pay extra, and VIPs who come with reputation. The pilot flies it too.
+- Added the museum: 15 milestones as paper dioramas, with dates, and a journal to reread the story.
+- Added a daily welcome back that brings in every waiting note at once.
+- **Decided (user):** seasonal events stay. Four yearly events sell eight special decorations.
+- Fixed the code style of the Machines card, which a formatter had changed in step 9.
+
 ## 2026-12-14 — Step 9: part stations and factory lines
 
 - **Requirement change (user):** no separate plane tiers. Machines fold and upgrade planes along the existing upgrade tracks instead.

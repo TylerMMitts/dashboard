@@ -1,6 +1,7 @@
 import { DESTINATIONS, isColor, MAX_NAME, PAPER, type UpgradeId } from './catalog'
 import { capacity, deliveriesOpen, foldPlane, orderInfo, planTrip, sendOrder, sendTrip, spaces, tripPay } from './planes'
 import { runStations, stationWork, withSpare, runLines } from './factory'
+import { bestBoardJob, sendBoard } from './endless'
 import { collect, deposit, recycle } from './rules'
 import type { Coat, Employee, GameSave, StaffSettings } from './types'
 
@@ -162,7 +163,7 @@ function chooseTrip(save: GameSave): string | null {
   return best?.id ?? null
 }
 
-function fly(save: GameSave, now: number): GameSave {
+function fly(save: GameSave, now: number, today: string): GameSave {
   const landed = collect(save, now)
   if (landed !== save) return landed
   if (!deliveriesOpen(save)) return save
@@ -174,19 +175,23 @@ function fly(save: GameSave, now: number): GameSave {
       }
       if (savingFor(s)) return s
     }
+    if (s.staff.destination === 'best') {
+      const slot = bestBoardJob(s, today)
+      if (slot !== null) return sendBoard(s, slot, today, `pilot-${now}`, now)
+    }
     const place = chooseTrip(s)
     return place ? sendTrip(s, place, `pilot-${now}`, now) : s
   })
 }
 
-function doJob(save: GameSave, job: JobId, now: number, taken: ReadonlySet<string>): GameSave {
+function doJob(save: GameSave, job: JobId, now: number, today: string, taken: ReadonlySet<string>): GameSave {
   if (job === 'runner') return runNotes(save, taken)
   if (job === 'folder') return recycleShare(save)
   if (job === 'maker') {
     const folded = withSpare(save, (s) => foldPlane(s, `made-${now}`))
     return folded === save ? runStations(save) : folded
   }
-  if (job === 'pilot') return fly(save, now)
+  if (job === 'pilot') return fly(save, now, today)
   return paintStroke(save)
 }
 
@@ -218,7 +223,7 @@ export function work(save: GameSave, now: number, today: string, taken: Readonly
     if (!employee.on || (employee.nextAt > now && employee.nextAt <= now + rest)) continue
     const paid = payWage(next, employee, today)
     if (!paid) continue
-    const done = doJob(paid, job, now, taken)
+    const done = doJob(paid, job, now, today, taken)
     if (done !== paid) next = changeEmployee(done, job, { nextAt: now + rest })
   }
   return runLines(next, now)
@@ -253,7 +258,7 @@ function idleReason(save: GameSave, job: JobId): string | null {
   if (job === 'painter') return paintingNow(save) ? null : 'Everything is painted'
   if (save.flights.length > 0) return null
   if (save.planes.length === 0) return 'Waiting for a plane'
-  if (fly(save, 0) !== save) return null
+  if (fly(save, 0, '') !== save) return null
   const customer = savingFor(save)
   if (customer) return `Saving notes and planes for ${customer.customer.replace(/^The /, 'the ')}`
   return spare > 0 ? 'No plane can make that trip' : 'Waiting for spare notes'

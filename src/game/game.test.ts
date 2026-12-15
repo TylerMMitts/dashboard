@@ -6,14 +6,21 @@ import { db } from '../db/db'
 import { startGameBridge } from './bridge'
 import { ALL_DONE_BONUS, BIG_ORDERS, CARRY_LIMIT, COINS_PER_NOTE, DESTINATIONS, PART_IDS, UPGRADES, type PartId } from './logic/catalog'
 import { nameHero } from './logic/hero'
-import { buyItem, canPaint, chooseStyle, colorItem, ITEM_KINDS, itemInfo, packItem, paintShop, placeItem, solidRects, turnItem, whyNot } from './logic/items'
+import { buyItem as buyOn, canPaint, chooseStyle, colorItem, ITEM_KINDS, itemInfo, packItem, paintShop, placeItem, solidRects, turnItem, whyNot } from './logic/items'
 import { toV4, toV5, type SaveV4 } from './logic/migrate'
+import { EVENTS, eventOfItem } from './logic/events'
 import { Milo } from './logic/milo'
 import { capacity, customizePlane, foldPlane, sendOrder, sendTrip, setReserved, spaces, tripPay, upgradePart } from './logic/planes'
 import { buy, collect, deposit, dropNote, newGame, recycle } from './logic/rules'
 import { closeScene, nextGate, SCENES, storyLock } from './logic/story'
 import type { GameSave, WorldNote } from './logic/types'
 import { buildings, DOOR, findPath, makeCanStep, NOTE_SPOTS, shopRect, type Point } from './logic/world'
+
+/** Buys on a day the item is in season. */
+const buyItem = (save: GameSave, kind: Parameters<typeof buyOn>[1], id: string) => {
+  const event = EVENTS.find((e) => e.id === eventOfItem(kind))
+  return buyOn(save, kind, id, `2026-${event?.from ?? '06-01'}`)
+}
 
 const withNotes = (count: number) =>
   Array.from({ length: count }, (_, i) => `n${i}`).reduce((save, id) => dropNote(save, id, id), newGame())

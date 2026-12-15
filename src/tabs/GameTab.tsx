@@ -10,7 +10,8 @@ import { NameHero } from '../game/NameHero'
 import { Panel } from '../game/Panel'
 import { play, useAllDonePaid, useGame } from '../game/save'
 import { Scene } from '../game/scene/Scene'
-import { heroNotes } from '../game/staffClock'
+import { bringAllIn, skipWelcome, welcomeBack } from '../game/logic/endless'
+import { heroNotes, useWorkday } from '../game/staffClock'
 import { StoryDialogue } from '../game/StoryCards'
 
 export function GameTab() {
@@ -20,6 +21,7 @@ export function GameTab() {
 }
 
 function Game({ save }: { save: GameSave }) {
+  const today = useWorkday()
   const allDone = useAllDonePaid(useToday())
   // Ids never repeat, so this only grows: a note Milo picked up is never drawn on the grass again.
   const [taken, setTaken] = useState<Set<string>>(new Set())
@@ -81,6 +83,20 @@ function Game({ save }: { save: GameSave }) {
       ) : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="lg:sticky lg:top-4">
+            {welcomeBack(save, today) && (
+              <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 bg-sticky px-3 py-2" role="status">
+                <p className="min-w-48 flex-1">
+                  Welcome back! {save.worldNotes.length === 1 ? '1 sticky note is' : `${save.worldNotes.length} sticky notes are`} waiting from
+                  your finished tasks.
+                </p>
+                <button className="btn btn-main" onClick={() => void play((s) => bringAllIn(s, today))}>
+                  Bring them all in
+                </button>
+                <button className="btn" onClick={() => void play((s) => skipWelcome(s, today))}>
+                  I'll fetch them
+                </button>
+              </div>
+            )}
             <div className="sketch h-[min(58dvh,32rem)] bg-sheet">
               <div className="scene-clip">
                 <Scene

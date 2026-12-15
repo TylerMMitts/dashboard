@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
+import { recordMilestones } from './logic/museum'
 import { work } from './logic/staff'
 import { play } from './save'
 
-/** Keeps the employees working while the app is open, on any tab. Started from main.tsx. */
+/** Keeps the employees and machines working while the app is open, on any tab, and dates museum milestones. Started from main.tsx. */
 
 const EVERY = 2000
 
@@ -17,7 +18,8 @@ export function startStaff(): void {
     // An app in the background isn't being used, so it costs no wages.
     if (!document.hidden) {
       const now = Date.now()
-      await play((save) => work(save, now, dayOf(now), heroNotes)).catch((error: unknown) =>
+      const day = dayOf(now)
+      await play((save) => recordMilestones(work(save, now, day, heroNotes), day)).catch((error: unknown) =>
         console.error('The employees could not work', error),
       )
     }

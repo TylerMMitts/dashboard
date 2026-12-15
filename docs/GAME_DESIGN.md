@@ -13,7 +13,7 @@ and buildings are priced in `src/game/logic/catalog.ts`, furniture and other ite
 | Building interiors | 7 | Built |
 | Employees and wages | 8 | Built |
 | Part stations, factory lines | 9 | Built; the spec's six plane tiers were dropped (DECISIONS) |
-| Daily delivery board, museum, journal | 10 | Not yet implemented |
+| Daily delivery board, VIPs, museum, journal, welcome back, seasonal events | 10 | Built |
 
 ## The main character
 
@@ -108,7 +108,7 @@ the act. "Next milestone" always shows the next gate and what's blocking it.
 | 4 The Paper Festival | Paint Shop | Factory Floor | All four festival scenes seen |
 | 5 Endless | Factory Floor | – | – |
 
-Reputation only accumulates for now (step 10 plans VIP customers).
+Reputation brings VIP customers in endless mode (below).
 
 ## Decorating
 
@@ -147,6 +147,39 @@ The Plane Workshop puts a hiring board on the shop's wall and a Staff card in th
 - The pilot spares planes in reserve from everyday trips. With orders on, the pilot stops everyday trips while a big order is waiting that
   the fleet could carry.
 - Buying, upgrading planes and the story are always left to the player.
+
+## Endless mode
+
+Opens with the Factory Floor (act 5). Rules are in `src/game/logic/endless.ts`.
+
+- **Today's board** (in Deliveries): three customers a day at three different destinations, the same all day and new each day.
+  Each wants 3 to 8 parcels, over as many flights as needed, and pays 30% to 100% over the usual fare. Fuel and tips work as for
+  any trip, and every parcel costs a note. Whatever isn't sent by midnight is simply gone; nothing is owed.
+- **VIPs:** at 60 reputation the last job each day is a VIP, and at 200 the last two. They pay half again and give three times the
+  reputation.
+- The pilot, set to "wherever pays best", flies the best-paying board job first.
+
+## Welcome back
+
+On the first visit of each day with notes waiting, a card offers to bring every waiting note in at once, however many there are,
+or to leave them to fetch. It never makes notes or coins (DECISIONS).
+
+## Museum and journal
+
+A card lists 15 milestones (`logic/museum.ts`) as small paper dioramas, each dated the day it was first reached; ones not yet
+reached show a question mark. Below it, "The story so far" lets every scene already seen be read again, act by act.
+
+## Seasonal events
+
+They come back on the same dates every year and only sell decorations, which stay forever once bought (`logic/events.ts`). During
+one, a card says what's on and the Decorate catalog gets an aisle for it.
+
+| Event | Dates | Items (coins) |
+|---|---|---|
+| Winter Lights | Dec 1 – Jan 6 | Paper fir tree 60, Paper snowman 45 |
+| Kite Days | Mar 20 – Apr 20 | Kite on a post 50, Paper tulips 35 |
+| Seaside Summer | Jul 1 – Aug 15 | Beach umbrella 55, Sandcastle 40 |
+| Leaf Fall | Oct 1 – Nov 10 | Pumpkins 40, Leaf pile 25 |
 
 ## Machines
 

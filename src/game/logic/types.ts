@@ -37,6 +37,11 @@ export interface Flight {
   pay: number
   /** Epoch ms. */
   leftAt: number
+  /** Reputation it earns, when not the destination's usual. */
+  rep?: number
+  /** A board job: who it's for, and whether they're a VIP. */
+  label?: string
+  vip?: boolean
   /** Epoch ms when the planes are back. Nothing ever expires: the payment waits to be collected. */
   returnsAt: number
 }
@@ -160,6 +165,13 @@ export interface GameSave {
   employees: Employee[]
   staff: StaffSettings
   stations: Partial<Record<PartId, Station>>
+  /** Parcels sent today for each job on the delivery board. */
+  board: { day: string; sent: number[] }
+  vipServed: number
+  /** The day each museum milestone was reached. */
+  museum: Record<string, string>
+  /** The last day the welcome back was shown. */
+  welcomed: string
   lines: FactoryLine[]
   /** What the painter has painted so far. */
   coats: Partial<Record<PaintableId, Coat>>

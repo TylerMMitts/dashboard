@@ -62,6 +62,9 @@ src/
       milo.ts            Milo's errands
       staff.ts           employees: jobs, wages, settings, and the painter's colors
       factory.ts         part stations and factory lines
+      endless.ts         today's delivery board, VIPs, welcome back
+      museum.ts          milestones and the days they were reached
+      events.ts          seasonal events and their items
     save.ts              EVERY game read and write; pays each reward once
     bridge.ts            turns bus events into notes and bonuses
     staffClock.ts        has the employees work every 2 seconds while the app is visible
@@ -84,6 +87,7 @@ src/
     Deliveries.tsx       flights, orders and destinations
     PlaneCards.tsx       planes: upgrade tracks and looks
     Staff.tsx            hiring board and employee settings
+    Museum.tsx           museum dioramas and the story journal
     Factory.tsx          part stations, factory lines, and what staff and machines leave alone
     StoryCards.tsx       "Next milestone" and the dialogue
     text.ts              wording helpers
@@ -248,7 +252,7 @@ the only way through a wall: `makeCanStep` in `world.ts` refuses any other step 
 
 `staffClock.ts` starts in `main.tsx` like the bridge, and calls `play(work)` every 2 seconds. `work()` in `logic/staff.ts` lets everyone whose
 `nextAt` has passed do one piece of work with the same rules the player uses, and takes the day's wage first. It returns the same save
-if nobody did anything, so an idle staff writes nothing. The same call runs the factory lines (`runLines` in `logic/factory.ts`), each
+if nobody did anything, so an idle staff writes nothing. The clock also records museum days (`recordMilestones`). The same call runs the factory lines (`runLines` in `logic/factory.ts`), each
 with its own saved `nextAt`; the plane maker runs the part stations as part of the job. `withSpare` hides the player's savings from all of them.
 
 - The scene's `Crew` only acts it out. The runner's work is a saved `claim` on a note, deposited one round later; the figure fetches that
@@ -264,7 +268,7 @@ with its own saved `nextAt`; the plane maker runs the part stations as part of t
   patterns bought.
 - `whyNot()` decides every placement and returns the reason for the player. The scene uses it for the red highlight and the
   rules use it again when saving, so the two can't disagree.
-- **Adding an item:** one line in `ITEMS` and one drawing in `scene/items.tsx`. Turning mirrors the drawing, which in this projection
+- **Adding an item:** one line in `ITEMS` (a seasonal one also in `EVENT_ITEMS`) and one drawing in `scene/items.tsx`. Turning mirrors the drawing, which in this projection
   equals swapping x and y. Colors come from the shared `PALETTE`.
 
 **Adding to the save:** put a default in `newGame()`. `save.ts` fills gaps in older saves, so only a changed meaning needs a

@@ -129,7 +129,7 @@ interface Trip {
   parcels: number
 }
 
-function takeOff(save: GameSave, target: string, km: number, trip: Trip, cost: { notes: number; pay: number }, id: string, now: number) {
+export function takeOff(save: GameSave, target: string, km: number, trip: Trip, cost: { notes: number; pay: number }, id: string, now: number) {
   const flight: Flight = {
     id,
     target,
@@ -221,7 +221,8 @@ export function land(save: GameSave, now: number): GameSave {
     next = {
       ...next,
       coins: next.coins + flight.pay,
-      reputation: next.reputation + (place ? place.reputation * flight.parcels : 0),
+      reputation: next.reputation + (flight.rep ?? (place ? place.reputation * flight.parcels : 0)),
+      vipServed: next.vipServed + (flight.vip ? 1 : 0),
       orders: next.orders.map((o) => (o.id === flight.target ? { ...o, delivered: o.delivered + flight.parcels } : o)),
       totals: { ...next.totals, delivered: next.totals.delivered + flight.parcels },
     }

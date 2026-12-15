@@ -263,3 +263,23 @@ a second browser tab doesn't speed them up.
 coins and all of the notes. Both obey the staff's savings, which gained a coin amount (50 by default).
 **Consequences:** Stations add no wage of their own. A line can't build a plane in one go: it folds and then upgrades step by step,
 so it never spends a large sum at once.
+
+## 2026-12-14 — Seasonal events are limited and sell only decorations
+
+**Context:** Limited-time events seemed to clash with "no real-time deadlines".
+**Decision (user):** Keep them: they only offer special items and never touch the story. They return on the same dates each year.
+**Consequences:** Closes the open question. Nothing in the story, coins or planes may ever depend on an event.
+
+## 2026-12-14 — The idle bonus is a welcome back, not free notes
+
+**Context:** The spec's "notes accumulate if you don't play" would create notes without tasks, which the user ruled out with the daily
+bonus note.
+**Decision:** Notes from tasks already wait on the grass. On the first visit of a day the player can bring them all in at once.
+**Consequences:** No fuel is invented. Nothing else happens while the app is closed.
+
+## 2026-12-14 — A seeded daily board, and museum dates recorded by the clock
+
+**Context:** The board must be the same all day on every tab without storing it, and the museum needs dates.
+**Decision:** The board is generated from the day's date; the save only keeps parcels sent today. The 2-second clock records milestone
+days alongside the staff's work.
+**Consequences:** Board jobs can't be shown in advance or carried over. Old saves date their milestones to the first day they open step 10.

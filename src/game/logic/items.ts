@@ -1,4 +1,5 @@
 import { isColor, PAPER } from './catalog'
+import { inSeason } from './events'
 import { heroName } from './hero'
 import type { GameSave, Item, ShopLook, Spot } from './types'
 import {
@@ -19,7 +20,7 @@ import {
 
 /** Things the player buys and places by hand, and the rules for where they may go. */
 
-export type ItemGroup = 'furniture' | 'rugs' | 'walls' | 'garden' | 'pets' | 'pet-things'
+export type ItemGroup = 'furniture' | 'rugs' | 'walls' | 'garden' | 'pets' | 'pet-things' | 'event'
 
 export const GROUP_NAMES: Record<ItemGroup, string> = {
   furniture: 'Furniture',
@@ -28,6 +29,7 @@ export const GROUP_NAMES: Record<ItemGroup, string> = {
   garden: 'Garden',
   pets: 'Pets',
   'pet-things': 'Pet things',
+  event: 'This season',
 }
 
 interface ItemInfo {
@@ -111,6 +113,15 @@ export const ITEMS = {
   bowl: item('Food bowl', 'pet-things', 18, 1, 1, '#4f7393', true),
   cushion: item('Cushion', 'pet-things', 30, 1, 1, '#cdb9e0', true),
   kennel: item('Kennel', 'pet-things', 65, 1, 1, '#c99a6c'),
+  // Seasonal: sold only during their event (events.ts)
+  'paper-tree': item('Paper fir tree', 'event', 60, 1, 1, '#5f8a6b'),
+  snowman: item('Paper snowman', 'event', 45, 1, 1, PAPER),
+  kite: item('Kite on a post', 'event', 50, 1, 1, '#c65b78'),
+  tulips: item('Paper tulips', 'event', 35, 1, 1, '#f2d05c'),
+  'beach-umbrella': item('Beach umbrella', 'event', 55, 1, 1, '#4f7393'),
+  sandcastle: item('Sandcastle', 'event', 40, 1, 1, '#f3d9b1'),
+  pumpkins: item('Pumpkins', 'event', 40, 1, 1, '#e9a15f'),
+  'leaf-pile': item('Leaf pile', 'event', 25, 1, 1, '#c8674f', true),
 } satisfies Record<string, ItemInfo>
 
 export type ItemKind = keyof typeof ITEMS
@@ -213,9 +224,10 @@ const canDecorate = (save: GameSave) => save.upgrades.includes('open-sign')
 export const soldOut = (save: GameSave, kind: ItemKind) =>
   itemInfo(kind).group === 'pets' && save.items.some((i) => i.kind === kind)
 
-export function buyItem(save: GameSave, kind: ItemKind, id: string): GameSave {
+/** `today` decides whether a seasonal item is on sale. */
+export function buyItem(save: GameSave, kind: ItemKind, id: string, today: string): GameSave {
   const { coins, color } = itemInfo(kind)
-  if (!canDecorate(save) || save.coins < coins || soldOut(save, kind) || save.items.length >= MAX_ITEMS) return save
+  if (!inSeason(kind, today) || !canDecorate(save) || save.coins < coins || soldOut(save, kind) || save.items.length >= MAX_ITEMS) return save
   const fresh: Item = { id, kind, color, turned: false, at: null }
   return { ...save, coins: save.coins - coins, items: [...save.items, { ...fresh, at: freeSpot(save, fresh) }] }
 }

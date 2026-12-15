@@ -31,6 +31,8 @@ import {
 } from './logic/items'
 import type { GameSave, Item } from './logic/types'
 import { shopRect } from './logic/world'
+import { endsOn, EVENT_ITEMS, eventOn } from './logic/events'
+import { useWorkday } from './staffClock'
 import { play } from './save'
 import { DesignScene, type Camera } from './scene/DesignScene'
 import { toScreen } from './scene/iso'
@@ -49,6 +51,7 @@ const ZOOMS = [0.6, 0.85, 1.15, 1.5]
 
 /** Replaces the game screen while the player arranges the shop. */
 export function Design({ save, onDone }: { save: GameSave; onDone: () => void }) {
+  const today = useWorkday()
   const [camera, setCamera] = useState<Camera>(() => {
     const shop = shopRect(save.upgrades)
     const [x, y] = toScreen((shop.x0 + shop.x1 - 1) / 2, (shop.y0 + shop.y1 - 1) / 2)
@@ -117,9 +120,10 @@ export function Design({ save, onDone }: { save: GameSave; onDone: () => void })
       </div>
       <Shelves
         save={save}
+        today={today}
         onBuy={(kind) => {
           const id = newId()
-          act((s) => buyItem(s, kind, id), id)
+          act((s) => buyItem(s, kind, id, today), id)
         }}
         onChoose={(item) => act((s) => unpackItem(s, item.id), item.id)}
       />
@@ -176,8 +180,12 @@ function SelectedItem({
 }
 
 /** The shop for everything that can be placed, painted or papered. */
-function Shelves({ save, onBuy, onChoose }: { save: GameSave; onBuy: (kind: ItemKind) => void; onChoose: (item: Item) => void }) {
+function Shelves({ save, today, onBuy, onChoose }: { save: GameSave; today: string; onBuy: (kind: ItemKind) => void; onChoose: (item: Item) => void }) {
   const [aisle, setAisle] = useState<Aisle>('furniture')
+  const event = eventOn(today)
+  // The seasonal aisle is there only during an event, and sells only that event's things.
+  const aisles = AISLES.filter(([id]) => id !== 'event' || event).map(([id, name]): [Aisle, string] => [id, id === 'event' && event ? event.name : name])
+  const kinds = aisle === 'event' ? (event ? EVENT_ITEMS[event.id] : []) : ITEM_KINDS.filter((kind) => itemInfo(kind).group === aisle)
   const packed = save.items.filter((i) => !i.at)
   return (
     <div className="grid content-start gap-5">
@@ -196,7 +204,7 @@ function Shelves({ save, onBuy, onChoose }: { save: GameSave; onBuy: (kind: Item
       )}
       <SketchCard title="Catalog">
         <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label="Show">
-          {AISLES.map(([id, name]) => (
+          {aisles.map(([id, name]) => (
             <button key={id} className="chip px-3" aria-pressed={aisle === id} onClick={() => setAisle(id)}>
               {name}
             </button>
@@ -208,7 +216,12 @@ function Shelves({ save, onBuy, onChoose }: { save: GameSave; onBuy: (kind: Item
           <Outside save={save} />
         ) : (
           <ul className="divide-y divide-ink/15">
-            {ITEM_KINDS.filter((kind) => itemInfo(kind).group === aisle).map((kind) => {
+            {aisle === 'event' && event && (
+              <li className="py-2 text-base text-pencil">
+                {event.about} On sale until {endsOn(event)}, and back next year.
+              </li>
+            )}
+            {kinds.map((kind) => {
               const { name, coins, color } = itemInfo(kind)
               const owned = save.items.filter((i) => i.kind === kind).length
               return (

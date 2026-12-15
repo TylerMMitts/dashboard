@@ -14,6 +14,8 @@ import {
   tripPay,
 } from './logic/planes'
 import { collect } from './logic/rules'
+import { boardFor, boardPay, isEndless, planBoard, sendBoard, sentToday, VIP_AT, vipSlots } from './logic/endless'
+import { useWorkday } from './staffClock'
 import type { GameSave, Plane } from './logic/types'
 import { play } from './save'
 import { count, timeLeft } from './text'
@@ -48,7 +50,7 @@ export function Deliveries({ save }: { save: GameSave }) {
           {save.flights.map((f) => (
             <li key={f.id} className="flex justify-between gap-3">
               <span>
-                {destination(f.target)?.name ?? orderInfo(f.target).customer}, {count(f.parcels, 'parcel')}
+                {f.label ? capitalize(f.label) : (destination(f.target)?.name ?? orderInfo(f.target).customer)}, {count(f.parcels, 'parcel')}
               </span>
               <span className="text-pencil">{f.returnsAt <= now ? "It's back!" : timeLeft(f.returnsAt - now)}</span>
             </li>
@@ -56,6 +58,7 @@ export function Deliveries({ save }: { save: GameSave }) {
         </ul>
       )}
       <Orders save={save} onSend={() => setNow(Date.now())} />
+      {isEndless(save) && <Board save={save} onSend={() => setNow(Date.now())} />}
       <p className="text-base text-pencil">Each parcel is wrapped from 1 note. Fuel comes out of the payment.</p>
       <ul className="divide-y divide-ink/15">
         {DESTINATIONS.map((place) => {
@@ -136,6 +139,64 @@ function Orders({ save, onSend }: { save: GameSave; onSend: () => void }) {
       </div>
     )
   })
+}
+
+const capitalize = (text: string) => text[0]!.toUpperCase() + text.slice(1)
+
+/** Endless mode's daily delivery board. */
+function Board({ save, onSend }: { save: GameSave; onSend: () => void }) {
+  const today = useWorkday()
+  const vips = vipSlots(save)
+  return (
+    <div className="mb-3">
+      <h3 className="text-xl">Today's board</h3>
+      <p className="text-base text-pencil">
+        New customers every day, paying extra.{' '}
+        {vips === 0
+          ? `At ${VIP_AT[0]} reputation, VIPs start calling.`
+          : vips < VIP_AT.length
+            ? `At ${VIP_AT[1]} reputation, a second VIP calls each day.`
+            : 'Two VIPs call each day.'}
+      </p>
+      <ul className="divide-y divide-ink/15">
+        {boardFor(save, today).map((job) => {
+          const sent = sentToday(save, today, job.slot)
+          const trip = planBoard(save, job, today)
+          const ready = !('problem' in trip)
+          return (
+            <li key={job.slot} className={`py-1.5 ${job.vip ? 'bg-sticky px-2' : ''}`}>
+              <p>
+                {capitalize(job.customer)}
+                {job.vip && <span className="font-brush"> VIP</span>}
+              </p>
+              <p className="text-base text-pencil">
+                {job.place.name}, {job.place.km} km, {job.place.kg} kg. {sent} of {job.parcels} sent, {job.bonus}% extra
+                {job.vip && ', and half again'}.
+              </p>
+              <div className="flex items-center gap-3">
+                <span className="flex-1 text-base">
+                  {ready
+                    ? `${trip.planes[0]!.name} takes ${count(trip.parcels, 'parcel')}. Earns ${count(boardPay(trip.planes[0]!, job, trip.parcels).total, 'coin')}.`
+                    : trip.problem}
+                </span>
+                <button
+                  className="btn"
+                  disabled={!ready}
+                  aria-label={`Send a plane for ${job.customer}`}
+                  onClick={() => {
+                    onSend()
+                    void play((s) => sendBoard(s, job.slot, today, newId(), Date.now()))
+                  }}
+                >
+                  Send
+                </button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
 }
 
 const names = (planes: Plane[]) => new Intl.ListFormat('en').format(planes.map((p) => p.name))

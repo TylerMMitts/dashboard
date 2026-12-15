@@ -8,6 +8,10 @@ import { Factory } from './Factory'
 import { Planes } from './PlaneCards'
 import { play } from './save'
 import { Staff } from './Staff'
+import { Museum } from './Museum'
+import { endsOn, EVENT_ITEMS, eventOn } from './logic/events'
+import { itemInfo } from './logic/items'
+import { useWorkday } from './staffClock'
 import { NextMilestone } from './StoryCards'
 import { count, priceText } from './text'
 
@@ -22,7 +26,25 @@ export function Panel({ save }: { save: GameSave }) {
       <Staff save={save} />
       <Factory save={save} />
       <Store save={save} />
+      <Season save={save} />
+      <Museum save={save} />
     </div>
+  )
+}
+
+/** A seasonal event, while it's on. */
+function Season({ save }: { save: GameSave }) {
+  const event = eventOn(useWorkday())
+  if (!event) return null
+  const items = EVENT_ITEMS[event.id].map((kind) => `a ${itemInfo(kind).name.toLowerCase()}`)
+  return (
+    <SketchCard title={event.name}>
+      <p>{event.about}</p>
+      <p className="mt-1 text-base text-pencil">
+        Until {endsOn(event)}: {new Intl.ListFormat('en').format(items)}{' '}
+        {save.upgrades.includes('open-sign') ? 'in the Decorate catalog' : 'to decorate with, once the shop is open'}. They come back next year.
+      </p>
+    </SketchCard>
   )
 }
 
