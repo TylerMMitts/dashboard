@@ -16,6 +16,8 @@ import { DoneCheckbox } from '../calendar/DoneCheckbox'
 import { EventEditor, type EditorTarget } from '../calendar/EventEditor'
 import { addDays, formatTime, toDay, toTime } from '../calendar/dates'
 import { blankFields, updateItem } from '../calendar/repo'
+import { CanvasPanel, SyncButton } from '../canvas/CanvasPanel'
+import { useCanvasSettings } from '../canvas/useCanvas'
 import { InboxTray } from '../claude/InboxTray'
 import { sendToCalendar } from '../claude/repo'
 import { useInbox } from '../claude/useClaude'
@@ -55,8 +57,9 @@ function EventBody({ info }: { info: EventDisplayInfo }) {
   const occurrence = occurrenceOf(info.event)
   const { item, done } = occurrence
   const isMonth = info.view.type === 'dayGridMonth'
+  const due = item.canvas?.dueTime
   return (
-    <div className={`event-body ${done ? 'is-done' : ''}`}>
+    <div className={`event-body ${done ? 'is-done' : ''} ${item.canvas ? 'is-canvas' : ''}`}>
       {!isMonth && <DoneCheckbox occurrence={occurrence} disabled={info.isMirror} />}
       <span className="min-w-0">
         {isMonth && done && <span aria-label="Done">✓ </span>}
@@ -65,6 +68,7 @@ function EventBody({ info }: { info: EventDisplayInfo }) {
           <span className="block text-sm text-pencil">{info.timeText}</span>
         )}
         {isMonth && item.startTime && <span className="event-time"> {formatTime(item.startTime)}</span>}
+        {due && (isMonth ? <span className="event-time"> due {formatTime(due)}</span> : <span className="block text-sm text-pencil">Canvas, due {formatTime(due)}</span>)}
       </span>
     </div>
   )
@@ -103,6 +107,9 @@ export function CalendarTab() {
   const [shown, setShown] = useState({ view: initial.view, title: '', from: today, to: today })
   const [editing, setEditing] = useState<EditorTarget | null>(null)
 
+  const canvas = useCanvasSettings()
+  // Open while there's something to do there: connecting, or a failed sync to read.
+  const canvasOpen = canvas === null || canvas?.lastReport?.ok === false || undefined
   const waiting = useInbox()?.filter((i) => !i.doneAt).length ?? 0
   const occurrences = useOccurrences(shown.from, shown.to)
   const events = useMemo(() => occurrences?.map(toEventInput) ?? [], [occurrences])
@@ -141,6 +148,7 @@ export function CalendarTab() {
             </button>
           ))}
         </div>
+        <SyncButton />
         <button className="btn btn-main" onClick={newEvent}>
           New event
         </button>
@@ -203,9 +211,12 @@ export function CalendarTab() {
         />
       </div>
       </div>
-      <p className="mt-3 text-base text-pencil">
-        Canvas assignments aren't connected yet. They arrive in build step 13.
-      </p>
+      <details className="sketch mt-4 bg-sheet p-4" open={canvasOpen}>
+        <summary className="cursor-pointer text-xl">Canvas</summary>
+        <div className="mt-3">
+          <CanvasPanel />
+        </div>
+      </details>
 
       {editing && <EventEditor target={editing} onClose={() => setEditing(null)} />}
     </>

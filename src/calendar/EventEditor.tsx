@@ -228,6 +228,17 @@ export function EventEditor({ target, onClose }: { target: EditorTarget; onClose
           </p>
         )}
 
+        {target.mode === 'edit' && target.item.canvas && (
+          <p className="border-l-4 border-[#4a6f96] bg-[#e3edf7] px-3 py-1 text-base">
+            From Canvas{target.item.canvas.course && `, ${target.item.canvas.course}`}. The next sync replaces changes to its title, day and
+            details.{' '}
+            {target.item.canvas.url && (
+              <a className="underline" href={target.item.canvas.url} target="_blank" rel="noopener noreferrer">
+                Open it on Canvas
+              </a>
+            )}
+          </p>
+        )}
         <label className="field">
           Details
           <textarea rows={2} value={fields.details} onChange={(e) => set({ details: e.target.value })} />

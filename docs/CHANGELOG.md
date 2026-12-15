@@ -2,6 +2,13 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 13: Canvas sync
+
+- Added Canvas sync: connect with your Canvas address and access token on the Calendar tab, then press Sync Canvas.
+- Assignments show as blue all-day tasks with their due time, update on each sync, and tick once submitted on Canvas.
+- Added a Canvas pass-through to the dev and preview servers, and database version 8.
+- Tested only against a pretend Canvas so far.
+
 ## 2026-12-14 — Step 12: the Grad School tab
 
 - Added the Grad School tab: papers in folders with tags, authors, year, reading status, a summary and a link.

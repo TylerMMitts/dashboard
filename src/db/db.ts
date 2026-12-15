@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { CalendarItem, Completion } from '../calendar/types'
+import type { CanvasSettings } from '../canvas/types'
 import type { ClaudeItem } from '../claude/types'
 import type { Paper, PaperFile, PaperFolder } from '../papers/types'
 import { toV4, toV5, type SaveV3, type SaveV4 } from '../game/logic/migrate'
@@ -24,6 +25,7 @@ export const db = new Dexie('paper-trail') as Dexie & {
   papers: EntityTable<Paper, 'id'>
   paperFolders: EntityTable<PaperFolder, 'id'>
   paperFiles: EntityTable<PaperFile, 'paperId'>
+  canvas: EntityTable<CanvasSettings, 'id'>
 }
 
 db.version(1).stores({
@@ -84,4 +86,9 @@ db.version(7).stores({
   papers: 'id, folderId, updatedAt',
   paperFolders: 'id',
   paperFiles: 'paperId',
+})
+
+// v8: the Canvas connection (one row). Items brought in from Canvas are ordinary calendar items with `canvas` set.
+db.version(8).stores({
+  canvas: 'id',
 })

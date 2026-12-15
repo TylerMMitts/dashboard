@@ -3,7 +3,7 @@ import { newId } from '../db/newId'
 import { emit } from '../events/bus'
 import { addDays, toDay } from './dates'
 import { expand, firstOccurrence, fitRepeat, occurrenceKey } from './recurrence'
-import type { CalendarItem, DayString } from './types'
+import type { CalendarItem, CanvasLink, DayString } from './types'
 
 /** All calendar writes go through this file. Views read with the hooks in useCalendar.ts. */
 
@@ -111,6 +111,33 @@ export async function emptyTrash(): Promise<void> {
     const ids = (await db.items.filter((item) => item.trashedAt !== null).primaryKeys()) as string[]
     await db.completions.where('itemId').anyOf(ids).delete()
     await db.items.bulkDelete(ids)
+  })
+}
+
+export type CanvasFields = Pick<CalendarItem, 'title' | 'details' | 'date'> & { canvas: CanvasLink }
+
+/**
+ * Creates and updates items brought in from Canvas, in one go. They are always one-off and all day. Updating keeps the
+ * user's own state (ticks, the Trash) and only replaces what Canvas owns.
+ */
+export async function saveCanvasItems(create: CanvasFields[], update: { id: string; fields: CanvasFields }[]): Promise<void> {
+  const now = Date.now()
+  await db.transaction('rw', db.items, async () => {
+    await db.items.bulkAdd(
+      create.map((fields) => ({
+        ...fields,
+        id: newId(),
+        startTime: null,
+        endTime: null,
+        repeat: null,
+        until: null,
+        skipped: [],
+        source: 'canvas' as const,
+        trashedAt: null,
+        createdAt: now,
+      })),
+    )
+    for (const { id, fields } of update) await db.items.update(id, fields)
   })
 }
 

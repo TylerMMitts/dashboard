@@ -302,3 +302,16 @@ need page sizes and our own overlay anyway. It is imported only when a paper ope
 boxes drawn over a page (stored as fractions of the page), each with a color and an optional margin note.
 **Consequences:** Works the same with a mouse, finger or pen, and at any zoom. Text can't be selected; text highlights are a
 follow-up. `pdfjs-dist` declares Node 22.13+, so installing on older Node prints an engine warning; the app itself is unaffected.
+
+## 2026-12-14 — Canvas through our own pass-through; all-day tasks that tick on submission
+
+**Context:** Step 13. Browsers can't call Canvas's API from another site (CORS), Canvas due times are usually 11:59 PM, and
+finished tasks are the game's only fuel.
+**Decision:** The dev and preview servers run a small pass-through (`src/canvas/proxy.ts`): GET, `/api/v1/` only, https only,
+same-origin pages only, redirects not followed, nothing logged. The token is checked with Canvas before it's saved. Sync is a
+button (as the spec asks). Assignments become one-off all-day tasks titled with the course code, showing "due 11:59 PM", in a
+blue style; a timed task at 11:59 PM would run past midnight. Work first seen when already submitted or over 14 days past due
+isn't brought in, so a new connection doesn't flood the Unfinished tab or pay for old work. An assignment brought in earlier is
+ticked once when it's submitted on Canvas, which pays a sticky note like ticking it by hand.
+**Consequences:** No new dependency. Sync needs `npm run dev` or `npm run preview`. Edits to a Canvas task's title, day or
+details are replaced at the next sync; trashed ones stay trashed; unticking one by hand sticks.

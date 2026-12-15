@@ -2,17 +2,23 @@
 
 | Integration | Build step | Status |
 |---|---|---|
-| Canvas LMS | 13 | Not yet implemented |
+| Canvas LMS | 13 | Built; tested only against a pretend Canvas |
 | Claude hub | 11 | Built, manual only (no sync) |
 | Grad School PDFs | 12 | Built, local only |
 
 ## Canvas LMS
 
-- **Needs from the user:** their school's Canvas URL and a personal access token, stored only in this browser. Some schools
-  disable personal tokens, so check this early.
-- **Expected obstacle:** Canvas's API generally doesn't allow calls straight from another site's web page (CORS). Plan for
-  a proxy: Vite's dev server locally, and a small serverless function once deployed. The token would pass through that
-  proxy, so the user must control it and it must not log tokens. Verify against the user's school before building.
+- **Needs from the user:** their school's Canvas address and a personal access token (Canvas → Account → Settings → New
+  access token), typed into the Calendar tab's Canvas card. Stored only in this browser (`canvas` table). Some schools turn
+  personal tokens off; then Canvas answers 401/403 and the card says so.
+- **How it works:** the page calls `/canvas-proxy/api/v1/…` on our own server. `src/canvas/proxy.ts`, run by the dev and
+  preview servers (`vite.config.ts`), passes it to the https Canvas address the page names. GET and `/api/v1/` only, same-origin
+  pages only, no redirects followed, nothing stored or logged. Reads `users/self/profile` (to check the token), active
+  `courses`, and each course's `assignments` with `include[]=submission`, following Canvas's page links.
+- **Stub:** a deployed (static) copy has no pass-through, and the card says sync needs `npm run dev`/`npm run preview`. To
+  make it real there, deploy the same `canvasProxy()` as a small serverless function the user controls.
+- **Not verified:** never run against a real Canvas. The first real sync may surface differences (e.g. courses that hide
+  assignments are counted and skipped).
 
 ## Claude hub
 

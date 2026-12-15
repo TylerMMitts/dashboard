@@ -35,9 +35,24 @@ export interface CalendarItem {
   /** Days removed from a repeating item ("delete only this day"). */
   skipped: DayString[]
   source: 'local' | 'canvas'
+  /** Only on items brought in from Canvas; sync owns the title, details and date of these. */
+  canvas?: CanvasLink
   /** When it was thrown away (epoch ms), or null. Trashed items appear only in the Trash. */
   trashedAt: number | null
   createdAt: number
+}
+
+/** Where a Canvas item came from. */
+export interface CanvasLink {
+  /** `${Canvas origin}#${assignment id}`: finds the item again at the next sync. */
+  key: string
+  course: string
+  /** The assignment's page on Canvas, or ''. */
+  url: string
+  /** Canvas due times are usually 11:59 PM, so items are all-day and show this instead. */
+  dueTime: TimeString | null
+  /** Set once sync has ticked it for a submission, so unticking by hand sticks. */
+  autoDone: boolean
 }
 
 /** Exists only while the occurrence is ticked; unticking deletes it. */

@@ -36,6 +36,14 @@ src/
     useClaude.ts         live read hooks
     InboxTray.tsx        draggable inbox: FullCalendar's Draggable on the Calendar, its own pointer drag elsewhere
     SendForm.tsx         day and time picker for sending to the calendar
+  canvas/
+    types.ts             CanvasSettings, SyncReport, the Canvas fields we read
+    proxy.ts             the pass-through's rules (run by vite.config.ts on the dev and preview servers)
+    api.ts               reads Canvas lists through the pass-through, page by page; CanvasError messages
+    sync.ts              pure: what to add, update and tick
+    repo.ts              connect (checks the token first), forget, syncCanvas()
+    useCanvas.ts         live read hook
+    CanvasPanel.tsx      the Calendar tab's Canvas card and Sync button
   papers/
     types.ts             Paper, Highlight, PaperFolder, PaperFile
     repo.ts              EVERY Grad School write; PDF check, tags, search, folders, highlights
@@ -183,7 +191,7 @@ One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `
 
 | Table | Status | Holds |
 |---|---|---|
-| `items` | Built, v1; `repeat` and `trashedAt` in v2 | `CalendarItem`: title, details, date, startTime, endTime, repeat, until, skipped, source, trashedAt, createdAt |
+| `items` | Built, v1; `repeat` and `trashedAt` in v2 | `CalendarItem`: title, details, date, startTime, endTime, repeat, until, skipped, source, trashedAt, createdAt; `canvas` (key, course, url, dueTime, autoDone) on items from Canvas, no version needed |
 | `completions` | Built, v1 | one row per ticked occurrence: key, itemId, date, completedAt |
 | `notes` | Built, v2 | id, title, body (plain text), folderId, style, createdAt, updatedAt |
 | `folders` | Built, v2 | id, name, parentId (one level of nesting), defaultStyle, createdAt |
@@ -194,6 +202,7 @@ One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `
 | `claudeItems` | Built, v6 | projects, saved chats and inbox items, indexed by `kind`. Links are stored only if http(s) |
 | `papers` | Built, v7 | `Paper`: title, authors, year, tags, status, folderId, summary, url, file info, highlights (page + rect in fractions) |
 | `paperFolders` | Built, v7 | id, name, parentId (one level, like Notes) |
+| `canvas` | Built, v8 | one row, `settings`: Canvas origin, token, last sync time and report |
 | `paperFiles` | Built, v7 | paperId and the PDF `Blob`; apart so lists never load files |
 
 **Inbox drops:** an element with `data-inbox-drop="YYYY-MM-DD"` accepts inbox items dragged from an `InboxTray` in `own` mode

@@ -31,14 +31,17 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
   time) or onto today's tasks on the Dashboard; anything can also be sent with a day and time picker.
 - **Step 12:** the Grad School tab: papers in folders with tags, authors, year, reading status, a summary and a link; PDFs
   stored in the browser and shown with pdf.js; box highlights in four colors with margin notes.
+- **Step 13:** Canvas sync. The user connects with their Canvas address and an access token (checked before saving); a
+  "Sync Canvas" button brings dated assignments onto the calendar as blue all-day tasks with their due time, updates them, and
+  ticks them once submitted. Requests go through a pass-through in the dev and preview servers.
 
 ## In Progress
 
-- Nothing. Step 12 is waiting for the user's review.
+- Nothing. Step 13 is waiting for the user's review.
 
 ## Next
 
-- **Step 13:** Canvas sync. Needs the user's school Canvas URL and a personal access token, and a CORS proxy (INTEGRATIONS).
+- **Step 14:** polish: responsive and touch tuning, README.
 
 ## Blocked
 
@@ -59,7 +62,9 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 - The workshop, paint shop and hangars can be entered but have fixed furniture; only Milo's shop and land can be decorated.
 - Design mode zooms with buttons only, not by pinching.
 - Handwriting isn't searchable, and strokes can be erased but not selected or moved.
-- Canvas assignments: the `source: 'canvas'` type exists, but nothing creates or displays it differently yet (step 13).
+- Canvas sync has only been tested against a pretend Canvas, never the user's school. It works only while the app runs with
+  `npm run dev` or `npm run preview`; a static build has no pass-through (INTEGRATIONS).
+- Canvas sync is manual (the button); it doesn't run on its own. The token is stored unencrypted in this browser's database.
 - Can't edit a single day of a repeating event, and events can't cross midnight. Deliberate limits for now.
 - Repeats can end on a date, but not "after N times".
 - Notes are plain text, and deleting a note is permanent (no Trash for notes).

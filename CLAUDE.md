@@ -7,8 +7,8 @@ no backend, all data stays in the browser.
 
 ## Current state
 
-- **Current step:** Step 12 (the Grad School tab: papers, folders, tags, PDFs with highlights and margin notes) is done and waiting for the user's review.
-- **Next step:** Step 13: Canvas sync. Needs the user's Canvas URL and token, and a CORS check first (INTEGRATIONS).
+- **Current step:** Step 13 (Canvas sync through a dev-server pass-through) is done and waiting for the user's review and a first real sync.
+- **Next step:** Step 14: polish (responsive/touch tuning, README).
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test

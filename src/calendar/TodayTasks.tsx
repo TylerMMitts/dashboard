@@ -41,6 +41,9 @@ export function TodayTasks() {
               {task.item.startTime && (
                 <span className="shrink-0 text-base text-pencil">{formatTime(task.item.startTime)}</span>
               )}
+              {task.item.canvas?.dueTime && (
+                <span className="shrink-0 text-base text-pencil">Canvas, due {formatTime(task.item.canvas.dueTime)}</span>
+              )}
             </button>
           </li>
         ))}

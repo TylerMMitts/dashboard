@@ -344,6 +344,13 @@ body::after {
   color: var(--color-pencil);
 }
 
+/* Canvas assignments: a distinct blue, with a solid left edge so they read apart from your own tasks without color. */
+.calendar .event-body.is-canvas {
+  margin: -1px;
+  border-left: 5px solid #4a6f96;
+  background: #e3edf7;
+}
+
 .is-done .event-title {
   text-decoration: line-through;
   color: var(--color-pencil);
