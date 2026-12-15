@@ -143,7 +143,9 @@ at the first free spot.
 ## Employees
 
 The Plane Workshop puts a hiring board on the shop's wall and a Staff card in the side panel. There is one of each job. Rules are in
-`src/game/logic/staff.ts`.
+`src/game/logic/staff.ts`. Tapping the hiring board (from outside) opens a pinned window to hire and to put anyone on or off
+duty; it's the only way back on duty, since people off duty go home. Tapping someone at work opens a window that follows
+them as they walk, with their status, how they do their job, name and color. The Staff card only lists who works here.
 
 | Job | Hire | Wage a day | Needs | What they do | Choices |
 |---|---|---|---|---|---|

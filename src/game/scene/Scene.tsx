@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { heroName } from '../logic/hero'
 import { solidRects } from '../logic/items'
 import type { Milo } from '../logic/milo'
-import { staffState } from '../logic/staff'
+import { JOBS, staffState, type JobId } from '../logic/staff'
 import type { Flight, GameSave, Plane, WorldNote } from '../logic/types'
 import type { Walker } from '../logic/walker'
 import { buildings, FOLDING_TABLE, holds, makeCanStep, MILO_START, type Point, type SaleSign } from '../logic/world'
@@ -11,7 +11,7 @@ import { MiloFigure, StaffFigure } from './art'
 import { Crew } from './crew'
 import { toScreen, toTile } from './iso'
 import { PlaneDrawing } from './PlaneDrawing'
-import { World, type Person } from './World'
+import { Tappable, World, type Person } from './World'
 
 /** Size of the window into the world, in scene pixels. */
 export const VIEW = { width: 720, height: 440 }
@@ -97,6 +97,8 @@ export function Scene({
   onPlane,
   onSign,
   onBench,
+  onWorker,
+  onHiring,
   justFolded,
   pinned,
 }: {
@@ -117,17 +119,14 @@ export function Scene({
   onSign: (sign: SaleSign) => void
   /** Tapping the workbench in the Plane Workshop. */
   onBench: () => void
+  /** Tapping someone who works here. */
+  onWorker: (job: JobId) => void
+  /** Tapping the hiring board on the shop. */
+  onHiring: () => void
   /** A little window pinned above something in the world. It follows that spot as the camera moves. */
   pinned?: Pinned | null
 }) {
   const camera = useRef<SVGGElement>(null)
-  const pin = useRef<HTMLDivElement>(null)
-  const pinAt = useRef<Pinned['at'] | null>(null)
-  const placePin = useCallback(() => placePinned(pin.current, camera.current, pinAt.current), [])
-  useLayoutEffect(() => {
-    pinAt.current = pinned?.at ?? null
-    placePin()
-  })
   const [figures] = useState(() => new Figures())
   /** Where everyone is, by key. Milo is always there; staff appear once the loop has placed them. */
   const [spots, setSpots] = useState<Record<string, Point>>(() => ({ milo: halfTile(milo.position) }))
@@ -141,6 +140,20 @@ export function Scene({
         newClaim: () => setLoad(null),
       }),
   )
+  const pin = useRef<HTMLDivElement>(null)
+  const pinAt = useRef<Pinned['at'] | null>(null)
+  /** Where the pinned window points now: a fixed spot, or wherever a worker has walked to. */
+  const placePin = useCallback(() => {
+    const at = pinAt.current
+    if (at && 'worker' in at) {
+      const walker = crew.get(at.worker)
+      placePinned(pin.current, camera.current, walker ? [walker.position.x, walker.position.y, at.z] : null)
+    } else placePinned(pin.current, camera.current, at)
+  }, [crew])
+  useLayoutEffect(() => {
+    pinAt.current = pinned?.at ?? null
+    placePin()
+  })
   const today = useWorkday()
   const latest = useRef(save)
   useEffect(() => {
@@ -207,8 +220,11 @@ export function Scene({
       at,
       draw: (
         <Figure figures={figures} find={() => crew.get(e.job)}>
-          <title>{e.name}</title>
-          <StaffFigure job={e.job} color={e.color} mood={mood} carrying={e.job === 'runner' && carried ? [carried.color] : undefined} />
+          <Tappable label={`${e.name}, ${JOBS[e.job].name.toLowerCase()}`} onTap={() => onWorker(e.job)}>
+            <StaffFigure job={e.job} color={e.color} mood={mood} carrying={e.job === 'runner' && carried ? [carried.color] : undefined} />
+            {/* A bigger, invisible target for fingers. */}
+            <rect x="-20" y="-74" width="40" height="80" fill="transparent" stroke="none" />
+          </Tappable>
         </Figure>
       ),
     }
@@ -240,6 +256,7 @@ export function Scene({
           onPlane={onPlane}
           onSign={onSign}
           onBench={onBench}
+          onHiring={onHiring}
             people={[
               {
                 key: 'milo',
@@ -282,8 +299,8 @@ export function Scene({
 }
 
 export interface Pinned {
-  /** The spot it points at: tile x, tile y, and height. */
-  at: [x: number, y: number, z: number]
+  /** The spot it points at (tile x, tile y, and height), or a worker to follow at a height above their feet. */
+  at: Spot3 | { worker: JobId; z: number }
   /** Its title, shown in its header. */
   label: string
   children: ReactNode
@@ -291,7 +308,9 @@ export interface Pinned {
 }
 
 /** Keeps the pinned window just above its spot, inside the scene, with its tail pointing at the spot. */
-function placePinned(box: HTMLDivElement | null, camera: SVGGElement | null, at: Pinned['at'] | null) {
+type Spot3 = [x: number, y: number, z: number]
+
+function placePinned(box: HTMLDivElement | null, camera: SVGGElement | null, at: Spot3 | null) {
   const matrix = camera?.getScreenCTM()
   const frame = box?.parentElement?.getBoundingClientRect()
   if (!box || !matrix || !frame || !at) return

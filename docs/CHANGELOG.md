@@ -2,6 +2,12 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-15 — Staff in the game window
+
+- Tap the HIRING board beside the shop door to hire, and to put anyone on or off duty.
+- Tap someone at work for a window that follows them as they walk: status, how they work, name and color.
+- The Staff card is now a short list of who works here.
+
 ## 2026-12-15 — Workshop workbench
 
 - Plane upgrades and looks moved to the workbench inside the Plane Workshop: tap it for a pinned window with a plane picker.

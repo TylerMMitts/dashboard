@@ -126,6 +126,9 @@ export const SALE_SIGNS: SaleSign[] = [
   { id: 'factory-floor', at: { x: (ACROSS.x0 + ACROSS.x1 - 1) / 2, y: ACROSS.y1 }, upgrades: ['factory-floor'] },
 ]
 
+/** The middle of the hiring board on the shop's door wall (outside it, the wall is at x 9.5). Matches buildings.tsx. */
+export const HIRING_BOARD = { x: 9.5, y: 5.5, z: 1.35 }
+
 /** The middle of the workbench along the Plane Workshop's back wall, where planes are upgraded. Matches buildings.tsx. */
 export const WORKBENCH = (() => {
   const { x0, x1, y0 } = lot('plane-workshop')

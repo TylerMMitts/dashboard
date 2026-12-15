@@ -15,6 +15,7 @@ import {
   RECYCLING_BIN,
   SALE_SIGNS,
   WORKBENCH,
+  HIRING_BOARD,
   type SaleSign,
   NOTE_SPOTS,
   PET_SHOP_LOT,
@@ -73,6 +74,8 @@ export interface WorldProps {
   onSign?: (sign: SaleSign) => void
   /** Tapping the workbench in the Plane Workshop. */
   onBench?: () => void
+  /** Tapping the hiring board on the shop's door wall. */
+  onHiring?: () => void
   /** Design mode: the shop is opened up, and one item can be highlighted. */
   designing?: { selectedId: string | null; problem: boolean }
 }
@@ -80,7 +83,7 @@ export interface WorldProps {
 const move = (x: number, y: number, z = 0) => `translate(${toScreen(x, y, z).join(' ')})`
 
 /** Everything in the world, in drawing order: flat things, then standing things from back to front. */
-export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, onPlane, onSign, onBench, designing }: WorldProps) {
+export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, onPlane, onSign, onBench, onHiring, designing }: WorldProps) {
   const standing = useMemo(() => buildings(save.upgrades), [save.upgrades])
   const shop = standing[0]!
   const placed = save.items.filter((i) => i.at)
@@ -158,7 +161,21 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold,
   }
 
   const shell = (b: Building): ReactNode => {
-    if (b.id === 'shop') return <ShopShell building={b} look={save.look} open={save.upgrades.includes('open-sign')} hiring={save.upgrades.includes('plane-workshop')} awning={save.upgrades.includes('awning')} />
+    if (b.id === 'shop') {
+      const hiring = save.upgrades.includes('plane-workshop')
+      // The board beside the door, a little larger than drawn so it's easy to tap. Matches ShopShell.
+      const board = ([[HIRING_BOARD.x, 6.3, 0.35], [HIRING_BOARD.x, 4.7, 0.35], [HIRING_BOARD.x, 4.7, 1.5], [HIRING_BOARD.x, 6.3, 1.5]] as const).map(([x, y, z]) => toScreen(x, y, z).join(','))
+      return (
+        <>
+          <ShopShell building={b} look={save.look} open={save.upgrades.includes('open-sign')} hiring={hiring} awning={save.upgrades.includes('awning')} />
+          {hiring && onHiring && (
+            <Tappable label="Hiring board: hire staff, put them on or off duty" onTap={onHiring}>
+              <polygon points={board.join(' ')} fill="transparent" stroke="none" />
+            </Tappable>
+          )}
+        </>
+      )
+    }
     if (b.id === 'plane-workshop') return <WorkshopShell building={b} {...coatColors(save, b.id)} />
     if (b.id === 'paint-shop') return <PaintShopShell building={b} {...coatColors(save, b.id)} />
     return <HangarShell building={b} {...coatColors(save, b.id)} label={b.id === 'hangar' ? '1' : b.id === 'hangar-2' ? '2' : '3'} />
@@ -231,7 +248,7 @@ const Table = ({ notes, onFold }: { notes: number; onFold?: () => void }) => (
 )
 
 /** Something in the world that does a thing when tapped, or by keyboard. A plain drawing when `onTap` is missing. */
-function Tappable({ label, onTap, children }: { label: string; onTap?: () => void; children: ReactNode }) {
+export function Tappable({ label, onTap, children }: { label: string; onTap?: () => void; children: ReactNode }) {
   if (!onTap) return children
   return (
     <g

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { SketchCard } from '../ui/SketchCard'
 import { NameField, Swatches } from './Controls'
 import { DESTINATIONS, MAX_NAME } from './logic/catalog'
@@ -44,49 +43,68 @@ export function KeepNotes({ save }: { save: GameSave }) {
 
 export const change = (settings: Partial<Omit<StaffSettings, 'sorted'>>) => void play((s) => changeStaffSettings(s, settings))
 
-/** The hiring board, and everyone who already works here. */
+/** Who works here, and where to find them. Hiring and settings happen in the game window. */
 export function Staff({ save }: { save: GameSave }) {
-  const today = useWorkday()
-  const [openJob, setOpenJob] = useState<JobId | null>(null)
   if (!save.upgrades.includes('plane-workshop')) return null
-
-  const open = JOB_IDS.filter((job) => !isHired(save, job))
   const wages = save.employees.filter((e) => e.on).reduce((sum, e) => sum + JOBS[e.job].wage, 0)
   return (
     <SketchCard title="Staff">
+      <p className="text-base">
+        {save.employees.length === 0
+          ? 'Nobody works here yet.'
+          : `${new Intl.ListFormat('en').format(save.employees.map((e) => e.name))}${wages > 0 ? `, up to ${count(wages, 'coin')} a day` : ''}.`}
+      </p>
+      <p className="mt-1 text-base text-pencil">
+        Hire people, and put them on or off duty, at the HIRING board beside the shop door. Tap someone at work to change how they
+        do their job, their name or their color.
+      </p>
+    </SketchCard>
+  )
+}
+
+/** What pops up over the hiring board: everyone who works here, on or off duty, and the jobs still open. */
+export function HiringPicker({ save }: { save: GameSave }) {
+  const today = useWorkday()
+  const open = JOB_IDS.filter((job) => !isHired(save, job))
+  return (
+    <div className="grid gap-2">
       {save.employees.length > 0 && (
         <>
           <p className="text-base text-pencil">
-            {wages > 0 && `Up to ${count(wages, 'coin')} a day. `}Wages are paid at each person's first job of the day, and only on days you
-            open the app. No work, no wage.
+            Wages are paid at each person's first job of the day, and only on days you open the app. No work, no wage.
           </p>
           <ul className="divide-y divide-ink/15">
-            {save.employees.map((employee) => (
-              <EmployeeRow
-                key={employee.job}
-                save={save}
-                employee={employee}
-                today={today}
-                open={openJob === employee.job}
-                onToggle={() => setOpenJob(openJob === employee.job ? null : employee.job)}
-              />
-            ))}
+            {save.employees.map((employee) => {
+              const { mood, text } = staffState(save, employee, today)
+              return (
+                <li key={employee.job} className="flex items-center gap-2 py-1">
+                  <Portrait job={employee.job} color={employee.color} />
+                  <span className="min-w-0 flex-1">
+                    {employee.name}
+                    <span className="block text-base text-pencil">
+                      {JOBS[employee.job].name}, {JOBS[employee.job].wage} a day
+                    </span>
+                    <span className={`block text-base ${mood === 'unpaid' ? 'bg-sticky px-1' : ''}`}>{text}</span>
+                  </span>
+                  <OnDuty employee={employee} />
+                </li>
+              )
+            })}
           </ul>
-          {/* Once there are machines, the Factory card has this with the coins. */}
           {!hasStations(save) && <KeepNotes save={save} />}
         </>
       )}
       {open.length > 0 && (
         <>
-          {save.employees.length > 0 && <h3 className="text-xl">Hiring</h3>}
+          {save.employees.length > 0 && <h4 className="text-lg">Hiring</h4>}
           <ul className="divide-y divide-ink/15">
             {open.map((job) => {
               const { name, about, color, coins, wage, needs } = JOBS[job]
               const locked = !save.upgrades.includes(needs)
               return (
-                <li key={job} className="flex items-center gap-2 py-2">
+                <li key={job} className="flex items-center gap-2 py-1.5">
                   <Portrait job={job} color={color} />
-                  <span className="flex-1">
+                  <span className="min-w-0 flex-1">
                     {name}
                     <span className="block text-base text-pencil">{about}</span>
                     <span className="block text-base">
@@ -104,65 +122,57 @@ export function Staff({ save }: { save: GameSave }) {
           </ul>
         </>
       )}
-    </SketchCard>
+    </div>
+  )
+}
+
+/** What pops up over someone at work, and follows them: how they're doing, how they work, their name and color. */
+export function WorkerPicker({ save, job }: { save: GameSave; job: JobId }) {
+  const today = useWorkday()
+  const employee = save.employees.find((e) => e.job === job)
+  if (!employee) return null
+  const { name, color } = employee
+  const { mood, text } = staffState(save, employee, today)
+  return (
+    <div className="grid gap-2">
+      <p className="text-base text-pencil">
+        {JOBS[job].name}, {JOBS[job].wage} a day. {JOBS[job].about}
+      </p>
+      <p className={`text-base ${mood === 'unpaid' ? 'bg-sticky px-1' : ''}`}>{text}</p>
+      <OnDuty employee={employee} label="On duty (off duty, they go home and aren't paid)" />
+      <Behavior job={job} settings={save.staff} />
+      {job === 'folder' && !hasStations(save) && <KeepNotes save={save} />}
+      <NameField key={name} label="Name" value={name} max={MAX_NAME} onSave={(next) => void play((s) => customizeEmployee(s, job, { name: next }))} />
+      <div>
+        <p>Color</p>
+        <Swatches label={`${name}'s color`} value={color} onPick={(next) => void play((s) => customizeEmployee(s, job, { color: next }))} />
+      </div>
+    </div>
+  )
+}
+
+function OnDuty({ employee, label = 'On duty' }: { employee: Employee; label?: string }) {
+  return (
+    <label className="flex min-h-11 shrink-0 items-center gap-2 text-base">
+      <input
+        type="checkbox"
+        className="check"
+        checked={employee.on}
+        onChange={(e) => {
+          const onDuty = e.target.checked
+          void play((s) => setOnDuty(s, employee.job, onDuty))
+        }}
+      />
+      {label}
+    </label>
   )
 }
 
 const Portrait = ({ job, color }: { job: JobId; color: string }) => (
-  <svg viewBox="-24 -64 48 70" className="scene h-16 w-11 shrink-0" aria-hidden="true">
+  <svg viewBox="-24 -64 48 70" className="scene h-14 w-10 shrink-0" aria-hidden="true">
     <StaffFigure job={job} color={color} mood="working" />
   </svg>
 )
-
-function EmployeeRow({ save, employee, today, open, onToggle }: {
-  save: GameSave
-  employee: Employee
-  today: string
-  open: boolean
-  onToggle: () => void
-}) {
-  const { job, name, color, on } = employee
-  const { mood, text } = staffState(save, employee, today)
-  return (
-    <li className="py-2">
-      <div className="flex items-center gap-2">
-        <Portrait job={job} color={color} />
-        <span className="flex-1">
-          {name}
-          <span className="block text-base text-pencil">
-            {JOBS[job].name}, {JOBS[job].wage} a day
-          </span>
-          <span className={`block text-base ${mood === 'unpaid' ? 'bg-sticky px-1' : ''}`}>{text}</span>
-        </span>
-        <button className="btn" aria-expanded={open} aria-label={`${name} details`} onClick={onToggle}>
-          {open ? 'Close' : 'Details'}
-        </button>
-      </div>
-      <label className="flex min-h-11 items-center gap-2">
-        <input
-          type="checkbox"
-          className="check"
-          checked={on}
-          onChange={(e) => {
-            const onDuty = e.target.checked
-            void play((s) => setOnDuty(s, job, onDuty))
-          }}
-        />
-        On duty
-      </label>
-      {open && (
-        <div className="grid gap-3 py-1">
-          <Behavior job={job} settings={save.staff} />
-          <NameField key={name} label="Name" value={name} max={MAX_NAME} onSave={(next) => void play((s) => customizeEmployee(s, job, { name: next }))} />
-          <div>
-            <p>Color</p>
-            <Swatches label={`${name}'s color`} value={color} onPick={(next) => void play((s) => customizeEmployee(s, job, { color: next }))} />
-          </div>
-        </div>
-      )}
-    </li>
-  )
-}
 
 /** How someone does their job. The runner and the plane maker have nothing to choose. */
 function Behavior({ job, settings }: { job: JobId; settings: StaffSettings }) {

@@ -374,3 +374,12 @@ from the shop, so the player may need to walk over (or the camera follows) to se
 counts spaces and says where each thing happens.
 **Consequences:** Upgrading needs a walk to the workshop, like folding needs the shop. Part stations and factory lines
 (the Machines card) are unchanged.
+
+## 2026-12-15 — Staff are managed by tapping them and the hiring board
+
+**Context:** Last of the side-panel actions the user asked to move into the game window.
+**Decision (user):** Pinned windows can now follow a worker (`at: { worker, z }`, resolved every frame from the crew's
+walkers). Tapping someone at work opens their settings; the hiring board on the shop's door wall (`HIRING_BOARD`) opens
+hiring plus everyone's on/off duty switches, because people off duty aren't in the world to tap.
+**Consequences:** The window closes when its worker goes off duty. The Machines card (part stations, factory lines) and the
+Museum are the side cards still holding actions.

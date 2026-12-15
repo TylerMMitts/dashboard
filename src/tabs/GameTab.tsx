@@ -19,7 +19,9 @@ import { RecyclePicker } from '../game/Recycle'
 import { FlightBoard, PlanePicker } from '../game/Deliveries'
 import { parkedPlanes } from '../game/scene/World'
 import type { Pinned } from '../game/scene/Scene'
-import { RECYCLING_BIN, SALE_SIGNS, WORKBENCH } from '../game/logic/world'
+import { HIRING_BOARD, RECYCLING_BIN, SALE_SIGNS, WORKBENCH } from '../game/logic/world'
+import { HiringPicker, WorkerPicker } from '../game/Staff'
+import type { JobId } from '../game/logic/staff'
 import { WorkshopPicker } from '../game/PlaneCards'
 import { BuildPicker } from '../game/Build'
 import { signOffers, upgradeInfo } from '../game/logic/rules'
@@ -41,7 +43,9 @@ function Game({ save }: { save: GameSave }) {
   const [message, setMessage] = useState<string | null>(null)
   const [justFolded, setJustFolded] = useState<string | null>(null)
   /** Which thing in the world has its little window open. */
-  const [open, setOpen] = useState<{ bin: true } | { bench: true } | { planeId: string } | { signId: string } | null>(null)
+  const [open, setOpen] = useState<
+    { bin: true } | { bench: true } | { hiring: true } | { worker: JobId } | { planeId: string } | { signId: string } | null
+  >(null)
   const [milo] = useState(
     () =>
       new Milo({
@@ -111,6 +115,16 @@ function Game({ save }: { save: GameSave }) {
       setOpen(null)
       setMessage(text)
     }
+    if (open && 'hiring' in open) {
+      if (!save.upgrades.includes('plane-workshop')) return null
+      return { at: [HIRING_BOARD.x, HIRING_BOARD.y, HIRING_BOARD.z], label: 'Hiring board', children: <HiringPicker save={save} />, onClose }
+    }
+    if (open && 'worker' in open) {
+      // Someone off duty goes home, so there's no one to point at.
+      const employee = save.employees.find((e) => e.job === open.worker && e.on)
+      if (!employee) return null
+      return { at: { worker: employee.job, z: 1.5 }, label: employee.name, children: <WorkerPicker save={save} job={employee.job} />, onClose }
+    }
     if (open && 'bench' in open) {
       // Only while the workshop stands; the window follows the bench.
       if (!save.upgrades.includes('plane-workshop')) return null
@@ -179,6 +193,14 @@ function Game({ save }: { save: GameSave }) {
                   taken={taken}
                   onFold={fold}
                   onBin={() => setOpen(open && 'bin' in open ? null : { bin: true })}
+                  onHiring={() => {
+                    setMessage(null)
+                    setOpen(open && 'hiring' in open ? null : { hiring: true })
+                  }}
+                  onWorker={(job) => {
+                    setMessage(null)
+                    setOpen(open && 'worker' in open && open.worker === job ? null : { worker: job })
+                  }}
                   onBench={() => {
                     setMessage(null)
                     setOpen(open && 'bench' in open ? null : { bench: true })
