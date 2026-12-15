@@ -655,9 +655,13 @@ body::after {
 /* A little window pinned to something in the game. Scene.tsx moves it every frame. */
 .scene-pin {
   position: absolute;
+  z-index: 2;
   top: 0;
   left: 0;
-  width: min(17rem, calc(100% - 1rem));
+  display: flex;
+  flex-direction: column;
+  width: min(19rem, calc(100% - 1rem));
+  max-height: calc(100% - 1rem);
   padding: 0.6rem 0.75rem 0.75rem;
   border: 2px solid var(--color-ink);
   border-radius: 16px 10px 18px 9px / 10px 18px 9px 16px;
@@ -665,10 +669,36 @@ body::after {
   box-shadow: 3px 4px 0 rgb(43 41 38 / 0.15);
 }
 
-.scene-pin-close {
+/* Long windows (a plane's deliveries) scroll inside, so they never run past the game window. */
+.scene-pin-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.flight-board {
   position: absolute;
-  top: 0;
-  right: 0;
+  z-index: 1;
+  top: 0.5rem;
+  left: 0.5rem;
+  width: min(14rem, calc(100% - 1rem));
+  padding: 0.4rem 0.6rem 0.5rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 12px 8px 14px 7px / 8px 14px 7px 12px;
+  background: rgb(250 248 242 / 0.94);
+  font-size: 1rem;
+  line-height: 1.35;
+}
+
+.scene-pin-head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: -0.35rem -0.5rem 0.25rem 0;
+}
+
+.scene-pin-close {
+  flex: none;
   width: 44px;
   height: 44px;
   font-size: 1.6rem;

@@ -94,6 +94,7 @@ export function Scene({
   onNote,
   onFold,
   onBin,
+  onPlane,
   justFolded,
   pinned,
 }: {
@@ -108,6 +109,8 @@ export function Scene({
   justFolded: string | null
   /** Tapping the recycling bin. */
   onBin: () => void
+  /** Tapping a parked plane. */
+  onPlane: (plane: Plane) => void
   /** A little window pinned above something in the world. It follows that spot as the camera moves. */
   pinned?: Pinned | null
 }) {
@@ -228,6 +231,7 @@ export function Scene({
             onEnter={(building) => milo.strollTo(building.door.inside)}
             onFold={onFold}
             onBin={onBin}
+          onPlane={onPlane}
             people={[
               {
                 key: 'milo',
@@ -255,10 +259,13 @@ export function Scene({
           aria-label={pinned.label}
           onKeyDown={(event) => event.key === 'Escape' && pinned.onClose()}
         >
-          <button className="scene-pin-close" aria-label="Close" onClick={pinned.onClose}>
-            ×
-          </button>
-          {pinned.children}
+          <div className="scene-pin-head">
+            <h3 className="min-w-0 flex-1 font-brush text-2xl leading-tight">{pinned.label}</h3>
+            <button className="scene-pin-close" aria-label="Close" onClick={pinned.onClose}>
+              ×
+            </button>
+          </div>
+          <div className="scene-pin-body">{pinned.children}</div>
           <span className="scene-pin-tail" aria-hidden="true" />
         </div>
       )}
@@ -269,6 +276,7 @@ export function Scene({
 export interface Pinned {
   /** The spot it points at: tile x, tile y, and height. */
   at: [x: number, y: number, z: number]
+  /** Its title, shown in its header. */
   label: string
   children: ReactNode
   onClose: () => void

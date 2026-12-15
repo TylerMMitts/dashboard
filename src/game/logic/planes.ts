@@ -155,9 +155,18 @@ export function takeOff(save: GameSave, target: string, km: number, trip: Trip, 
 
 const levelSum = (plane: Plane) => Object.values(plane.parts).reduce((a, b) => a + b, 0)
 
-/** The best plane for an everyday delivery: the one that earns most, and the plainest if there's a tie. */
-export function planTrip(save: GameSave, place: Destination): Trip | { problem: string } {
-  const free = planesHome(save).filter((p) => !p.reserved)
+/**
+ * The best plane for an everyday delivery: the one that earns most, and the plainest if there's a tie. With `planeId`, only
+ * that plane (the one the player tapped).
+ */
+export function planTrip(save: GameSave, place: Destination, planeId?: string): Trip | { problem: string } {
+  if (planeId) {
+    const chosen = save.planes.find((p) => p.id === planeId)
+    if (!chosen) return { problem: 'No such plane' }
+    if (isFlying(save, chosen)) return { problem: 'Out on a flight' }
+    if (chosen.reserved) return { problem: 'In reserve for big orders' }
+  }
+  const free = planesHome(save).filter((p) => !p.reserved && (!planeId || p.id === planeId))
   if (free.length === 0) return { problem: save.planes.length === 0 ? 'Fold a plane first' : 'No plane free' }
   const able = free.filter((p) => capacity(p, place) > 0)
   if (able.length === 0) {
@@ -172,10 +181,10 @@ export function planTrip(save: GameSave, place: Destination): Trip | { problem: 
   return { planes: [plane], parcels: load(plane) }
 }
 
-export function sendTrip(save: GameSave, placeId: string, flightId: string, now: number): GameSave {
+export function sendTrip(save: GameSave, placeId: string, flightId: string, now: number, planeId?: string): GameSave {
   const place = destination(placeId)
   if (!place || !deliveriesOpen(save)) return save
-  const trip = planTrip(save, place)
+  const trip = planTrip(save, place, planeId)
   if ('problem' in trip) return save
   const pay = tripPay(trip.planes[0]!, place, trip.parcels).total
   return takeOff(save, placeId, place.km, trip, { notes: trip.parcels, pay }, flightId, now)
@@ -184,14 +193,19 @@ export function sendTrip(save: GameSave, placeId: string, flightId: string, now:
 export const parcelsFlying = (save: GameSave, target: string) =>
   save.flights.filter((f) => f.target === target).reduce((sum, f) => sum + f.parcels, 0)
 
-/** Which planes would take an order, using as few as possible. Only all-at-once orders use reserved planes. */
-export function planOrder(save: GameSave, order: Order): Trip | { problem: string } {
+/**
+ * Which planes would take an order, using as few as possible. Only all-at-once orders use reserved planes. `first` is a plane
+ * to use before the others (the one the player tapped), if it can carry the order at all.
+ */
+export function planOrder(save: GameSave, order: Order, first?: string): Trip | { problem: string } {
   const info = orderInfo(order.id)
   const left = info.parcels - order.delivered - parcelsFlying(save, order.id)
   if (left === 0) return { problem: 'On its way' }
 
   const usable = (p: Plane) => capacity(p, info) > 0 && (info.allAtOnce || !p.reserved)
-  const able = planesHome(save).filter(usable).sort((a, b) => capacity(b, info) - capacity(a, info))
+  const able = planesHome(save)
+    .filter(usable)
+    .sort((a, b) => Number(b.id === first) - Number(a.id === first) || capacity(b, info) - capacity(a, info))
   const room = able.reduce((sum, p) => sum + capacity(p, info), 0)
   if (info.allAtOnce && room < left) {
     return { problem: `The planes at home can take ${room} of ${left} parcels that far` }
@@ -213,10 +227,10 @@ export function planOrder(save: GameSave, order: Order): Trip | { problem: strin
   return { planes, parcels: Math.min(parcels, goal) }
 }
 
-export function sendOrder(save: GameSave, orderId: string, flightId: string, now: number): GameSave {
+export function sendOrder(save: GameSave, orderId: string, flightId: string, now: number, first?: string): GameSave {
   const order = save.orders.find((o) => o.id === orderId)
   if (!order) return save
-  const trip = planOrder(save, order)
+  const trip = planOrder(save, order, first)
   if ('problem' in trip) return save
   const info = orderInfo(orderId)
   return takeOff(save, orderId, info.km, trip, { notes: info.ownParcels ? 0 : trip.parcels, pay: 0 }, flightId, now)

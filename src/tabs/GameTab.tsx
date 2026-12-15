@@ -16,6 +16,9 @@ import { bringAllIn, skipWelcome, welcomeBack } from '../game/logic/endless'
 import { heroNotes, useWorkday } from '../game/staffClock'
 import { StoryDialogue } from '../game/StoryCards'
 import { RecyclePicker } from '../game/Recycle'
+import { FlightBoard, PlanePicker } from '../game/Deliveries'
+import { parkedPlanes } from '../game/scene/World'
+import type { Pinned } from '../game/scene/Scene'
 import { RECYCLING_BIN } from '../game/logic/world'
 
 export function GameTab() {
@@ -35,7 +38,7 @@ function Game({ save }: { save: GameSave }) {
   const [message, setMessage] = useState<string | null>(null)
   const [justFolded, setJustFolded] = useState<string | null>(null)
   /** Which thing in the world has its little window open. */
-  const [open, setOpen] = useState<'bin' | null>(null)
+  const [open, setOpen] = useState<{ bin: true } | { planeId: string } | null>(null)
   const [milo] = useState(
     () =>
       new Milo({
@@ -95,6 +98,22 @@ function Game({ save }: { save: GameSave }) {
     setMessage(`${hero} is heading to the folding table.`)
   }
 
+  /** The little window open over something in the world, if any. */
+  function pinnedWindow(): Pinned | null {
+    const onClose = () => setOpen(null)
+    if (open && 'bin' in open) {
+      return { at: [RECYCLING_BIN.x0, RECYCLING_BIN.y0, 0.9], label: 'Recycling bin', children: <RecyclePicker save={save} hero={hero} />, onClose }
+    }
+    // A plane that took off or isn't drawn any more has nothing to point at.
+    const spot = open && 'planeId' in open && parkedPlanes(save).find((s) => s.plane.id === open.planeId)
+    if (!spot) return null
+    const onSent = (text: string) => {
+      setOpen(null)
+      setMessage(text)
+    }
+    return { at: [spot.x, spot.y, 0.6], label: spot.plane.name, children: <PlanePicker save={save} plane={spot.plane} onSent={onSent} />, onClose }
+  }
+
   function sendMilo() {
     setMessage(null)
     for (const note of waiting) if (!fetch(note)) break
@@ -139,17 +158,12 @@ function Game({ save }: { save: GameSave }) {
                   milo={milo}
                   taken={taken}
                   onFold={fold}
-                  onBin={() => setOpen(open === 'bin' ? null : 'bin')}
-                  pinned={
-                    open === 'bin'
-                      ? {
-                          at: [RECYCLING_BIN.x0, RECYCLING_BIN.y0, 0.9],
-                          label: 'Recycling bin',
-                          children: <RecyclePicker save={save} hero={hero} />,
-                          onClose: () => setOpen(null),
-                        }
-                      : null
-                  }
+                  onBin={() => setOpen(open && 'bin' in open ? null : { bin: true })}
+                  onPlane={(plane) => {
+                    setMessage(null)
+                    setOpen(open && 'planeId' in open && open.planeId === plane.id ? null : { planeId: plane.id })
+                  }}
+                  pinned={pinnedWindow()}
                   justFolded={justFolded}
                   onNote={(note) => {
                     setMessage(null)
@@ -157,6 +171,7 @@ function Game({ save }: { save: GameSave }) {
                     setBusy(milo.busy)
                   }}
                 />
+                <FlightBoard save={save} />
               </div>
             </div>
             {save.story.showing && <StoryDialogue key={save.story.showing} sceneId={save.story.showing} hero={hero} />}

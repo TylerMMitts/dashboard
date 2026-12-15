@@ -344,3 +344,13 @@ recycling bin at tile 10,9 (kept free like building land, solid to walk through)
 The folding table (previous entry) is the other in-world action so far.
 **Consequences:** Other side cards (deliveries, upgrades, building, staff) can move the same way, one at a time; which ones
 is up to the user. The pinned window is HTML over the SVG, so it stays readable and touch-sized at any zoom.
+
+## 2026-12-15 — Deliveries start from a tapped plane
+
+**Context:** Next step of moving gameplay into the game window; the user picked deliveries.
+**Decision (user):** Tapping a parked plane opens its window (the pinned window from the recycling bin, now with a fixed
+header and a scrolling body). Trips go with that plane: `planTrip`, `sendTrip`, `planBoard` and `sendBoard` take an
+optional plane id, and `planOrder`/`sendOrder` put that plane first. Flights out and "welcome home" moved to a small
+board in the game window's corner. The Deliveries side card only explains this and lists waiting customers.
+**Consequences:** Choosing the plane is now the player's job; the automatic best-plane choice remains for the pilot. Planes
+in hangars can only be tapped from inside the hangar, like the folding table in the shop.

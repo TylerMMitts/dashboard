@@ -10,7 +10,7 @@ import { buyItem as buyOn, canPaint, chooseStyle, colorItem, ITEM_KINDS, itemInf
 import { toV4, toV5, type SaveV4 } from './logic/migrate'
 import { EVENTS, eventOfItem } from './logic/events'
 import { Milo } from './logic/milo'
-import { capacity, customizePlane, foldPlane, whyNoFold, sendOrder, sendTrip, setReserved, spaces, tripPay, upgradePart } from './logic/planes'
+import { capacity, customizePlane, foldPlane, planTrip, whyNoFold, sendOrder, sendTrip, setReserved, spaces, tripPay, upgradePart } from './logic/planes'
 import { buy, collect, deposit, dropNote, newGame, recycle } from './logic/rules'
 import { closeScene, nextGate, SCENES, storyLock } from './logic/story'
 import type { GameSave, WorldNote } from './logic/types'
@@ -100,6 +100,21 @@ describe('planes', () => {
     expect(folded).toBe(1)
     expect(milo.tile).toEqual(FOLD_SPOTS[0])
     expect(milo.busy).toBe(false)
+  })
+
+  it('can be sent one at a time, the plane the player tapped', () => {
+    let save = fleet(shop(), 2)
+    const [first, second] = save.planes as [GameSave['planes'][0], GameSave['planes'][0]]
+    save = upgradePart(save, second.id, 'capacity') // the better plane, which an automatic choice would pick
+    save = sendTrip(save, 'park', 'f1', 0, first.id)
+    expect(save.flights[0]!.planeIds).toEqual([first.id])
+    expect(planTrip(save, DESTINATIONS[0]!, first.id)).toEqual({ problem: 'Out on a flight' })
+    save = setReserved(save, second.id, true)
+    expect(planTrip(save, DESTINATIONS[0]!, second.id)).toEqual({ problem: 'In reserve for big orders' })
+    // Orders take the tapped plane first, when it can carry them.
+    const fresh = fleet(shop({ orders: [{ id: 'crane', delivered: 0 }] }), 2)
+    const [, other] = fresh.planes as [GameSave['planes'][0], GameSave['planes'][0]]
+    expect(sendOrder(fresh, 'crane', 'f', 0, other.id).flights[0]!.planeIds).toEqual([other.id])
   })
 
   it('come back, use a note per parcel, and pay only once they are back', () => {

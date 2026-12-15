@@ -78,16 +78,16 @@ export function boardPay(plane: Plane, job: BoardJob, parcels: number) {
   return { tips, fuel, total: fare + tips - fuel }
 }
 
-export function planBoard(save: GameSave, job: BoardJob, day: string) {
+export function planBoard(save: GameSave, job: BoardJob, day: string, planeId?: string) {
   const left = job.parcels - sentToday(save, day, job.slot)
   if (left <= 0) return { problem: 'All sent' }
-  return planTrip({ ...save, stockpile: Math.min(save.stockpile, left) }, job.place)
+  return planTrip({ ...save, stockpile: Math.min(save.stockpile, left) }, job.place, planeId)
 }
 
-export function sendBoard(save: GameSave, slot: number, day: string, flightId: string, now: number): GameSave {
+export function sendBoard(save: GameSave, slot: number, day: string, flightId: string, now: number, planeId?: string): GameSave {
   const job = boardFor(save, day)[slot]
   if (!job || !isEndless(save) || !deliveriesOpen(save)) return save
-  const trip = planBoard(save, job, day)
+  const trip = planBoard(save, job, day, planeId)
   if ('problem' in trip) return save
   const pay = boardPay(trip.planes[0]!, job, trip.parcels).total
   const flown = takeOff(save, `board-${slot}`, job.place.km, trip, { notes: trip.parcels, pay }, flightId, now)

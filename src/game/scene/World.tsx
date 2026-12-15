@@ -16,7 +16,9 @@ import {
   PLANE_PADS,
   STALL,
   type Building,
+  type BuildingId,
   type Point,
+  type Rect,
 } from '../logic/world'
 import { Ground, StickyNote } from './art'
 import {
@@ -59,6 +61,8 @@ export interface WorldProps {
   onFold?: () => void
   /** Tapping the recycling bin. */
   onBin?: () => void
+  /** Tapping a parked plane. */
+  onPlane?: (plane: Plane) => void
   /** Design mode: the shop is opened up, and one item can be highlighted. */
   designing?: { selectedId: string | null; problem: boolean }
 }
@@ -66,7 +70,7 @@ export interface WorldProps {
 const move = (x: number, y: number, z = 0) => `translate(${toScreen(x, y, z).join(' ')})`
 
 /** Everything in the world, in drawing order: flat things, then standing things from back to front. */
-export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, designing }: WorldProps) {
+export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, onPlane, designing }: WorldProps) {
   const standing = useMemo(() => buildings(save.upgrades), [save.upgrades])
   const shop = standing[0]!
   const placed = save.items.filter((i) => i.at)
@@ -98,11 +102,12 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold,
     return hides(b, milo.at) ? 0.35 : 1
   }
 
-  const parkedIn = (b: Building) => {
-    const hangars = standing.filter((s) => s.id.startsWith('hangar'))
-    const first = PLANE_PADS.length + hangars.indexOf(b) * 4
-    return save.planes.slice(first, first + 4).map((plane, i) => ({ plane, away: isFlying(save, plane), i }))
-  }
+  const parked = parkedPlanes(save)
+  const tapPlane = (spot: ParkedSpot) => (
+    <Tappable key={spot.plane.id} label={`${spot.plane.name}: send on a delivery`} onTap={onPlane && (() => onPlane(spot.plane))}>
+      <ParkedPlane plane={spot.plane} x={spot.x} y={spot.y} size={spot.size} />
+    </Tappable>
+  )
 
   const contents = (b: Building): ReactNode => {
     const inRoom = peopleIn(b)
@@ -123,9 +128,7 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold,
     return (
       <>
         <HangarInside building={b} />
-        {parkedIn(b).map(({ plane, away, i }) => !away && (
-          <ParkedPlane key={plane.id} plane={plane} x={b.rect.x0 + 0.5 + (i % 2) * 2} y={b.rect.y0 + 0.3 + Math.floor(i / 2) * 1.5} size={0.72} />
-        ))}
+        {parked.filter((spot) => spot.building === b.id).map(tapPlane)}
         <Ordered things={inRoom} />
       </>
     )
@@ -161,11 +164,8 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold,
       ),
     }
   })
-  PLANE_PADS.forEach((rect, i) => {
-    const plane = save.planes[i]
-    if (plane && !isFlying(save, plane)) {
-      things.push({ key: plane.id, rect, draw: <ParkedPlane plane={plane} x={rect.x0 + 0.5} y={rect.y0 + 0.1} size={0.85} /> })
-    }
+  parked.forEach((spot) => {
+    if (spot.building === null) things.push({ key: spot.plane.id, rect: spot.rect, draw: tapPlane(spot) })
   })
   things.push({ key: 'recycling-bin', rect: RECYCLING_BIN, draw: <Tappable label="Recycling bin: turn notes into coins" onTap={onBin}><RecyclingBin /></Tappable> })
   if (save.upgrades.includes('second-counter')) things.push({ key: 'stall', rect: STALL, draw: <SecondCounter {...coatColors(save, 'second-counter')} /> })
@@ -215,6 +215,31 @@ function Tappable({ label, onTap, children }: { label: string; onTap?: () => voi
       {children}
     </g>
   )
+}
+
+export interface ParkedSpot {
+  plane: Plane
+  /** Where it's drawn, in tiles. */
+  x: number
+  y: number
+  size: number
+  /** The hangar it's in, or null on a pad outside. */
+  building: BuildingId | null
+  rect: Rect
+}
+
+/** Every plane at home and where it stands: the first two on the pads outside, the rest four to a hangar. */
+export function parkedPlanes(save: GameSave): ParkedSpot[] {
+  const hangars = buildings(save.upgrades).filter((b) => b.id.startsWith('hangar'))
+  return save.planes.flatMap((plane, n): ParkedSpot[] => {
+    if (isFlying(save, plane)) return []
+    const pad = PLANE_PADS[n]
+    if (pad) return [{ plane, x: pad.x0 + 0.5, y: pad.y0 + 0.1, size: 0.85, building: null, rect: pad }]
+    const i = (n - PLANE_PADS.length) % 4
+    const b = hangars[Math.floor((n - PLANE_PADS.length) / 4)]
+    if (!b) return []
+    return [{ plane, x: b.rect.x0 + 0.5 + (i % 2) * 2, y: b.rect.y0 + 0.3 + Math.floor(i / 2) * 1.5, size: 0.72, building: b.id, rect: b.rect }]
+  })
 }
 
 const Ordered = ({ things }: { things: Thing[] }) => drawingOrder(things).map((t) => <Fragment key={t.key}>{t.draw}</Fragment>)

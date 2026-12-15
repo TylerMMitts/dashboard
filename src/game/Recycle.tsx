@@ -31,7 +31,6 @@ export function RecyclePicker({ save, hero }: { save: GameSave; hero: string }) 
 
   return (
     <div className="grid gap-2">
-      <h3 className="pr-9 font-brush text-2xl leading-tight">Recycling bin</h3>
       {most === 0 ? (
         <p className="text-base">
           No notes in the shop to recycle. Finish a task, then send {hero} to bring its note in.

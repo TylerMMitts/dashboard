@@ -2,6 +2,13 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-15 — Deliveries in the game window
+
+- Tap a parked plane to open its window: orders, today's board and everyday trips, with that plane's load and pay.
+- Sending uses the tapped plane (orders use it first). Flights out and "welcome home" are on a small board in the game
+  window's corner; the Deliveries side card now only points there.
+- Pinned windows got a fixed header with the close button, and a body that scrolls when it's long.
+
 ## 2026-12-15 — Recycling bin
 
 - **Requirement change (user):** most gameplay should happen in the game window. First step: a green recycling bin by the

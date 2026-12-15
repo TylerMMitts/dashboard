@@ -77,8 +77,11 @@ delivery never costs coins up front and never loses money. Flights take 2 minute
 | Gentle landing (tips) | 0% | 5% | 10% | 15% | 20% | 25% | Skids, wheels, floats |
 
 - Once there's a workshop, a plane's name, body color, trim color and marking can be changed for free.
-- A load is limited by both capacity and lift. The game picks the plane that earns most for an everyday delivery, then the
-  plainest one. The slowest plane in a group sets the flying time.
+- A load is limited by both capacity and lift. The player sends a plane by tapping it where it's parked (on a pad, or in a
+  hangar once inside): a window pinned above it lists orders, today's board and everyday trips, with that plane's load and
+  pay. Orders use the tapped plane first and add others only if needed. The pilot (staff) still picks the plane that earns
+  most, then the plainest one. The slowest plane in a group sets the flying time.
+- Flights out show on a small board in the game window's top-left corner, with a button to welcome landed planes home.
 - Planes marked "in reserve" are skipped by everyday deliveries and the school order, and used for big orders.
 
 ## Orders
@@ -156,7 +159,7 @@ The Plane Workshop puts a hiring board on the shop's wall and a Staff card in th
 
 Opens with the Factory Floor (act 5). Rules are in `src/game/logic/endless.ts`.
 
-- **Today's board** (in Deliveries): three customers a day at three different destinations, the same all day and new each day.
+- **Today's board** (in a parked plane's window): three customers a day at three different destinations, the same all day and new each day.
   Each wants 3 to 8 parcels, over as many flights as needed, and pays 30% to 100% over the usual fare. Fuel and tips work as for
   any trip, and every parcel costs a note. Whatever isn't sent by midnight is simply gone; nothing is owed.
 - **VIPs:** at 60 reputation the last job each day is a VIP, and at 200 the last two. They pay half again and give three times the
