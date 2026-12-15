@@ -11,6 +11,7 @@ import {
   isHired,
   JOB_IDS,
   JOBS,
+  KEEP_COIN_OPTIONS,
   KEEP_OPTIONS,
   setOnDuty,
   SHARES,
@@ -28,7 +29,7 @@ import { count } from './text'
 /** Notes the staff and machines never use. */
 export function KeepNotes({ save }: { save: GameSave }) {
   return (
-    <label className="field mt-1 mb-3">
+    <label className="field mt-1 mb-1">
       <span>Notes they leave for you</span>
       <select value={save.staff.keepNotes} onChange={(e) => change({ keepNotes: Number(e.target.value) })}>
         {KEEP_OPTIONS.map((n) => (
@@ -38,6 +39,29 @@ export function KeepNotes({ save }: { save: GameSave }) {
         ))}
       </select>
     </label>
+  )
+}
+
+/** What staff and machines leave alone, for the hiring board window. Coins only matter once there are machines. */
+export function Savings({ save }: { save: GameSave }) {
+  return (
+    <div>
+      <h4 className="text-lg">Savings</h4>
+      <p className="text-base text-pencil">Staff and machines never touch these. Wages are paid regardless.</p>
+      <KeepNotes save={save} />
+      {hasStations(save) && (
+        <label className="field mb-1">
+          <span>Coins they leave for you</span>
+          <select value={save.staff.keepCoins} onChange={(e) => change({ keepCoins: Number(e.target.value) })}>
+            {KEEP_COIN_OPTIONS.map((n) => (
+              <option key={n} value={n}>
+                {n === 0 ? 'None' : count(n, 'coin')}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </div>
   )
 }
 
@@ -91,9 +115,9 @@ export function HiringPicker({ save }: { save: GameSave }) {
               )
             })}
           </ul>
-          {!hasStations(save) && <KeepNotes save={save} />}
         </>
       )}
+      {(save.employees.length > 0 || hasStations(save)) && <Savings save={save} />}
       {open.length > 0 && (
         <>
           {save.employees.length > 0 && <h4 className="text-lg">Hiring</h4>}
@@ -141,7 +165,6 @@ export function WorkerPicker({ save, job }: { save: GameSave; job: JobId }) {
       <p className={`text-base ${mood === 'unpaid' ? 'bg-sticky px-1' : ''}`}>{text}</p>
       <OnDuty employee={employee} label="On duty (off duty, they go home and aren't paid)" />
       <Behavior job={job} settings={save.staff} />
-      {job === 'folder' && !hasStations(save) && <KeepNotes save={save} />}
       <NameField key={name} label="Name" value={name} max={MAX_NAME} onSave={(next) => void play((s) => customizeEmployee(s, job, { name: next }))} />
       <div>
         <p>Color</p>

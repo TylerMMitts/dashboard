@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { ClaudeTab } from '../tabs/ClaudeTab'
 import { DashboardTab } from '../tabs/DashboardTab'
 import { GradTab } from '../tabs/GradTab'
+import { JobsTab } from '../tabs/JobsTab'
 import { UnfinishedTab } from '../tabs/UnfinishedTab'
 import { TabBar } from './TabBar'
 import { TABS, type TabId } from './tabs'
@@ -19,6 +20,7 @@ const TAB_VIEWS: Record<TabId, ComponentType> = {
   notes: NotesTab,
   claude: ClaudeTab,
   grad: GradTab,
+  jobs: JobsTab,
   game: GameTab,
 }
 

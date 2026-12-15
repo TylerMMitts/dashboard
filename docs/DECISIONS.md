@@ -383,3 +383,14 @@ walkers). Tapping someone at work opens their settings; the hiring board on the 
 hiring plus everyone's on/off duty switches, because people off duty aren't in the world to tap.
 **Consequences:** The window closes when its worker goes off duty. The Machines card (part stations, factory lines) and the
 Museum are the side cards still holding actions.
+
+## 2026-12-15 — Machines in the game; museum letters with quotes; a Jobs tab
+
+**Context:** The user asked for the machines in the game window, achievements that send museum letters with quotes that can be
+pinned to the dashboard (the museum itself stays a side card), and a tab to track job applications.
+**Decision:** Stations live in the workbench window, lines in a window over the Factory Floor, savings on the HIRING board.
+Achievements count only real work (finished tasks and all-done days from the rewards table) and pay nothing in the game.
+Quotes are assigned to letters in arrival order rather than tied to an achievement, so the user's list can grow at the end
+without changing letters already read; no quotes are invented, so a letter without one says it's waiting. The pinned quote
+lives in the game save and the Dashboard (a tab) reads it. Jobs is a new table (v9) with a status history; no dependency.
+**Consequences:** Adding quotes means appending to `QUOTES` in `logic/letters.ts`. Jobs data, like everything else, has no backup yet.

@@ -5,6 +5,7 @@ import type { ClaudeItem } from '../claude/types'
 import type { Paper, PaperFile, PaperFolder } from '../papers/types'
 import { toV4, toV5, type SaveV3, type SaveV4 } from '../game/logic/migrate'
 import type { GameSave, Reward } from '../game/logic/types'
+import type { JobApplication } from '../jobs/types'
 import type { Ink } from '../notes/ink'
 import type { Folder, Note, Setting } from '../notes/types'
 
@@ -26,6 +27,7 @@ export const db = new Dexie('paper-trail') as Dexie & {
   paperFolders: EntityTable<PaperFolder, 'id'>
   paperFiles: EntityTable<PaperFile, 'paperId'>
   canvas: EntityTable<CanvasSettings, 'id'>
+  jobs: EntityTable<JobApplication, 'id'>
 }
 
 db.version(1).stores({
@@ -91,4 +93,9 @@ db.version(7).stores({
 // v8: the Canvas connection (one row). Items brought in from Canvas are ordinary calendar items with `canvas` set.
 db.version(8).stores({
   canvas: 'id',
+})
+
+// v9: the Jobs tab's applications.
+db.version(9).stores({
+  jobs: 'id, status',
 })

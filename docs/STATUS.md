@@ -41,6 +41,9 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
   enlarged; tick boxes already had a padded tap area. The shop designer now zooms with a pinch or Ctrl+scroll. README
   finished: how it fits together, tablet use, where data lives.
 
+- **After step 14 (user requests):** most actions moved into the game window (recycling bin, planes, for-sale signs,
+  workbench, staff, hiring board, Factory Floor). Museum letters with quotes, pinnable to the Dashboard. A Jobs tab.
+
 ## In Progress
 
 - Nothing. All 14 build steps are done; waiting for the user's review and a first real Canvas sync.
@@ -55,12 +58,13 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 
 ## Open questions for the user
 
-- None right now.
+- More quotes for the museum letters.
 
 ## Stubbed / Follow-ups
 
 - Tasks ticked before the game existed pay nothing, unless they are ticked again.
 - The factory can't be walked into; its lines show as conveyors outside.
+- Only one museum quote exists so far (the user will send more); letters past the first wait for theirs.
 - Museum milestones reached before step 10 carry the day the museum first saw them, not the day they happened.
 - The "idle bonus" is only the welcome back: no notes or coins are made while away, because tasks are the only fuel (DECISIONS).
 - Factory lines and the plane maker share the free plane spaces, first come first served.

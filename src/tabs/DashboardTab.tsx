@@ -5,7 +5,9 @@ import { parseDay } from '../calendar/dates'
 import { useDoneCounts, useToday } from '../calendar/useCalendar'
 import { ALL_DONE_BONUS } from '../game/logic/catalog'
 import { shopTitle } from '../game/logic/hero'
-import { useAllDonePaid, useGame } from '../game/save'
+import { QuoteLetter } from '../game/Letter'
+import { pinLetter, pinnedQuote } from '../game/logic/letters'
+import { play, useAllDonePaid, useGame } from '../game/save'
 import { StillScene } from '../game/scene/Scene'
 import { SketchCard } from '../ui/SketchCard'
 
@@ -16,6 +18,7 @@ export function DashboardTab() {
   const game = useGame()
   const allDone = useAllDonePaid(today)
   const waiting = useInbox()?.some((i) => !i.doneAt)
+  const pinned = game ? pinnedQuote(game) : null
 
   return (
     <>
@@ -33,6 +36,15 @@ export function DashboardTab() {
             </p>
           )}
         </SketchCard>
+
+        {pinned && (
+          <SketchCard title="Pinned">
+            <QuoteLetter letter={pinned} />
+            <button className="btn mt-3" onClick={() => void play((s) => pinLetter(s, null))}>
+              Unpin
+            </button>
+          </SketchCard>
+        )}
 
         <SketchCard title={game ? shopTitle(game) : 'Your shop'} className="md:row-span-2">
           {game && (

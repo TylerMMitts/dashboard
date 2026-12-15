@@ -2,6 +2,13 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-15 — Machines in the game, museum letters, Jobs tab
+
+- Part stations are in the workbench's Stations tab; factory lines open by tapping the Factory Floor; savings are on the HIRING board.
+- Finishing tasks and clearing days earns museum letters with a quote (Wendell Berry's is the first); pin one to the Dashboard.
+- New Jobs tab: track applications, their status, applied date, link, notes and history.
+- Fixed: a link without https no longer blocks the Jobs form.
+
 ## 2026-12-15 — Staff in the game window
 
 - Tap the HIRING board beside the shop door to hire, and to put anyone on or off duty.

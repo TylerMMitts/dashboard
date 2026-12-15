@@ -1,7 +1,11 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { SketchCard } from '../ui/SketchCard'
 import { heroName } from './logic/hero'
+import { QuoteLetter } from './Letter'
+import { ACHIEVEMENTS, lettersOf, pinLetter, readLetter } from './logic/letters'
 import { MILESTONES } from './logic/museum'
+import { play } from './save'
+import { count } from './text'
 import { ACT_NAMES, SCENES } from './logic/story'
 import type { Act, GameSave } from './logic/types'
 import { StaffFigure, StickyNote } from './scene/art'
@@ -11,9 +15,11 @@ import { PlaneDrawing } from './scene/PlaneDrawing'
 /** The museum wall: a paper diorama for every milestone reached, and the story so far. */
 export function Museum({ save }: { save: GameSave }) {
   const reached = MILESTONES.filter((m) => save.museum[m.id])
-  if (reached.length === 0) return null
+  if (reached.length === 0 && lettersOf(save).length === 0) return null
   return (
     <SketchCard title={`${heroName(save)}'s museum`}>
+      <Letters save={save} />
+      <h3 className="text-xl">Milestones</h3>
       <p className="text-base text-pencil">
         {reached.length} of {MILESTONES.length} milestones, each kept as a little paper diorama.
       </p>
@@ -34,6 +40,70 @@ export function Museum({ save }: { save: GameSave }) {
       </ul>
       <Journal save={save} />
     </SketchCard>
+  )
+}
+
+/** Letters for real-life achievements. A new one waits sealed until it's opened. */
+function Letters({ save }: { save: GameSave }) {
+  const letters = lettersOf(save)
+  const [picked, setPicked] = useState<string | null>(null)
+  const firstUnread = letters.find((l) => l.quote && !l.read)
+  const shown = letters.find((l) => l.achievement.id === picked) ?? null
+  const shownId = shown?.achievement.id
+  const open = (id: string | null) => {
+    setPicked(id)
+    if (id) void play((s) => readLetter(s, id))
+  }
+
+  return (
+    <div id="museum-letters" className="mb-4 scroll-mt-4">
+      <h3 className="text-xl">Letters</h3>
+      <p className="text-base text-pencil">
+        {letters.length === 0
+          ? 'Finishing real tasks earns letters: the first task, 10 tasks, a day with everything done, and more. Each has a quote on it.'
+          : `${count(letters.length, 'letter')} so far, for finished tasks and days with everything done. ${
+              ACHIEVEMENTS.length > letters.length ? `Next: ${ACHIEVEMENTS.find((a) => !save.achievements[a.id])!.name.toLowerCase()}.` : 'That is all of them.'
+            }`}
+      </p>
+      {letters.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-2">
+          {letters.map((l) => (
+            <li key={l.achievement.id}>
+              <button className="chip px-3" aria-pressed={l.achievement.id === shownId} onClick={() => open(l.achievement.id === shownId ? null : l.achievement.id)}>
+                {l.quote && !l.read ? '✉ New: ' : ''}
+                {l.achievement.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!shown && firstUnread && (
+        <button className="btn btn-main mt-3" onClick={() => open(firstUnread.achievement.id)}>
+          ✉ Open the new letter
+        </button>
+      )}
+      {shown && (
+        <div className="mt-3">
+          <QuoteLetter letter={shown} />
+          {shown.quote && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {save.pinnedLetter === shownId ? (
+                <button className="btn" onClick={() => void play((s) => pinLetter(s, null))}>
+                  Unpin from the Dashboard
+                </button>
+              ) : (
+                <button className="btn btn-main" onClick={() => void play((s) => pinLetter(s, shownId!))}>
+                  Pin to the Dashboard
+                </button>
+              )}
+              <button className="btn" onClick={() => open(null)}>
+                Put it away
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   )
 }
 

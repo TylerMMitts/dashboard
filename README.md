@@ -54,8 +54,9 @@ browser's site data deletes it, and there's no export or backup yet.
 | Calendar | Live: month/week/day, flexible repeats, checkboxes |
 | Unfinished | Live: past unticked tasks, and a Trash |
 | Notes | Live: folders, previews, typing or handwriting, per-note styling |
-| Game | Live: story, upgradeable planes, deliveries, walk-in buildings, shop designer, employees, factory lines, endless mode with a daily board, museum and seasonal events |
+| Game | Live: story, upgradeable planes, deliveries, walk-in buildings, shop designer, employees, factory lines, endless mode with a daily board, museum letters with quotes to pin on the Dashboard, and seasonal events |
 | Claude | Live, by hand: projects, saved chats, an inbox that drags onto the calendar. No claude.ai sync |
+| Jobs | Live: job applications with status, applied date, link, notes and history |
 | Grad School | Live: papers in folders with tags and status, PDFs with highlights and margin notes |
 | Canvas sync | Live while running `npm run dev` or `npm run preview`, with an access token or the calendar feed; not yet tried on a real school |
 | Backup / export | Not built |

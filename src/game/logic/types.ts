@@ -170,6 +170,12 @@ export interface GameSave {
   vipServed: number
   /** The day each museum milestone was reached. */
   museum: Record<string, string>
+  /** The day each real-life achievement was reached (see letters.ts). */
+  achievements: Record<string, string>
+  /** Achievements whose letter has been opened. */
+  lettersRead: string[]
+  /** The achievement whose letter's quote is pinned to the dashboard. */
+  pinnedLetter: string | null
   /** The last day the welcome back was shown. */
   welcomed: string
   lines: FactoryLine[]

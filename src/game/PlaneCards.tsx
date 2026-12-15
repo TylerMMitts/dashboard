@@ -14,6 +14,8 @@ import {
   upgradePart,
 } from './logic/planes'
 import type { GameSave, Plane } from './logic/types'
+import { Stations } from './Factory'
+import { hasStations } from './logic/factory'
 import { play } from './save'
 import { PlaneDrawing, PlaneShadow } from './scene/PlaneDrawing'
 import { count, priceText } from './text'
@@ -45,9 +47,17 @@ export function Planes({ save }: { save: GameSave }) {
 /** What pops up over the workshop's workbench: pick a plane, then upgrade its parts or change its look. */
 export function WorkshopPicker({ save }: { save: GameSave }) {
   const [chosenId, setChosenId] = useState<string | null>(null)
-  const [tab, setTab] = useState<'upgrades' | 'look'>('upgrades')
+  const [tab, setTab] = useState<'upgrades' | 'look' | 'stations'>('upgrades')
   const plane = save.planes.find((p) => p.id === chosenId) ?? save.planes.find((p) => !isFlying(save, p)) ?? save.planes[0]
-  if (!plane) return <p className="text-base">No planes yet. Fold one at the folding table in the shop.</p>
+  if (!plane && tab !== 'stations') {
+    return (
+      <div className="grid gap-2">
+        <p className="text-base">No planes yet. Fold one at the folding table in the shop.</p>
+        {hasStations(save) && <Stations save={save} />}
+      </div>
+    )
+  }
+  if (!plane) return <Stations save={save} />
   const flying = isFlying(save, plane)
 
   return (
@@ -73,8 +83,15 @@ export function WorkshopPicker({ save }: { save: GameSave }) {
         <button className="chip px-3" aria-pressed={tab === 'look'} onClick={() => setTab('look')}>
           Look
         </button>
+        {hasStations(save) && (
+          <button className="chip px-3" aria-pressed={tab === 'stations'} onClick={() => setTab('stations')}>
+            Stations
+          </button>
+        )}
       </div>
-      {tab === 'look' ? (
+      {tab === 'stations' ? (
+        <Stations save={save} />
+      ) : tab === 'look' ? (
         <Look plane={plane} />
       ) : (
         <>

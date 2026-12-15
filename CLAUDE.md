@@ -1,6 +1,6 @@
 # Paper Trail: project orientation
 
-A local-first, multi-tab dashboard (Dashboard, Calendar, Unfinished, Notes, Claude, Grad School, Game) for desktop and tablet, drawn
+A local-first, multi-tab dashboard (Dashboard, Calendar, Unfinished, Notes, Claude, Grad School, Jobs, Game) for desktop and tablet, drawn
 like an old stick-figure Flash game on off-white paper. Finishing real tasks in the dashboard drops sticky notes into
 "The Paper Trail", an isometric game where Milo collects them to run a paper shop. React + TypeScript + Vite + Tailwind;
 no backend, all data stays in the browser.

@@ -16,24 +16,34 @@ import {
   setStation,
   STATION_PRICE,
 } from './logic/factory'
-import { isHired, KEEP_COIN_OPTIONS } from './logic/staff'
+import { isHired } from './logic/staff'
 import type { FactoryLine, GameSave } from './logic/types'
 import { play } from './save'
-import { change, KeepNotes } from './Staff'
-import { count, priceText } from './text'
+import { priceText } from './text'
 
 const LEVELS = Array.from({ length: MAX_LEVEL + 1 }, (_, i) => i)
 /** "Level 2: 3 parcels" */
 const levelText = (part: PartId, level: number) => `Level ${level}: ${PARTS[part].describe(PARTS[part].levels[level]!)}`
 
-/** Part stations and factory lines: machines that fold and upgrade planes. */
+/** Where the machines are. They're run from the game window. */
 export function Factory({ save }: { save: GameSave }) {
   if (!hasStations(save)) return null
-  const maker = save.employees.find((e) => e.job === 'maker')
-  const linePrice = nextLinePrice(save)
   return (
     <SketchCard title="Machines">
-      <h3 className="text-xl">Part stations</h3>
+      <ul className="list-disc pl-5 text-base text-pencil">
+        <li>Part stations: the Stations tab at the workbench inside the Plane Workshop.</li>
+        <li>{hasLines(save) ? 'Factory lines: tap the Factory Floor across the side street.' : 'Factory lines come with the Factory Floor.'}</li>
+        <li>Notes and coins the staff and machines leave for you: the HIRING board.</li>
+      </ul>
+    </SketchCard>
+  )
+}
+
+/** Part stations, for the workbench window. */
+export function Stations({ save }: { save: GameSave }) {
+  const maker = save.employees.find((e) => e.job === 'maker')
+  return (
+    <div>
       <p className="text-base text-pencil">
         Each one keeps one part of every plane up to a level, at the usual price. Your plane maker runs them once every space has a plane.
       </p>
@@ -91,40 +101,25 @@ export function Factory({ save }: { save: GameSave }) {
           )
         })}
       </ul>
+    </div>
+  )
+}
 
-      <h3 className="mt-3 text-xl">Factory lines</h3>
-      {!hasLines(save) ? (
-        <p className="text-base text-pencil">Needs the Factory Floor. A line folds whole planes to your design and needs no staff.</p>
-      ) : (
-        <>
-          <p className="text-base text-pencil">
-            Lines fold planes to a design and keep them up to it, for a quarter less than upgrading by hand.
-          </p>
-          {save.lines.map((line) => (
-            <Line key={line.id} save={save} line={line} />
-          ))}
-          {linePrice && (
-            <button className="btn mt-2" disabled={!canBuyLine(save)} onClick={() => void play(buyLine)}>
-              Build {save.lines.length === 0 ? 'a line' : 'another line'}, {priceText(linePrice)}
-            </button>
-          )}
-        </>
+/** Factory lines, for the window over the Factory Floor. */
+export function Lines({ save }: { save: GameSave }) {
+  const linePrice = nextLinePrice(save)
+  return (
+    <div>
+      <p className="text-base text-pencil">Lines fold planes to a design and keep them up to it, for a quarter less than upgrading by hand.</p>
+      {save.lines.map((line) => (
+        <Line key={line.id} save={save} line={line} />
+      ))}
+      {linePrice && (
+        <button className="btn mt-2" disabled={!canBuyLine(save)} onClick={() => void play(buyLine)}>
+          Build {save.lines.length === 0 ? 'a line' : 'another line'}, {priceText(linePrice)}
+        </button>
       )}
-
-      <h3 className="mt-3 text-xl">Savings</h3>
-      <p className="text-base text-pencil">Staff and machines never touch these. Wages are paid regardless.</p>
-      <KeepNotes save={save} />
-      <label className="field mb-1">
-        <span>Coins they leave for you</span>
-        <select value={save.staff.keepCoins} onChange={(e) => change({ keepCoins: Number(e.target.value) })}>
-          {KEEP_COIN_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n === 0 ? 'None' : count(n, 'coin')}
-            </option>
-          ))}
-        </select>
-      </label>
-    </SketchCard>
+    </div>
   )
 }
 

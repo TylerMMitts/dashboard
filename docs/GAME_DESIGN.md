@@ -183,8 +183,15 @@ or to leave them to fetch. It never makes notes or coins (DECISIONS).
 
 ## Museum and journal
 
-A card lists 15 milestones (`logic/museum.ts`) as small paper dioramas, each dated the day it was first reached; ones not yet
-reached show a question mark. Below it, "The story so far" lets every scene already seen be read again, act by act.
+The museum stays a side card. At its top are **letters**: 12 real-life achievements (`logic/letters.ts`), for finished tasks
+(1, 10, 25, 50, 100, 250, 500, 1000) and days with everything done (1, 7, 30, 100), counted from the rewards table, so work
+done before letters existed counts too. Each brings a letter on stationery with a stamp and wax seal, carrying a quote.
+Quotes come from the user and go to letters in the order they arrive; a letter with no quote yet says so and fills in when one
+is added. A new letter waits sealed (a banner over the game says one arrived) until it's opened. Any opened letter can be pinned
+to the Dashboard, one at a time. Letters earn nothing in the game.
+
+Below them, 15 milestones (`logic/museum.ts`) show as small paper dioramas, each dated the day it was first reached; ones not
+yet reached show a question mark. Below that, "The story so far" lets every scene already seen be read again, act by act.
 
 ## Seasonal events
 
@@ -200,7 +207,9 @@ one, a card says what's on and the Decorate catalog gets an aisle for it.
 
 ## Machines
 
-The "Machines" card appears with the Second Counter. Rules are in `src/game/logic/factory.ts`. Machines never fold or upgrade
+Machines come with the Second Counter. Rules are in `src/game/logic/factory.ts`. Part stations are bought and set in the
+Stations tab of the workbench window; factory lines in a window over the Factory Floor (tap it); the notes and coins they leave
+alone are on the HIRING board. The "Machines" side card only says where these are. Machines never fold or upgrade
 without notes, and they pay the same kind of prices as the player.
 
 - **Part stations** (90 coins and 4 notes each; one per upgrade track) sit on the workshop bench. Each keeps that track of every

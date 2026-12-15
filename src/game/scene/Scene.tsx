@@ -99,6 +99,7 @@ export function Scene({
   onBench,
   onWorker,
   onHiring,
+  onFactory,
   justFolded,
   pinned,
 }: {
@@ -123,6 +124,8 @@ export function Scene({
   onWorker: (job: JobId) => void
   /** Tapping the hiring board on the shop. */
   onHiring: () => void
+  /** Tapping the Factory Floor across the side street. */
+  onFactory: () => void
   /** A little window pinned above something in the world. It follows that spot as the camera moves. */
   pinned?: Pinned | null
 }) {
@@ -257,6 +260,7 @@ export function Scene({
           onSign={onSign}
           onBench={onBench}
           onHiring={onHiring}
+          onFactory={onFactory}
             people={[
               {
                 key: 'milo',

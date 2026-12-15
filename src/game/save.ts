@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../db/db'
+import { recordAchievements } from './logic/letters'
 import { dropNote, newGame, payAllDoneBonus } from './logic/rules'
 import type { GameSave } from './logic/types'
 
@@ -33,12 +34,24 @@ async function payOnce(key: string, rule: (save: GameSave) => GameSave): Promise
     if (await db.rewards.get(key)) return
     await db.rewards.add({ key, at: Date.now() })
     await play(rule)
+    await checkAchievements()
+  })
+}
+
+/** Dates any achievement reached, counting from the rewards table. Also run at startup, for work done before letters existed. */
+export async function checkAchievements(): Promise<void> {
+  await db.transaction('rw', db.game, db.rewards, async () => {
+    const keys = await db.rewards.toCollection().primaryKeys()
+    const days = keys.filter((k) => k.startsWith(DAY)).length
+    const day = new Date().toLocaleDateString('en-CA')
+    await play((save) => recordAchievements(save, { tasks: keys.length - days, days }, day))
   })
 }
 
 export const rewardTask = (key: string, title: string) => payOnce(key, (save) => dropNote(save, key, title))
 
-const dayKey = (date: string) => `day|${date}`
+const DAY = 'day|'
+const dayKey = (date: string) => `${DAY}${date}`
 export const rewardAllDone = (date: string) => payOnce(dayKey(date), payAllDoneBonus)
 
 /** Whether the all-done bonus has been paid for this day. */

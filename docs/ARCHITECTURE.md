@@ -45,6 +45,10 @@ src/
     repo.ts              connect (checks the token first), forget, syncCanvas()
     useCanvas.ts         live read hook
     CanvasPanel.tsx      the Calendar tab's Canvas card and Sync button
+  jobs/
+    types.ts             JobApplication, STATUSES
+    repo.ts              EVERY job write; status history, sorting
+    useJobs.ts           live read hook
   papers/
     types.ts             Paper, Highlight, PaperFolder, PaperFile
     repo.ts              EVERY Grad School write; PDF check, tags, search, folders, highlights
@@ -86,6 +90,7 @@ src/
       factory.ts         part stations and factory lines
       endless.ts         today's delivery board, VIPs, welcome back
       museum.ts          milestones and the days they were reached
+      letters.ts         achievements, their letters, the user's quotes, the pinned one
       events.ts          seasonal events and their items
     save.ts              EVERY game read and write; pays each reward once
     bridge.ts            turns bus events into notes and bonuses
@@ -109,8 +114,9 @@ src/
     Deliveries.tsx       flights, orders and destinations
     PlaneCards.tsx       planes: upgrade tracks and looks
     Staff.tsx            hiring board and employee settings
-    Museum.tsx           museum dioramas and the story journal
-    Factory.tsx          part stations, factory lines, and what staff and machines leave alone
+    Museum.tsx           museum letters, dioramas and the story journal
+    Letter.tsx           a museum letter's stationery (also pinned on the Dashboard)
+    Factory.tsx          Stations (workbench window) and Lines (Factory Floor window)
     StoryCards.tsx       "Next milestone" and the dialogue
     text.ts              wording helpers
   tabs/                  one entry component per tab; CalendarTab.tsx wraps FullCalendar
@@ -203,6 +209,7 @@ One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `
 | `claudeItems` | Built, v6 | projects, saved chats and inbox items, indexed by `kind`. Links are stored only if http(s) |
 | `papers` | Built, v7 | `Paper`: title, authors, year, tags, status, folderId, summary, url, file info, highlights (page + rect in fractions) |
 | `paperFolders` | Built, v7 | id, name, parentId (one level, like Notes) |
+| `jobs` | Built, v9 | id, company, role, url, status (indexed), appliedOn, notes, status history |
 | `canvas` | Built, v8 | one row, `settings`: mode (token or feed), Canvas origin, token or feed path, last sync time and report |
 | `paperFiles` | Built, v7 | paperId and the PDF `Blob`; apart so lists never load files |
 

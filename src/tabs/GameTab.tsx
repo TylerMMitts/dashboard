@@ -19,8 +19,11 @@ import { RecyclePicker } from '../game/Recycle'
 import { FlightBoard, PlanePicker } from '../game/Deliveries'
 import { parkedPlanes } from '../game/scene/World'
 import type { Pinned } from '../game/scene/Scene'
-import { HIRING_BOARD, RECYCLING_BIN, SALE_SIGNS, WORKBENCH } from '../game/logic/world'
+import { ACROSS, HIRING_BOARD, RECYCLING_BIN, SALE_SIGNS, WORKBENCH } from '../game/logic/world'
+import { Lines } from '../game/Factory'
+import { hasLines } from '../game/logic/factory'
 import { HiringPicker, WorkerPicker } from '../game/Staff'
+import { lettersOf } from '../game/logic/letters'
 import type { JobId } from '../game/logic/staff'
 import { WorkshopPicker } from '../game/PlaneCards'
 import { BuildPicker } from '../game/Build'
@@ -44,7 +47,7 @@ function Game({ save }: { save: GameSave }) {
   const [justFolded, setJustFolded] = useState<string | null>(null)
   /** Which thing in the world has its little window open. */
   const [open, setOpen] = useState<
-    { bin: true } | { bench: true } | { hiring: true } | { worker: JobId } | { planeId: string } | { signId: string } | null
+    { bin: true } | { bench: true } | { hiring: true } | { factory: true } | { worker: JobId } | { planeId: string } | { signId: string } | null
   >(null)
   const [milo] = useState(
     () =>
@@ -114,6 +117,10 @@ function Game({ save }: { save: GameSave }) {
     const done = (text: string) => {
       setOpen(null)
       setMessage(text)
+    }
+    if (open && 'factory' in open) {
+      if (!hasLines(save)) return null
+      return { at: [(ACROSS.x0 + ACROSS.x1 - 1) / 2, (ACROSS.y0 + ACROSS.y1 - 1) / 2, 2], label: 'Factory Floor', children: <Lines save={save} />, onClose }
     }
     if (open && 'hiring' in open) {
       if (!save.upgrades.includes('plane-workshop')) return null
@@ -185,6 +192,14 @@ function Game({ save }: { save: GameSave }) {
                 </button>
               </div>
             )}
+            {lettersOf(save).some((l) => l.quote && !l.read) && (
+              <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 bg-sticky px-3 py-2" role="status">
+                <p className="min-w-48 flex-1">A letter arrived for the museum.</p>
+                <button className="btn" onClick={() => document.getElementById('museum-letters')?.scrollIntoView({ behavior: 'smooth' })}>
+                  Read it
+                </button>
+              </div>
+            )}
             <div className="sketch h-[min(58dvh,32rem)] bg-sheet">
               <div className="scene-clip">
                 <Scene
@@ -193,6 +208,10 @@ function Game({ save }: { save: GameSave }) {
                   taken={taken}
                   onFold={fold}
                   onBin={() => setOpen(open && 'bin' in open ? null : { bin: true })}
+                  onFactory={() => {
+                    setMessage(null)
+                    setOpen(open && 'factory' in open ? null : { factory: true })
+                  }}
                   onHiring={() => {
                     setMessage(null)
                     setOpen(open && 'hiring' in open ? null : { hiring: true })

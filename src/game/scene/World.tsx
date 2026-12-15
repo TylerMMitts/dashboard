@@ -1,6 +1,7 @@
 import { Fragment, memo, useMemo, type ReactNode } from 'react'
 import { PALETTE } from '../logic/catalog'
 import { coverage, itemInfo } from '../logic/items'
+import { hasLines } from '../logic/factory'
 import { isFlying } from '../logic/planes'
 import { signOffers, upgradeInfo } from '../logic/rules'
 import { nextGate } from '../logic/story'
@@ -76,6 +77,8 @@ export interface WorldProps {
   onBench?: () => void
   /** Tapping the hiring board on the shop's door wall. */
   onHiring?: () => void
+  /** Tapping the Factory Floor, once it's bought. */
+  onFactory?: () => void
   /** Design mode: the shop is opened up, and one item can be highlighted. */
   designing?: { selectedId: string | null; problem: boolean }
 }
@@ -83,7 +86,7 @@ export interface WorldProps {
 const move = (x: number, y: number, z = 0) => `translate(${toScreen(x, y, z).join(' ')})`
 
 /** Everything in the world, in drawing order: flat things, then standing things from back to front. */
-export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, onPlane, onSign, onBench, onHiring, designing }: WorldProps) {
+export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, onPlane, onSign, onBench, onHiring, onFactory, designing }: WorldProps) {
   const standing = useMemo(() => buildings(save.upgrades), [save.upgrades])
   const shop = standing[0]!
   const placed = save.items.filter((i) => i.at)
@@ -224,7 +227,15 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold,
   }
   things.push({ key: 'recycling-bin', rect: RECYCLING_BIN, draw: <Tappable label="Recycling bin: turn notes into coins" onTap={onBin}><RecyclingBin /></Tappable> })
   if (save.upgrades.includes('second-counter')) things.push({ key: 'stall', rect: STALL, draw: <SecondCounter {...coatColors(save, 'second-counter')} /> })
-  if (save.story.act > 1) things.push({ key: 'across', rect: ACROSS, draw: <AcrossTheRoad state={rivalState(save)} lines={save.lines.length} running={save.lines.some((l) => l.on)} /> })
+  if (save.story.act > 1) {
+    const across = <AcrossTheRoad state={rivalState(save)} lines={save.lines.length} running={save.lines.some((l) => l.on)} />
+    const tappable = hasLines(save) && onFactory
+    things.push({
+      key: 'across',
+      rect: ACROSS,
+      draw: tappable ? <Tappable label="Factory Floor: factory lines" onTap={onFactory}>{across}</Tappable> : across,
+    })
+  }
   if (save.upgrades.includes('open-sign')) things.push({ key: 'pet-shop', rect: PET_SHOP_LOT, draw: <PetShop /> })
   const outside = placed.filter((i) => !indoors(i))
 
