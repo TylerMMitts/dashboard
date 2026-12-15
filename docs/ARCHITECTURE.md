@@ -36,6 +36,13 @@ src/
     useClaude.ts         live read hooks
     InboxTray.tsx        draggable inbox: FullCalendar's Draggable on the Calendar, its own pointer drag elsewhere
     SendForm.tsx         day and time picker for sending to the calendar
+  papers/
+    types.ts             Paper, Highlight, PaperFolder, PaperFile
+    repo.ts              EVERY Grad School write; PDF check, tags, search, folders, highlights
+    usePapers.ts         live read hooks (the file is read only for the open paper)
+    PaperBrowser.tsx     folder cards, filters by status and tag, paper list, PDF drop
+    PaperPage.tsx        one paper: details, summary, viewer tools, margin notes
+    PdfViewer.tsx        pdf.js pages drawn near the screen, highlight boxes, drawing new ones
   notes/
     types.ts             Note, Folder, Setting
     style.ts             NoteStyle schema, defaults, presets, fonts, styleVars(), contrast checks
@@ -107,7 +114,7 @@ src/
 Tests sit beside the code as `*.test.ts`. Storage tests, including the v1 → v2 migration, run
 against `fake-indexeddb`.
 
-Planned folders: `src/claude/`, `src/grad/`.
+Grad School code is in `src/papers/`.
 
 `src/game/` and the dashboard folders (`calendar/`, `notes/`) never import each other. `src/tabs/` may use both, which is how
 the Dashboard shows the shop and the bonus message.
@@ -185,7 +192,9 @@ One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `
 | `game` | Built, v3; kept planes and story in v4; placed items and six-part planes in v5 | one row, `save`: the `GameSave` in `game/logic/types.ts` |
 | `rewards` | Built, v3 | key and time of every payout, so nothing pays twice |
 | `claudeItems` | Built, v6 | projects, saved chats and inbox items, indexed by `kind`. Links are stored only if http(s) |
-| `papers` | Step 12 | paper metadata, notes, and PDF blobs |
+| `papers` | Built, v7 | `Paper`: title, authors, year, tags, status, folderId, summary, url, file info, highlights (page + rect in fractions) |
+| `paperFolders` | Built, v7 | id, name, parentId (one level, like Notes) |
+| `paperFiles` | Built, v7 | paperId and the PDF `Blob`; apart so lists never load files |
 
 **Inbox drops:** an element with `data-inbox-drop="YYYY-MM-DD"` accepts inbox items dragged from an `InboxTray` in `own` mode
 (the Dashboard's task list uses it). The calendar folder doesn't know about the Claude hub; `claude/` may use the calendar's repo.

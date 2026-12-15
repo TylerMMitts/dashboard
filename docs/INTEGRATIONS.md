@@ -4,7 +4,7 @@
 |---|---|---|
 | Canvas LMS | 13 | Not yet implemented |
 | Claude hub | 11 | Built, manual only (no sync) |
-| Grad School PDFs | 12 | Not yet implemented |
+| Grad School PDFs | 12 | Built, local only |
 
 ## Canvas LMS
 
@@ -23,6 +23,7 @@
 
 ## Grad School PDFs
 
-- **Plan:** store PDF files in IndexedDB and display them with `react-pdf` if practical; otherwise metadata, notes and an
-  external viewer link.
-- **No outside service needed.** Highlighting on the page is the uncertain part and may become a follow-up.
+- **Built:** PDFs are stored in IndexedDB (`paperFiles`) and drawn with `pdfjs-dist`, loaded only when a paper opens. Every PDF
+  can also be opened in the browser's own viewer in a new tab.
+- **No outside service.** pdf.js runs its worker from our own build; nothing is uploaded.
+- **Follow-up:** highlighting selected text (needs pdf.js's text layer) and searching inside PDFs.

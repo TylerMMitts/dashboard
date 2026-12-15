@@ -29,14 +29,16 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
   in waiting notes at once, and four yearly seasonal events that sell special decorations.
 - **Step 11:** the Claude tab, kept by hand: projects, saved chats and an inbox. Inbox items drag onto the Calendar (a day or a
   time) or onto today's tasks on the Dashboard; anything can also be sent with a day and time picker.
+- **Step 12:** the Grad School tab: papers in folders with tags, authors, year, reading status, a summary and a link; PDFs
+  stored in the browser and shown with pdf.js; box highlights in four colors with margin notes.
 
 ## In Progress
 
-- Nothing. Step 11 is waiting for the user's review.
+- Nothing. Step 12 is waiting for the user's review.
 
 ## Next
 
-- **Step 12:** the Grad School tab: papers with PDFs, notes and highlights.
+- **Step 13:** Canvas sync. Needs the user's school Canvas URL and a personal access token, and a CORS proxy (INTEGRATIONS).
 
 ## Blocked
 
@@ -61,7 +63,9 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 - Can't edit a single day of a repeating event, and events can't cross midnight. Deliberate limits for now.
 - Repeats can end on a date, but not "after N times".
 - Notes are plain text, and deleting a note is permanent (no Trash for notes).
-- The Grad School tab is a placeholder that lists what's coming.
+- Grad School highlights are boxes drawn over the page, not selected text, and PDF text can't be selected or searched. Search
+  covers titles, authors, tags, summaries and margin notes only. Replacing a PDF deletes its highlights.
+- PDFs live in this browser only, like everything else, so a big library uses browser storage (100 MB limit per file).
 - The Claude tab can't read claude.ai: projects and chats are added by hand (INTEGRATIONS). Its items can't be edited after
   saving, only moved between projects, deleted, or re-added.
 - Dragging the inbox onto the Dashboard only works for today's tasks. On the Calendar, drag in the month, week or day view.

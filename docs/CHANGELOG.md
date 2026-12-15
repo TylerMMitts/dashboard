@@ -2,6 +2,13 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 12: the Grad School tab
+
+- Added the Grad School tab: papers in folders with tags, authors, year, reading status, a summary and a link.
+- PDFs can be added with a button or dropped on the page, and are shown page by page with zoom.
+- Added box highlights in four colors, each with a margin note, listed in reading order.
+- Added the `pdfjs-dist` dependency and database version 7.
+
 ## 2026-12-14 — Step 11: the Claude tab
 
 - Added the Claude tab: projects with saved chats and snippets, and an inbox for things to do later. Everything is added by hand.

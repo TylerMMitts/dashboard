@@ -167,7 +167,7 @@ export function NotesBrowser({
 }
 
 /** A drawn folder. Papers peek out when it holds notes, in the color its new notes will have. */
-function FolderIcon({ paper, empty }: { paper: string; empty: boolean }) {
+export function FolderIcon({ paper, empty }: { paper: string; empty: boolean }) {
   return (
     <svg
       viewBox="0 0 120 88"
@@ -186,7 +186,7 @@ function FolderIcon({ paper, empty }: { paper: string; empty: boolean }) {
   )
 }
 
-function FolderNameForm({
+export function FolderNameForm({
   label,
   initial,
   onSave,

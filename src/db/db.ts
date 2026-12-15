@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { CalendarItem, Completion } from '../calendar/types'
 import type { ClaudeItem } from '../claude/types'
+import type { Paper, PaperFile, PaperFolder } from '../papers/types'
 import { toV4, toV5, type SaveV3, type SaveV4 } from '../game/logic/migrate'
 import type { GameSave, Reward } from '../game/logic/types'
 import type { Ink } from '../notes/ink'
@@ -20,6 +21,9 @@ export const db = new Dexie('paper-trail') as Dexie & {
   game: EntityTable<GameSave, 'id'>
   rewards: EntityTable<Reward, 'key'>
   claudeItems: EntityTable<ClaudeItem, 'id'>
+  papers: EntityTable<Paper, 'id'>
+  paperFolders: EntityTable<PaperFolder, 'id'>
+  paperFiles: EntityTable<PaperFile, 'paperId'>
 }
 
 db.version(1).stores({
@@ -73,4 +77,11 @@ db.version(5).upgrade((tx) =>
 // v6: the Claude hub's projects, chats and inbox.
 db.version(6).stores({
   claudeItems: 'id, kind',
+})
+
+// v7: Grad School papers, their folders, and their PDFs (kept apart so lists never load files).
+db.version(7).stores({
+  papers: 'id, folderId, updatedAt',
+  paperFolders: 'id',
+  paperFiles: 'paperId',
 })

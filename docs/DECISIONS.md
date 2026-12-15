@@ -293,3 +293,12 @@ with FullCalendar's `Draggable`, which is already installed and handles touch. O
 today's tasks. Every item also has buttons, so dragging is never required. Only http(s) links are saved.
 **Consequences:** No new dependency. A dropped item makes an ordinary calendar task, so finishing it earns a sticky note like any
 other. The inbox item stays until marked done, and shows where it was sent.
+
+## 2026-12-14 — PDFs with pdfjs-dist directly, and box highlights
+
+**Context:** The spec suggests react-pdf "if feasible" for the Grad School tab, with highlights or margin comments at minimum.
+**Decision:** Depend on `pdfjs-dist` (6.5), the engine react-pdf wraps, instead of react-pdf: one package instead of nine, and we
+need page sizes and our own overlay anyway. It is imported only when a paper opens, so other tabs don't load it. Highlights are
+boxes drawn over a page (stored as fractions of the page), each with a color and an optional margin note.
+**Consequences:** Works the same with a mouse, finger or pen, and at any zoom. Text can't be selected; text highlights are a
+follow-up. `pdfjs-dist` declares Node 22.13+, so installing on older Node prints an engine warning; the app itself is unaffected.

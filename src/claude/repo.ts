@@ -1,3 +1,4 @@
+import { safeUrl } from '../app/safeUrl'
 import { parseDay } from '../calendar/dates'
 import { blankFields, createItem } from '../calendar/repo'
 import type { DayString, TimeString } from '../calendar/types'
@@ -7,23 +8,13 @@ import type { ClaudeChat, ClaudeProject, InboxItem } from './types'
 
 /** Every write to the Claude hub. Views read with the hooks in useClaude.ts. */
 
+export { safeUrl }
+
 export const MAX_TITLE = 120
 
 /** "today", or a short date like "Wed, Dec 16". */
 export const dayText = (date: DayString, today: DayString) =>
   date === today ? 'today' : parseDay(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
-
-/** The link, if it's a web address that's safe to open; '' otherwise. Blocks javascript: and the like. */
-export function safeUrl(text: string): string {
-  const trimmed = text.trim()
-  if (!trimmed) return ''
-  try {
-    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : ''
-  } catch {
-    return ''
-  }
-}
 
 /** Splits pasted text into a title (its first line), the rest, and the first link in it. */
 export function readSnippet(pasted: string): { title: string; text: string; url: string } {
