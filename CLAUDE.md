@@ -7,8 +7,9 @@ no backend, all data stays in the browser.
 
 ## Current state
 
-- **Current step:** Step 13 (Canvas sync through a dev-server pass-through) is done, plus a calendar-feed way to connect (the user's school greys out tokens), waiting for a first real sync.
-- **Next step:** Step 14: polish (responsive/touch tuning, README).
+- **Current step:** All 14 steps are done (step 14: touch/responsive pass, pinch zoom in the designer, README). Waiting
+  for the user's review and a first real Canvas sync.
+- **Next step:** None planned. Ask the user; STATUS lists stubs and a missing backup/export.
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test

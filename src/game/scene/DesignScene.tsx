@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { itemInfo, nudgeItem, placeItem, whyNot } from '../logic/items'
 import type { GameSave, Item, Spot } from '../logic/types'
 import { shopRect, WORLD } from '../logic/world'
@@ -12,6 +12,10 @@ export interface Camera {
   y: number
   zoom: number
 }
+
+/** The zoom buttons' steps. Pinching and Ctrl+scroll zoom freely between the first and last. */
+export const ZOOMS = [0.6, 0.85, 1.15, 1.5]
+const clampZoom = (zoom: number) => Math.min(ZOOMS.at(-1)!, Math.max(ZOOMS[0]!, zoom))
 
 /** How far a finger may slip and still count as a tap, in screen pixels. */
 const SLIP = 7
@@ -52,7 +56,12 @@ export function DesignScene({
   onMessage: (message: string | null) => void
 }) {
   const cameraGroup = useRef<SVGGElement>(null)
+  const svg = useRef<SVGSVGElement>(null)
   const gesture = useRef<Gesture | null>(null)
+  /** Every finger on the scene, for pinching. */
+  const fingers = useRef(new Map<number, { x: number; y: number }>())
+  /** Two fingers down: the zoom and finger distance when the pinch began. Stays until every finger is up. */
+  const pinch = useRef<{ zoom: number; distance: number } | null>(null)
   /** An item being dragged. After the drop it stays here until the save has caught up. */
   const [drag, setDrag] = useState<{ id: string; at: Spot; droppedOn: Item[] | null } | null>(null)
   const shown = drag && (drag.droppedOn === null || drag.droppedOn === save.items) ? drag : null
@@ -82,8 +91,22 @@ export function DesignScene({
     void play((s) => placeItem(s, item.id, at))
   }
 
+  const spread = () => {
+    const [a, b] = [...fingers.current.values()]
+    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
+  }
+
   function onPointerDown(event: PointerEvent<SVGSVGElement>) {
-    if (gesture.current || event.button !== 0) return
+    if (event.pointerType === 'touch') fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (fingers.current.size === 2) {
+      // A second finger turns whatever the first was doing into a pinch.
+      event.currentTarget.setPointerCapture(event.pointerId)
+      gesture.current = null
+      setDrag(null)
+      pinch.current = { zoom: camera.zoom, distance: Math.max(1, spread()) }
+      return
+    }
+    if (pinch.current || gesture.current || event.button !== 0) return
     const point = toWorld(cameraGroup.current, event)
     const id = (event.target as Element).closest('[data-item]')?.getAttribute('data-item')
     const item = save.items.find((i) => i.id === id) ?? null
@@ -101,6 +124,11 @@ export function DesignScene({
   }
 
   function onPointerMove(event: PointerEvent<SVGSVGElement>) {
+    if (fingers.current.has(event.pointerId)) fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (pinch.current) {
+      if (fingers.current.size === 2) onCamera(within({ ...camera, zoom: clampZoom((pinch.current.zoom * spread()) / pinch.current.distance) }))
+      return
+    }
     const g = gesture.current
     if (g?.pointer !== event.pointerId) return
     const dx = event.clientX - g.start.clientX
@@ -118,6 +146,11 @@ export function DesignScene({
   }
 
   function onPointerUp(event: PointerEvent<SVGSVGElement>) {
+    fingers.current.delete(event.pointerId)
+    if (pinch.current) {
+      if (fingers.current.size === 0) pinch.current = null
+      return
+    }
     const g = gesture.current
     if (g?.pointer !== event.pointerId) return
     gesture.current = null
@@ -132,10 +165,27 @@ export function DesignScene({
     if (selected && point) drop(selected, spotAt(selected, point.x, point.y))
   }
 
-  function onPointerCancel() {
+  function onPointerCancel(event: PointerEvent<SVGSVGElement>) {
+    fingers.current.delete(event.pointerId)
+    if (fingers.current.size === 0) pinch.current = null
     gesture.current = null
     setDrag(null)
   }
+
+  // Ctrl+scroll, and a trackpad pinch (which browsers send as Ctrl+scroll), zoom the scene instead of the page. React's
+  // wheel handler can't stop the page from zooming, so this one is added by hand.
+  const onWheel = useEffectEvent((event: WheelEvent) => {
+    if (!event.ctrlKey) return
+    event.preventDefault()
+    onCamera(within({ ...camera, zoom: clampZoom(camera.zoom * Math.exp(-event.deltaY / 200)) }))
+  })
+  useEffect(() => {
+    const el = svg.current
+    if (!el) return
+    const listener = (event: WheelEvent) => onWheel(event)
+    el.addEventListener('wheel', listener, { passive: false })
+    return () => el.removeEventListener('wheel', listener)
+  }, [])
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') onSelect(null)
@@ -148,12 +198,13 @@ export function DesignScene({
 
   return (
     <svg
+      ref={svg}
       viewBox={`0 0 ${VIEW.width} ${VIEW.height}`}
       preserveAspectRatio="xMidYMid slice"
       className="scene designing h-full w-full"
       tabIndex={0}
       role="application"
-      aria-label="Shop designer. Arrow keys move the chosen item, or the view if nothing is chosen."
+      aria-label="Shop designer. Arrow keys move the chosen item, or the view if nothing is chosen. Pinch or Ctrl+scroll to zoom."
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}

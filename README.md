@@ -3,8 +3,17 @@
 A hand-drawn personal dashboard for desktop and tablet. Finishing real tasks fuels a small game about Milo, a stick
 figure running a paper shop. Everything is stored in your browser; there is no server or account.
 
-**Early days:** the calendar, task list, notes and the basic game loop work. So do the story, walk-in
-buildings, the shop designer, employees, factory lines and endless mode, a Claude tab kept by hand, a Grad School tab for papers, and Canvas sync. Final polish comes next.
+All 14 build steps are done. What's stubbed or limited is listed below and in [docs/STATUS.md](docs/STATUS.md).
+
+## How it fits together
+
+Tick off a task on the Dashboard or Calendar and a sticky note drops into the game. Milo (you name the character when the
+game starts) collects notes, folds them into paper planes, and flies deliveries for Paper Coins, which buy the next part of
+the shop and the story. Notes only come from real tasks, so the game moves exactly as fast as your actual work.
+
+The dashboard and the game never import each other's code. They talk through one small event bus
+(`src/events/bus.ts`): a ticked task sends `task:completed`, and the game's bridge turns it into a note. See "Event bus" in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Setup
 
@@ -16,13 +25,31 @@ npm run dev
 ```
 
 Then open http://localhost:5173. `npm run check` runs lint, tests and a production build. The build goes to `dist/` and
-works on any static host.
+works on any static host (without Canvas sync, see below).
+
+### On a tablet
+
+Start the server so other devices on your home network can reach it, then open the "Network" address it prints on the
+tablet:
+
+```
+npm run dev -- --host
+```
+
+The layout switches to a bottom tab bar on narrow screens, everything can be tapped with a finger, handwritten notes work
+with a pen, and the shop designer zooms with a pinch. Each device and each browser keeps **its own separate data**: what you
+add on the tablet doesn't show on the computer.
+
+### Your data
+
+Everything lives in this browser's storage (IndexedDB) for this exact address, host and port together, which is why the port is fixed. Clearing the
+browser's site data deletes it, and there's no export or backup yet.
 
 ## Live vs. stubbed
 
 | Feature | State |
 |---|---|
-| Tabs, sketch look, responsive layout | Live |
+| Tabs, sketch look, responsive and touch layout | Live |
 | Dashboard | Live: task list, counts, and a view of the shop |
 | Calendar | Live: month/week/day, flexible repeats, checkboxes |
 | Unfinished | Live: past unticked tasks, and a Trash |
@@ -30,7 +57,8 @@ works on any static host.
 | Game | Live: story, upgradeable planes, deliveries, walk-in buildings, shop designer, employees, factory lines, endless mode with a daily board, museum and seasonal events |
 | Claude | Live, by hand: projects, saved chats, an inbox that drags onto the calendar. No claude.ai sync |
 | Grad School | Live: papers in folders with tags and status, PDFs with highlights and margin notes |
-| Canvas sync | Live while running `npm run dev` or `npm run preview`; not yet tried on a real school |
+| Canvas sync | Live while running `npm run dev` or `npm run preview`, with an access token or the calendar feed; not yet tried on a real school |
+| Backup / export | Not built |
 
 Progress: [docs/STATUS.md](docs/STATUS.md). Integration details: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
@@ -48,5 +76,5 @@ directly. A copy on a static host can't sync (see docs/INTEGRATIONS.md).
 
 ## Game layers and camera
 
-The scene is SVG: a ground layer, then everything else drawn from back to front, with a camera that follows Milo. Roofs and near
-walls fade when he walks into a building. Details: "Isometric scene and camera" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+The scene is SVG: a ground layer, then everything else drawn from back to front, with a camera that follows the character.
+Roofs and near walls fade when the character walks into a building. The shop designer uses the same scene with the roof off. Details: "Isometric scene and camera" in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

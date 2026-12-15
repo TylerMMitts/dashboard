@@ -93,7 +93,7 @@ src/
     scene/iso.ts         tile ↔ pixel math, hand-drawn lines
     scene/World.tsx      draws the whole world in order; shared by the three scenes below
     scene/Scene.tsx      live scene (camera, animation loop) and the Dashboard's still one
-    scene/DesignScene.tsx design mode: dragging, tapping, panning, arrow keys
+    scene/DesignScene.tsx design mode: dragging, tapping, panning, pinch and Ctrl+scroll zoom, arrow keys
     scene/crew.ts        where employees walk (for show only)
     scene/order.ts       back-to-front drawing order
     scene/shapes.tsx     boxes, drums, faces and lines in tile space

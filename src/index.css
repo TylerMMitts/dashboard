@@ -516,7 +516,7 @@ body::after {
 .crumb {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 44px;
   text-decoration: underline;
   text-underline-offset: 4px;
 }

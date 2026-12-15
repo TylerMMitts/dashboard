@@ -2,6 +2,13 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 14: polish
+
+- Checked every tab at phone, tablet and desktop widths with sample data; nothing scrolls sideways.
+- Folding sections, standalone links and breadcrumbs grew to a 44 px tap height.
+- The shop designer zooms with a two-finger pinch, or Ctrl+scroll and trackpad pinch on a computer.
+- README finished: how the dashboard and game connect, using it on a tablet, and where data lives.
+
 ## 2026-12-14 — Canvas calendar feed
 
 - **Requirement change (user):** the user's school turns off access tokens, so Canvas can also connect with the Calendar Feed address.

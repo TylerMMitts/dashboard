@@ -69,7 +69,7 @@ function Inbox() {
       <p className="mt-3 text-base text-pencil">Items can also be dragged onto the Calendar or onto today's tasks on the Dashboard.</p>
       {done.length > 0 && (
         <details className="mt-4">
-          <summary className="cursor-pointer">Done ({done.length})</summary>
+          <summary className="min-h-11 cursor-pointer content-center">Done ({done.length})</summary>
           <ul className="mt-2 grid gap-2">
             {done.map((item) => (
               <li key={item.id} className="flex flex-wrap items-center gap-2 is-done">
@@ -157,7 +157,7 @@ function ProjectBox({ project, projects, chats }: { project: ClaudeProject | nul
   const title = project?.name ?? 'Chats outside a project'
   return (
     <details className="border-t border-ink/20 pt-2" open={!project || undefined}>
-      <summary className="cursor-pointer text-xl">
+      <summary className="min-h-11 cursor-pointer content-center text-xl">
         {title} <span className="text-base text-pencil">({chats.length})</span>
       </summary>
       <div className="mt-2 grid gap-2 pl-2">
@@ -281,7 +281,7 @@ function Clamp({ text }: { text: string }) {
 function Link({ url, label = 'Open the link' }: { url: string; label?: string }): ReactNode {
   if (!url) return null
   return (
-    <a className="text-base underline" href={url} target="_blank" rel="noopener noreferrer">
+    <a className="inline-flex min-h-11 items-center gap-1 text-base underline" href={url} target="_blank" rel="noopener noreferrer">
       {label} <span className="text-pencil">({new URL(url).hostname})</span>
     </a>
   )

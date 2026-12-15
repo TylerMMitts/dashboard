@@ -34,7 +34,7 @@ import { shopRect } from './logic/world'
 import { endsOn, EVENT_ITEMS, eventOn } from './logic/events'
 import { useWorkday } from './staffClock'
 import { play } from './save'
-import { DesignScene, type Camera } from './scene/DesignScene'
+import { DesignScene, ZOOMS, type Camera } from './scene/DesignScene'
 import { toScreen } from './scene/iso'
 import { ItemIcon } from './scene/items'
 import { StyleSample } from './scene/patterns'
@@ -47,7 +47,6 @@ const AISLES: [Aisle, string][] = [
   ['outside', 'Outside'],
 ]
 
-const ZOOMS = [0.6, 0.85, 1.15, 1.5]
 
 /** Replaces the game screen while the player arranges the shop. */
 export function Design({ save, onDone }: { save: GameSave; onDone: () => void }) {
@@ -60,7 +59,9 @@ export function Design({ save, onDone }: { save: GameSave; onDone: () => void })
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const selected = save.items.find((i) => i.id === selectedId)
-  const zoomStep = ZOOMS.indexOf(camera.zoom)
+  // Pinching can leave the zoom between steps, so the buttons go to the next step either way.
+  const zoomOut = ZOOMS.filter((z) => z < camera.zoom - 0.01).at(-1)
+  const zoomIn = ZOOMS.find((z) => z > camera.zoom + 0.01)
 
   /** Choose an item, and look at it if it's out of view. */
   function choose(item: Item) {
@@ -98,14 +99,14 @@ export function Design({ save, onDone }: { save: GameSave; onDone: () => void })
           <button className="btn btn-main" onClick={onDone}>
             Done
           </button>
-          <button className="btn px-4" aria-label="Zoom out" disabled={zoomStep <= 0} onClick={() => setCamera({ ...camera, zoom: ZOOMS[zoomStep - 1]! })}>
+          <button className="btn px-4" aria-label="Zoom out" disabled={zoomOut === undefined} onClick={() => zoomOut && setCamera({ ...camera, zoom: zoomOut })}>
             −
           </button>
-          <button className="btn px-4" aria-label="Zoom in" disabled={zoomStep >= ZOOMS.length - 1} onClick={() => setCamera({ ...camera, zoom: ZOOMS[zoomStep + 1]! })}>
+          <button className="btn px-4" aria-label="Zoom in" disabled={zoomIn === undefined} onClick={() => zoomIn && setCamera({ ...camera, zoom: zoomIn })}>
             +
           </button>
           <p className="min-w-48 flex-1" role="status">
-            {message ?? (selected ? 'Drag it, or tap where it should go.' : 'Tap something to change it. Drag the ground to look around.')}
+            {message ?? (selected ? 'Drag it, or tap where it should go.' : 'Tap something to change it. Drag the ground to look around, pinch to zoom.')}
           </p>
         </div>
         {selected && (

@@ -36,14 +36,18 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
   ticks them once submitted. Requests go through a pass-through in the dev and preview servers.
 - **After step 13 (user request):** the user's school greys out access tokens, so Canvas can also connect with the private
   Calendar Feed address. Same blue tasks, but nothing is ticked automatically (the feed has no submissions).
+- **Step 14:** polish. Every tab was checked at phone (375), tablet (1024) and desktop (1440) widths with sample data: no
+  sideways scrolling anywhere. Tap targets that were under 44 px (folding sections, standalone links, breadcrumbs) were
+  enlarged; tick boxes already had a padded tap area. The shop designer now zooms with a pinch or Ctrl+scroll. README
+  finished: how it fits together, tablet use, where data lives.
 
 ## In Progress
 
-- Nothing. Step 13 is waiting for the user's review.
+- Nothing. All 14 build steps are done; waiting for the user's review and a first real Canvas sync.
 
 ## Next
 
-- **Step 14:** polish: responsive and touch tuning, README.
+- No build steps left. Candidates for later, only if the user asks: a backup/export, and anything in Stubbed below.
 
 ## Blocked
 
@@ -62,7 +66,6 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 - Factory lines and the plane maker share the free plane spaces, first come first served.
 - Employees work only while the app is open and in front. There is one of each job, and they can't be let go, only given days off.
 - The workshop, paint shop and hangars can be entered but have fixed furniture; only Milo's shop and land can be decorated.
-- Design mode zooms with buttons only, not by pinching.
 - Handwriting isn't searchable, and strokes can be erased but not selected or moved.
 - Canvas sync has only been tested against a pretend Canvas, never the user's school. It works only while the app runs with
   `npm run dev` or `npm run preview`; a static build has no pass-through (INTEGRATIONS).
@@ -73,6 +76,7 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 - Can't edit a single day of a repeating event, and events can't cross midnight. Deliberate limits for now.
 - Repeats can end on a date, but not "after N times".
 - Notes are plain text, and deleting a note is permanent (no Trash for notes).
+- No backup or export: clearing the browser's site data deletes everything, and each device keeps its own data.
 - Grad School highlights are boxes drawn over the page, not selected text, and PDF text can't be selected or searched. Search
   covers titles, authors, tags, summaries and margin notes only. Replacing a PDF deletes its highlights.
 - PDFs live in this browser only, like everything else, so a big library uses browser storage (100 MB limit per file).

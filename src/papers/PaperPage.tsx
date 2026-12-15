@@ -279,7 +279,7 @@ function Details({ paper, folders }: { paper: Paper; folders: PaperFolder[] }) {
         </label>
         <SavedField label="Link (journal page, DOI, arXiv)" initial={paper.url} placeholder="https://doi.org/…" inputMode="url" onSave={(url) => updatePaper(paper.id, { url })} />
         {paper.url && (
-          <a className="text-base underline" href={paper.url} target="_blank" rel="noopener noreferrer">
+          <a className="self-start inline-flex min-h-11 items-center gap-1 text-base underline" href={paper.url} target="_blank" rel="noopener noreferrer">
             Open the link <span className="text-pencil">({new URL(paper.url).hostname})</span>
           </a>
         )}

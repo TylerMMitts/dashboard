@@ -157,7 +157,7 @@ export function CalendarTab() {
       <div className={waiting > 0 ? 'grid gap-4 lg:grid-cols-[1fr_16rem]' : ''}>
       {waiting > 0 && (
         <details className="sketch bg-sheet p-3 lg:order-2 lg:self-start" open>
-          <summary className="cursor-pointer text-xl">Inbox ({waiting})</summary>
+          <summary className="min-h-11 cursor-pointer content-center text-xl">Inbox ({waiting})</summary>
           <div className="mt-2">
             <InboxTray mode="calendar" today={today} />
           </div>
@@ -212,7 +212,7 @@ export function CalendarTab() {
       </div>
       </div>
       <details className="sketch mt-4 bg-sheet p-4" open={canvasOpen}>
-        <summary className="cursor-pointer text-xl">Canvas</summary>
+        <summary className="min-h-11 cursor-pointer content-center text-xl">Canvas</summary>
         <div className="mt-3">
           <CanvasPanel />
         </div>
