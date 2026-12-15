@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 import type { CalendarItem, Completion } from '../calendar/types'
+import type { ClaudeItem } from '../claude/types'
 import { toV4, toV5, type SaveV3, type SaveV4 } from '../game/logic/migrate'
 import type { GameSave, Reward } from '../game/logic/types'
 import type { Ink } from '../notes/ink'
@@ -18,6 +19,7 @@ export const db = new Dexie('paper-trail') as Dexie & {
   ink: EntityTable<Ink, 'noteId'>
   game: EntityTable<GameSave, 'id'>
   rewards: EntityTable<Reward, 'key'>
+  claudeItems: EntityTable<ClaudeItem, 'id'>
 }
 
 db.version(1).stores({
@@ -67,3 +69,8 @@ db.version(5).upgrade((tx) =>
       ref.value = toV5(save)
     }),
 )
+
+// v6: the Claude hub's projects, chats and inbox.
+db.version(6).stores({
+  claudeItems: 'id, kind',
+})

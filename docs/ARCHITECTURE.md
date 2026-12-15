@@ -30,6 +30,12 @@ src/
     EventEditor.tsx      create / edit / delete dialog
     DoneCheckbox.tsx     tick box for one occurrence
     TodayTasks.tsx       the Dashboard's checklist
+  claude/
+    types.ts             ClaudeProject, ClaudeChat, InboxItem (one table, told apart by `kind`)
+    repo.ts              EVERY Claude hub write; safeUrl(), readSnippet(), sendToCalendar()
+    useClaude.ts         live read hooks
+    InboxTray.tsx        draggable inbox: FullCalendar's Draggable on the Calendar, its own pointer drag elsewhere
+    SendForm.tsx         day and time picker for sending to the calendar
   notes/
     types.ts             Note, Folder, Setting
     style.ts             NoteStyle schema, defaults, presets, fonts, styleVars(), contrast checks
@@ -178,8 +184,11 @@ One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `
 | `ink` | Built, v3 | one row per handwritten note: noteId, layout width, strokes |
 | `game` | Built, v3; kept planes and story in v4; placed items and six-part planes in v5 | one row, `save`: the `GameSave` in `game/logic/types.ts` |
 | `rewards` | Built, v3 | key and time of every payout, so nothing pays twice |
-| `claudeItems` | Step 11 | manual projects, links and inbox items |
+| `claudeItems` | Built, v6 | projects, saved chats and inbox items, indexed by `kind`. Links are stored only if http(s) |
 | `papers` | Step 12 | paper metadata, notes, and PDF blobs |
+
+**Inbox drops:** an element with `data-inbox-drop="YYYY-MM-DD"` accepts inbox items dragged from an `InboxTray` in `own` mode
+(the Dashboard's task list uses it). The calendar folder doesn't know about the Claude hub; `claude/` may use the calendar's repo.
 
 ## Note-style schema (Built)
 

@@ -1,4 +1,6 @@
 import { TodayTasks } from '../calendar/TodayTasks'
+import { InboxTray } from '../claude/InboxTray'
+import { useInbox } from '../claude/useClaude'
 import { parseDay } from '../calendar/dates'
 import { useDoneCounts, useToday } from '../calendar/useCalendar'
 import { ALL_DONE_BONUS } from '../game/logic/catalog'
@@ -13,6 +15,7 @@ export function DashboardTab() {
   const done = useDoneCounts(today)
   const game = useGame()
   const allDone = useAllDonePaid(today)
+  const waiting = useInbox()?.some((i) => !i.doneAt)
 
   return (
     <>
@@ -21,7 +24,9 @@ export function DashboardTab() {
       </h1>
       <div className="grid gap-6 md:grid-cols-2">
         <SketchCard title="Today's tasks">
-          <TodayTasks />
+          <div data-inbox-drop={today} className="-m-2 p-2">
+            <TodayTasks />
+          </div>
           {allDone && (
             <p className="mt-4 bg-sticky px-3 py-1">
               Everything for today is done! The shop got a bonus of {ALL_DONE_BONUS} coins.
@@ -46,6 +51,12 @@ export function DashboardTab() {
             </>
           )}
         </SketchCard>
+
+        {waiting && (
+          <SketchCard title="From the Claude inbox">
+            <InboxTray mode="own" today={today} hideEmpty />
+          </SketchCard>
+        )}
 
         <SketchCard title="Quick stats">
           <dl className="flex flex-wrap gap-x-10 gap-y-3">

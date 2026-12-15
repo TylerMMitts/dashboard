@@ -27,14 +27,16 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 - **Step 9:** part stations and factory lines that fold and upgrade planes. At the user's choice, the spec's six plane tiers were dropped.
 - **Step 10:** endless mode: a daily delivery board with VIP customers, the museum and story journal, a welcome back that brings
   in waiting notes at once, and four yearly seasonal events that sell special decorations.
+- **Step 11:** the Claude tab, kept by hand: projects, saved chats and an inbox. Inbox items drag onto the Calendar (a day or a
+  time) or onto today's tasks on the Dashboard; anything can also be sent with a day and time picker.
 
 ## In Progress
 
-- Nothing. Step 10 is waiting for the user's review.
+- Nothing. Step 11 is waiting for the user's review.
 
 ## Next
 
-- **Step 11:** the Claude tab, as a manual/local version with a drag-and-drop inbox; true sync stubbed.
+- **Step 12:** the Grad School tab: papers with PDFs, notes and highlights.
 
 ## Blocked
 
@@ -59,7 +61,10 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 - Can't edit a single day of a repeating event, and events can't cross midnight. Deliberate limits for now.
 - Repeats can end on a date, but not "after N times".
 - Notes are plain text, and deleting a note is permanent (no Trash for notes).
-- Claude and Grad School tabs are placeholders that list what's coming.
-- Integrations: see [INTEGRATIONS.md](INTEGRATIONS.md). None exist yet.
+- The Grad School tab is a placeholder that lists what's coming.
+- The Claude tab can't read claude.ai: projects and chats are added by hand (INTEGRATIONS). Its items can't be edited after
+  saving, only moved between projects, deleted, or re-added.
+- Dragging the inbox onto the Dashboard only works for today's tasks. On the Calendar, drag in the month, week or day view.
+- Integrations: see [INTEGRATIONS.md](INTEGRATIONS.md). Only the hand-kept Claude hub exists; no outside service is connected.
 - Not tested on a physical tablet, only at emulated sizes with a mouse and simulated pen and
   touch. Try writing with a real pen (pressure, resting palm, finger scrolling), and touch dragging in the calendar and in design mode.

@@ -3,7 +3,7 @@
 | Integration | Build step | Status |
 |---|---|---|
 | Canvas LMS | 13 | Not yet implemented |
-| Claude hub | 11 | Not yet implemented |
+| Claude hub | 11 | Built, manual only (no sync) |
 | Grad School PDFs | 12 | Not yet implemented |
 
 ## Canvas LMS
@@ -16,9 +16,10 @@
 
 ## Claude hub
 
-- **Plan:** a manual, local version. The user adds projects and pastes chat links or snippets.
-- **To make it real:** an official way to list a user's claude.ai projects and chats. None is known to us; check again at
-  step 11. An Anthropic API key doesn't provide this.
+- **Built:** a manual, local version (`src/claude/`). The user adds projects, chat links and snippets, and pastes things into
+  an inbox. Nothing is fetched from claude.ai, and the tab says so.
+- **Stub:** sync with claude.ai. It needs an official way to list a user's projects and chats; none is known to us as of
+  step 11, and an Anthropic API key doesn't provide it. Links are only opened in a new tab.
 
 ## Grad School PDFs
 

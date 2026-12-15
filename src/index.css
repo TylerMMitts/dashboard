@@ -180,6 +180,13 @@ body::after {
 
 /* ---------- Controls. In the components layer so Tailwind classes on an element can override them ---------- */
 @layer components {
+  /* A place an inbox item can be dropped, while one is dragged over it. */
+  .drop-hover {
+    outline: 2px dashed var(--color-ink);
+    outline-offset: 2px;
+    background: rgb(246 224 138 / 0.35);
+  }
+
   .btn,
   .chip {
     display: inline-flex;

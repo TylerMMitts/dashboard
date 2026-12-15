@@ -16,6 +16,9 @@ import { DoneCheckbox } from '../calendar/DoneCheckbox'
 import { EventEditor, type EditorTarget } from '../calendar/EventEditor'
 import { addDays, formatTime, toDay, toTime } from '../calendar/dates'
 import { blankFields, updateItem } from '../calendar/repo'
+import { InboxTray } from '../claude/InboxTray'
+import { sendToCalendar } from '../claude/repo'
+import { useInbox } from '../claude/useClaude'
 import { useOccurrences, useToday, type OccurrenceWithState } from '../calendar/useCalendar'
 
 const PLUGINS = [dayGridPlugin, timeGridPlugin, interactionPlugin, classicThemePlugin]
@@ -100,6 +103,7 @@ export function CalendarTab() {
   const [shown, setShown] = useState({ view: initial.view, title: '', from: today, to: today })
   const [editing, setEditing] = useState<EditorTarget | null>(null)
 
+  const waiting = useInbox()?.filter((i) => !i.doneAt).length ?? 0
   const occurrences = useOccurrences(shown.from, shown.to)
   const events = useMemo(() => occurrences?.map(toEventInput) ?? [], [occurrences])
 
@@ -142,6 +146,15 @@ export function CalendarTab() {
         </button>
       </div>
 
+      <div className={waiting > 0 ? 'grid gap-4 lg:grid-cols-[1fr_16rem]' : ''}>
+      {waiting > 0 && (
+        <details className="sketch bg-sheet p-3 lg:order-2 lg:self-start" open>
+          <summary className="cursor-pointer text-xl">Inbox ({waiting})</summary>
+          <div className="mt-2">
+            <InboxTray mode="calendar" today={today} />
+          </div>
+        </details>
+      )}
       <div className="calendar sketch bg-sheet p-2 sm:p-3">
         <FullCalendar
           controller={controller}
@@ -178,7 +191,17 @@ export function CalendarTab() {
           }}
           eventDrop={saveDrag}
           eventResize={saveDrag}
+          droppable
+          dropAccept="[data-inbox-id]"
+          drop={(info) => {
+            const id = info.draggedEl.dataset.inboxId
+            if (!id) return
+            sendToCalendar(id, toDay(info.date), info.allDay ? null : toTime(info.date)).catch((error: unknown) =>
+              console.error('Could not add the inbox item', error),
+            )
+          }}
         />
+      </div>
       </div>
       <p className="mt-3 text-base text-pencil">
         Canvas assignments aren't connected yet. They arrive in build step 13.

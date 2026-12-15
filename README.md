@@ -4,7 +4,7 @@ A hand-drawn personal dashboard for desktop and tablet. Finishing real tasks fue
 figure running a paper shop. Everything is stored in your browser; there is no server or account.
 
 **Early days:** the calendar, task list, notes and the basic game loop work. So do the story, walk-in
-buildings, the shop designer, employees, factory lines and endless mode. The Claude tab comes next.
+buildings, the shop designer, employees, factory lines and endless mode, and a Claude tab kept by hand. The Grad School tab comes next.
 
 ## Setup
 
@@ -28,7 +28,8 @@ works on any static host.
 | Unfinished | Live: past unticked tasks, and a Trash |
 | Notes | Live: folders, previews, typing or handwriting, per-note styling |
 | Game | Live: story, upgradeable planes, deliveries, walk-in buildings, shop designer, employees, factory lines, endless mode with a daily board, museum and seasonal events |
-| Claude, Grad School | Placeholder |
+| Claude | Live, by hand: projects, saved chats, an inbox that drags onto the calendar. No claude.ai sync |
+| Grad School | Placeholder |
 | Canvas sync | Not built |
 
 Progress: [docs/STATUS.md](docs/STATUS.md). Integration details: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).

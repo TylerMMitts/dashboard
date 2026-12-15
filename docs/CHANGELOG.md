@@ -2,6 +2,12 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 11: the Claude tab
+
+- Added the Claude tab: projects with saved chats and snippets, and an inbox for things to do later. Everything is added by hand.
+- Inbox items can be dragged onto a day or time on the Calendar, or onto today's tasks on the Dashboard, or sent with a picker.
+- Added database version 6 with the `claudeItems` table.
+
 ## 2026-12-14 — Step 10: endless mode
 
 - Added today's delivery board: three customers a day who pay extra, and VIPs who come with reputation. The pilot flies it too.

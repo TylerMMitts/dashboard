@@ -283,3 +283,13 @@ bonus note.
 **Decision:** The board is generated from the day's date; the save only keeps parcels sent today. The 2-second clock records milestone
 days alongside the staff's work.
 **Consequences:** Board jobs can't be shown in advance or carried over. Old saves date their milestones to the first day they open step 10.
+
+## 2026-12-14 — The Claude hub is kept by hand, and its inbox drags with FullCalendar's own tool
+
+**Context:** Step 11 asked for Claude projects and chats plus an inbox to drag onto the calendar. There is no official way to read
+claude.ai projects or chats.
+**Decision:** Projects, chats and inbox items are typed or pasted in and kept in one `claudeItems` table. On the Calendar, items drag
+with FullCalendar's `Draggable`, which is already installed and handles touch. On the Dashboard a small pointer drag drops onto
+today's tasks. Every item also has buttons, so dragging is never required. Only http(s) links are saved.
+**Consequences:** No new dependency. A dropped item makes an ordinary calendar task, so finishing it earns a sticky note like any
+other. The inbox item stays until marked done, and shows where it was sent.

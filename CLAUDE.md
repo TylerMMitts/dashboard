@@ -7,8 +7,8 @@ no backend, all data stays in the browser.
 
 ## Current state
 
-- **Current step:** Step 10 (endless mode: delivery board, VIPs, museum, welcome back, seasonal events) is done and waiting for the user's review.
-- **Next step:** Step 11: the Claude tab (manual/local version and inbox).
+- **Current step:** Step 11 (the Claude tab: projects, chats, an inbox that drags onto the calendar) is done and waiting for the user's review.
+- **Next step:** Step 12: the Grad School tab (papers, PDFs, notes).
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test
