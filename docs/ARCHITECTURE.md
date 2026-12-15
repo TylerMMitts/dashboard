@@ -17,10 +17,13 @@ src/
     tabs.ts              TABS list, TabId type, tabFromHash(), pathFromHash()
     useHashTab.ts        active tab and the path after it, read from the URL hash
     TabBar.tsx           tabs, with a count on Unfinished
+    offline.ts           registers sw.js in built copies, asks to keep storage, the new-version notice
+    DeviceCard.tsx       the Dashboard's backup card
   events/bus.ts          typed event bus (see below)
   db/
     db.ts                the Dexie database and its schema versions
     newId.ts             random ids
+    backup.ts            one-file backups: every table but canvas, PDFs as base64; restore in one transaction
   calendar/
     types.ts             CalendarItem, Repeat, Completion, Occurrence
     dates.ts             day/time string helpers
@@ -194,7 +197,14 @@ DoneCheckbox → repo.setDone() → saved to IndexedDB → emit('task:completed'
 
 ## Persistence schema
 
-One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `src/db/db.ts`.
+One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `src/db/db.ts`. Backups record the version
+and restore rows as they are, so a version that changes existing rows' shape must also convert older backups in
+`restoreBackup` (`src/db/backup.ts`). Kept outside the database, per device: the last backup time and the Canvas Worker
+setting (localStorage).
+
+**Offline copy:** `vite.config.ts` writes `dist/sw.js` with every built file's name. It caches them all on install, serves
+them cache-first (`ignoreVary`), sends every page load to `index.html`, and never touches `/canvas-proxy` or other sites. A
+new build waits until the user presses "Switch now". `npm run dev` never registers it.
 
 | Table | Status | Holds |
 |---|---|---|

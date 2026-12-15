@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { checkPassThrough, newPassKey, passThrough, passThroughUrl, savePassThrough } from './passThrough'
 import { connectCanvas, connectCanvasFeed, forgetCanvas, syncCanvas } from './repo'
 import type { CanvasSettings, SyncReport } from './types'
 import { useCanvasSettings } from './useCanvas'
@@ -8,9 +9,90 @@ export function CanvasPanel() {
   const settings = useCanvasSettings()
   const [changing, setChanging] = useState(false)
   if (settings === undefined) return null
-  if (!settings || changing)
-    return <ConnectForm initial={settings?.origin ?? ''} initialWay={settings?.mode ?? 'token'} onDone={() => setChanging(false)} canCancel={!!settings} />
-  return <Connected settings={settings} onChange={() => setChanging(true)} />
+  return (
+    <>
+      {!settings || changing ? (
+        <ConnectForm initial={settings?.origin ?? ''} initialWay={settings?.mode ?? 'token'} onDone={() => setChanging(false)} canCancel={!!settings} />
+      ) : (
+        <Connected settings={settings} onChange={() => setChanging(true)} />
+      )}
+      <PassThroughSettings />
+    </>
+  )
+}
+
+/** The user's own Cloudflare Worker, for syncing on a tablet or a hosted copy with no computer running the app. */
+function PassThroughSettings() {
+  const [saved, setSaved] = useState(passThrough)
+  const [url, setUrl] = useState(saved?.url ?? '')
+  const [key, setKey] = useState(saved?.key ?? '')
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ text: string; problem?: boolean } | null>(null)
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    const clean = passThroughUrl(url)
+    if (!clean) return setMessage({ text: 'Paste the Worker\'s address, starting with https://.', problem: true })
+    if (key.trim().length < 16) return setMessage({ text: 'The key needs at least 16 characters. Press "Make a key" for one.', problem: true })
+    setBusy(true)
+    const value = { url: clean, key: key.trim() }
+    const problem = await checkPassThrough(value)
+    setBusy(false)
+    if (problem) return setMessage({ text: problem, problem: true })
+    savePassThrough(value)
+    setSaved(value)
+    setUrl(clean)
+    setMessage({ text: 'It works. Canvas requests from this device now go through your pass-through.' })
+  }
+
+  return (
+    <details className="mt-4 border-t border-ink/15 pt-2">
+      <summary className="min-h-11 cursor-pointer content-center">
+        Syncing without a computer{saved ? `: using ${new URL(saved.url).hostname}` : ''}
+      </summary>
+      <form onSubmit={save} className="grid gap-3 pb-2">
+        <p className="text-base text-pencil">
+          On a tablet, or a copy of the app on a web host, there's no computer to pass requests on to Canvas. Your own free
+          Cloudflare Worker can do it instead. It stores nothing. The setup steps are in the project's docs (INTEGRATIONS.md); this
+          setting stays on this device only and isn't in backups.
+        </p>
+        <label className="field">
+          <span>Worker address</span>
+          <input inputMode="url" value={url} placeholder="https://paper-trail-canvas.you.workers.dev" onChange={(e) => setUrl(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Key (the same as PASS_KEY in Cloudflare)</span>
+          <input value={key} autoComplete="off" spellCheck={false} onChange={(e) => setKey(e.target.value)} />
+        </label>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-main" disabled={busy}>
+            {busy ? 'Checking…' : 'Check it and save'}
+          </button>
+          <button type="button" className="btn" onClick={() => setKey(newPassKey())}>
+            Make a key
+          </button>
+          {saved && (
+            <button
+              type="button"
+              className="btn btn-quiet"
+              onClick={() => {
+                savePassThrough(null)
+                setSaved(null)
+                setMessage({ text: "Removed. Canvas requests go to the app's own server again." })
+              }}
+            >
+              Stop using it
+            </button>
+          )}
+        </div>
+        {message && (
+          <p className={`text-base ${message.problem ? 'bg-sticky px-1' : ''}`} role={message.problem ? 'alert' : 'status'}>
+            {message.text}
+          </p>
+        )}
+      </form>
+    </details>
+  )
 }
 
 /** The button in the calendar's toolbar. */

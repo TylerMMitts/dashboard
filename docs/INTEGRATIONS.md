@@ -19,8 +19,20 @@
   preview servers (`vite.config.ts`), passes it to the https Canvas address the page names. GET and `/api/v1/` only, same-origin
   pages only, no redirects followed, nothing stored or logged. Reads `users/self/profile` (to check the token), active
   `courses`, and each course's `assignments` with `include[]=submission`, following Canvas's page links.
-- **Stub:** a deployed (static) copy has no pass-through, and the card says sync needs `npm run dev`/`npm run preview`. To
-  make it real there, deploy the same `canvasProxy()` as a small serverless function the user controls.
+- **Without a computer (built, not yet set up by the user):** an installed copy on a tablet, or one on a static host, has
+  no pass-through of its own. The user's own Cloudflare Worker (`src/canvas/worker.ts`, same `canvasProxy()` rules) does
+  the job; the Canvas card's "Syncing without a computer" setting (`passThrough.ts`, kept in localStorage, never in
+  backups) sends requests there with a key. Free plan: 100,000 requests a day; a sync is a handful. Setup:
+  1. `npm run build:worker`, which writes `dist-worker/canvas-worker.js`.
+  2. Make a free Cloudflare account. Workers & Pages → Create → Worker, name it (e.g. `paper-trail-canvas`), Deploy.
+  3. Edit code: replace everything with the contents of `canvas-worker.js`, then Deploy.
+  4. Settings → Variables and Secrets: `PASS_KEY` as a Secret (press "Make a key" in the app and copy it);
+     `APP_ORIGIN`, the app's address(es), comma-separated, e.g. `https://you.github.io,http://localhost:5173`;
+     `CANVAS_ORIGIN`, the school's Canvas address. Deploy.
+  5. In the app on each device: Calendar → Canvas → "Syncing without a computer": the `….workers.dev` address and the
+     same key → "Check it and save" (calls the Worker's `/check`).
+  It stores and logs nothing, but the token or feed address does pass through Cloudflare's network.
+- **Stub:** without a Worker, a static copy can't sync, and the card says what's needed.
 - **Not verified:** never run against a real Canvas. The first real sync may surface differences (e.g. courses that hide
   assignments are counted and skipped).
 

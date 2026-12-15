@@ -3,6 +3,7 @@ import { toDay } from '../calendar/dates'
 import { db } from '../db/db'
 import { CanvasError, fetchAssignments, fetchFeed, getAll } from './api'
 import { feedAssignments, parseIcs } from './feed'
+import { route } from './passThrough'
 import { canvasOrigin, isFeedPath } from './proxy'
 import { planSync } from './sync'
 import type { CanvasSettings, SyncReport } from './types'
@@ -10,7 +11,7 @@ import type { CanvasSettings, SyncReport } from './types'
 /** Every Canvas write. The token stays in this browser's database and only ever goes to the pass-through. */
 
 /** Checks the connection with Canvas, and saves it only if it works. Returns a message for the user, or null when saved. */
-export async function connectCanvas(address: string, token: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+export async function connectCanvas(address: string, token: string, fetchImpl: typeof fetch = route(fetch)): Promise<string | null> {
   const typed = address.trim()
   const origin = canvasOrigin(/^https?:\/\//i.test(typed) ? typed : `https://${typed}`)
   if (!origin) return 'Type your school\'s Canvas address, like https://school.instructure.com.'
@@ -30,7 +31,7 @@ export async function connectCanvas(address: string, token: string, fetchImpl: t
  * Connects with the private calendar feed address (Canvas → Calendar → Calendar Feed), for schools that turn tokens off.
  * Reads the feed once to check it before saving. Returns a message for the user, or null when saved.
  */
-export async function connectCanvasFeed(address: string, fetchImpl: typeof fetch = fetch): Promise<string | null> {
+export async function connectCanvasFeed(address: string, fetchImpl: typeof fetch = route(fetch)): Promise<string | null> {
   let url: URL
   try {
     url = new URL(address.trim())
@@ -59,7 +60,7 @@ export async function forgetCanvas(): Promise<void> {
 let running: Promise<SyncReport> | null = null
 
 /** Fetches assignments and brings them onto the calendar. Only one sync runs at a time. */
-export function syncCanvas(fetchImpl: typeof fetch = fetch): Promise<SyncReport> {
+export function syncCanvas(fetchImpl: typeof fetch = route(fetch)): Promise<SyncReport> {
   running ??= runSync(fetchImpl).finally(() => (running = null))
   return running
 }

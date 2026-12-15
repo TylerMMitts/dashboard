@@ -1,5 +1,5 @@
 /**
- * The Canvas pass-through, run by Vite's dev and preview servers (vite.config.ts). Browsers can't call Canvas's API from
+ * The Canvas pass-through, run by Vite's dev and preview servers (vite.config.ts) and by the Cloudflare Worker (worker.ts). Browsers can't call Canvas's API from
  * another site (CORS), so the page asks us and we ask Canvas. Plain functions over plain objects, so it can be tested.
  *
  * Rules: GET only; only /api/v1/ paths (with a token) or a calendar feed (/feeds/calendars/….ics, whose secret is in the
@@ -44,10 +44,20 @@ export function canvasOrigin(text: string): string | null {
 /** A Canvas calendar feed: "/feeds/calendars/user_AbC123.ics". */
 export const isFeedPath = (path: string) => /^\/feeds\/calendars\/[\w-]+\.ics$/.test(path)
 
-export async function canvasProxy(request: ProxyRequest, fetchImpl: typeof fetch = fetch): Promise<ProxyResponse> {
+/** On our own servers: browsers always send this, and a page on another site would say "cross-site" and is refused. */
+export const sameSite = (headers: ProxyRequest['headers']) => one(headers['sec-fetch-site']) === 'same-origin'
+
+/**
+ * `admit` decides who may use it: our own pages on the dev server, the app's address and key on the Worker (worker.ts).
+ * The rest of the rules are the same everywhere.
+ */
+export async function canvasProxy(
+  request: ProxyRequest,
+  fetchImpl: typeof fetch = fetch,
+  admit: (headers: ProxyRequest['headers']) => boolean = sameSite,
+): Promise<ProxyResponse> {
   if (request.method !== 'GET') return reply(405, 'Only reading from Canvas is allowed.')
-  // Browsers always send this; a page on another site would say "cross-site" and is refused.
-  if (one(request.headers['sec-fetch-site']) !== 'same-origin') return reply(403, 'Only this app may use the Canvas pass-through.')
+  if (!admit(request.headers)) return reply(403, 'Only this app may use the Canvas pass-through.')
   const origin = canvasOrigin(one(request.headers['x-canvas-base']) ?? '')
   if (!origin) return reply(400, 'The Canvas address must start with https://.')
   const path = request.path

@@ -13,6 +13,10 @@ export class CanvasError extends Error {
   }
 }
 
+const UNREACHABLE = "Couldn't reach the app's Canvas pass-through. Is `npm run dev` still running?"
+const NO_PASS_THROUGH =
+  'Canvas sync needs a pass-through: run the app with `npm run dev` or `npm run preview` on a computer, or set up your own Cloudflare pass-through under "Syncing without a computer".'
+
 /** The most pages read for one list, as a guard against a loop. Canvas gives up to 100 rows a page. */
 const MAX_PAGES = 30
 
@@ -24,8 +28,9 @@ export async function getAll<T>(origin: string, token: string, path: string, fet
     let response: Response
     try {
       response = await fetchImpl(PROXY_PATH + next, { headers: { 'x-canvas-base': origin, authorization: `Bearer ${token}` }, cache: 'no-store' })
-    } catch {
-      throw new CanvasError("Couldn't reach the app's Canvas pass-through. Is `npm run dev` still running?", true)
+    } catch (error) {
+      if (error instanceof CanvasError) throw error
+      throw new CanvasError(UNREACHABLE, true)
     }
     const body = await readJson(response)
     if (!response.ok) throw new CanvasError(problem(response.status, body), response.status === 401 || response.status === 429 || response.status >= 500)
@@ -40,7 +45,7 @@ export async function getAll<T>(origin: string, token: string, path: string, fet
 async function readJson(response: Response): Promise<unknown> {
   if (!(response.headers.get('content-type') ?? '').includes('json')) {
     // Static hosting answers with the app's own page or a 404: there's no pass-through there.
-    throw new CanvasError('Canvas sync needs the app to be run with `npm run dev` or `npm run preview`, which pass requests on to Canvas.', true)
+    throw new CanvasError(NO_PASS_THROUGH, true)
   }
   try {
     return await response.json()
@@ -101,8 +106,9 @@ export async function fetchFeed(origin: string, feedPath: string, fetchImpl: typ
   let response: Response
   try {
     response = await fetchImpl(PROXY_PATH + feedPath, { headers: { 'x-canvas-base': origin }, cache: 'no-store' })
-  } catch {
-    throw new CanvasError("Couldn't reach the app's Canvas pass-through. Is `npm run dev` still running?", true)
+  } catch (error) {
+    if (error instanceof CanvasError) throw error
+    throw new CanvasError(UNREACHABLE, true)
   }
   const type = response.headers.get('content-type') ?? ''
   if (type.includes('json')) {
@@ -112,7 +118,7 @@ export async function fetchFeed(origin: string, feedPath: string, fetchImpl: typ
   const text = await response.text()
   if (response.ok && looksLikeFeed(text)) return text
   if (type.includes('html') && response.ok) {
-    throw new CanvasError('Canvas sync needs the app to be run with `npm run dev` or `npm run preview`, which pass requests on to Canvas.', true)
+    throw new CanvasError(NO_PASS_THROUGH, true)
   }
   if (response.status === 404 || response.status === 401) {
     throw new CanvasError("Canvas doesn't know that feed address. Copy it again from Calendar → Calendar Feed in Canvas.", true)

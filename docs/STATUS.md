@@ -44,19 +44,24 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 - **After step 14 (user requests):** most actions moved into the game window (recycling bin, planes, for-sale signs,
   workbench, staff, hiring board, Factory Floor). Museum letters with quotes, pinnable to the Dashboard. A Jobs tab.
 
+- **Installable, offline, backups (user request):** built copies install on iPad, Android and desktop and run offline; a
+  backup file on the Dashboard; a Cloudflare Worker for Canvas sync with no computer.
+
 ## In Progress
 
 - Nothing. All 14 build steps are done; waiting for the user's review and a first real Canvas sync.
 
 ## Next
 
-- No build steps left. Candidates for later, only if the user asks: a backup/export, and anything in Stubbed below.
+- Help the user put the app on a host and set up the Cloudflare Worker, then try installing on the iPad and Android tablet.
 
 ## Blocked
 
 - Nothing.
 
 ## Open questions for the user
+
+- Which static host to put the app on.
 
 - More quotes for the museum letters.
 
@@ -80,7 +85,10 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 - Can't edit a single day of a repeating event, and events can't cross midnight. Deliberate limits for now.
 - Repeats can end on a date, but not "after N times".
 - Notes are plain text, and deleting a note is permanent (no Trash for notes).
-- No backup or export: clearing the browser's site data deletes everything, and each device keeps its own data.
+- Each device keeps its own data; backups move it by hand. No automatic sync between devices.
+- The app isn't on a host yet, so it can't be installed on a tablet until the user picks one (GitHub Pages, Netlify,
+  Cloudflare Pages…). The Cloudflare Worker is written but not set up; tested only on this computer, not on Cloudflare,
+  an iPad or an Android tablet.
 - Grad School highlights are boxes drawn over the page, not selected text, and PDF text can't be selected or searched. Search
   covers titles, authors, tags, summaries and margin notes only. Replacing a PDF deletes its highlights.
 - PDFs live in this browser only, like everything else, so a big library uses browser storage (100 MB limit per file).

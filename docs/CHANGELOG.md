@@ -2,6 +2,13 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-15 — Install on tablets, offline, backups, Cloudflare Worker
+
+- Built copies install as an app (iPad, Android, desktop) and run offline; a notice offers new versions.
+- The Dashboard's "This device" card saves everything to a backup file and restores it.
+- A Cloudflare Worker (`npm run build:worker`) lets Canvas sync with no computer; set it up under "Syncing without a computer".
+- Fixed while testing: the offline copy didn't load its scripts when a server marked them as varying by Origin.
+
 ## 2026-12-15 — Machines in the game, museum letters, Jobs tab
 
 - Part stations are in the workbench's Stations tab; factory lines open by tapping the Factory Floor; savings are on the HIRING board.

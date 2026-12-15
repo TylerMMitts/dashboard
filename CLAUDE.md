@@ -3,13 +3,13 @@
 A local-first, multi-tab dashboard (Dashboard, Calendar, Unfinished, Notes, Claude, Grad School, Jobs, Game) for desktop and tablet, drawn
 like an old stick-figure Flash game on off-white paper. Finishing real tasks in the dashboard drops sticky notes into
 "The Paper Trail", an isometric game where Milo collects them to run a paper shop. React + TypeScript + Vite + Tailwind;
-no backend, all data stays in the browser.
+no backend, all data stays in the browser. Built copies install as an offline app (`src/app/offline.ts`).
 
 ## Current state
 
 - **Current step:** All 14 steps are done (step 14: touch/responsive pass, pinch zoom in the designer, README). Waiting
   for the user's review and a first real Canvas sync.
-- **Next step:** None planned. Ask the user; STATUS lists stubs and a missing backup/export.
+- **Next step:** Help the user choose a host, deploy, and set up the Cloudflare Worker (STATUS → Next).
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test
@@ -17,7 +17,7 @@ no backend, all data stays in the browser.
 ```
 npm install
 npm run dev      # http://localhost:5173
-npm run check    # lint + tests + typecheck + production build; run before every commit
+npm run check    # lint + tests + typecheck + production build + Worker build; run before every commit
 ```
 
 Single scripts: `npm run lint`, `npm test`, `npm run build`, `npm run preview`. Needs Node 20.19+ or 22.12+.
@@ -68,4 +68,6 @@ STATUS and INTEGRATIONS. Keep this file under 150 lines.
 - FullCalendar is v7: plugins come from `@fullcalendar/react/…` subpaths. Don't install v6's separate packages.
 - Our control classes (`.btn`, `.chip`, `.field`…) are in `@layer components` so Tailwind classes can override them. CSS
   outside a layer beats every Tailwind utility; only calendar and note-paper styles should be there.
+- The offline copy exists only in builds. Test it with the `built-copy` launch entry (`http://app.localhost:4173`), and
+  unregister it there afterwards; never install one on the user's `localhost:5173`.
 - `.sketch` uses `::before` for its second outline, so don't put another `::before` on the same element.

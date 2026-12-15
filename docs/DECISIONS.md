@@ -394,3 +394,15 @@ Quotes are assigned to letters in arrival order rather than tied to an achieveme
 without changing letters already read; no quotes are invented, so a letter without one says it's waiting. The pinned quote
 lives in the game save and the Dashboard (a tab) reads it. Jobs is a new table (v9) with a status history; no dependency.
 **Consequences:** Adding quotes means appending to `QUOTES` in `logic/letters.ts`. Jobs data, like everything else, has no backup yet.
+
+## 2026-12-15 — Installable offline web app, one-file backups, and a Cloudflare Worker for Canvas
+
+**Context:** The user wants the app on desktop, an iPad and an Android tablet, and able to run on a tablet alone.
+**Decision:** One web build that installs from a static https host and caches itself (a hand-written service worker made
+at build time; no dependency such as vite-plugin-pwa). Not native packages: an iPad build needs a Mac, Xcode and a paid
+Apple account, and a server on the tablet isn't possible on iPadOS and is fragile on Android. Data stays per device; a
+backup file (everything but the Canvas connection, whose secrets shouldn't travel in a file) moves it. Canvas without a
+computer goes through the user's own free Cloudflare Worker, built from the same `canvasProxy()` rules, guarded by a key,
+the app's address, and optionally one Canvas address. The user chose the Worker over desktop-only Canvas sync.
+**Consequences:** `npm run check` also builds the Worker. Automatic sync between devices is not built; it would need
+cloud storage, a bigger decision.

@@ -29,8 +29,14 @@ works on any static host (without Canvas sync, see below).
 
 ### On a tablet
 
-Start the server so other devices on your home network can reach it, then open the "Network" address it prints on the
-tablet:
+The built app installs like an app and then runs on its own, offline, with no computer: put the `dist` folder from
+`npm run build` on any static https host, open it on the tablet, and choose **Add to Home Screen** (iPad, Safari's Share
+menu) or **Install app** (Android, Chrome's menu). New versions download in the background and a notice offers to switch.
+Canvas sync on its own needs your Cloudflare pass-through (see Canvas configuration). Installing and working offline need
+https (or localhost), so they don't happen over the home-network address below.
+
+To use the computer's copy from the tablet instead, start the server so other devices on your home network can reach it,
+then open the "Network" address it prints on the tablet:
 
 ```
 npm run dev -- --host
@@ -43,7 +49,8 @@ add on the tablet doesn't show on the computer.
 ### Your data
 
 Everything lives in this browser's storage (IndexedDB) for this exact address, host and port together, which is why the port is fixed. Clearing the
-browser's site data deletes it, and there's no export or backup yet.
+browser's site data deletes it. **This device** on the Dashboard saves everything to one backup file (except the Canvas
+connection) and restores it, here or on another device. It's also the way to move data between devices for now.
 
 ## Live vs. stubbed
 
@@ -59,7 +66,8 @@ browser's site data deletes it, and there's no export or backup yet.
 | Jobs | Live: job applications with status, applied date, link, notes and history |
 | Grad School | Live: papers in folders with tags and status, PDFs with highlights and margin notes |
 | Canvas sync | Live while running `npm run dev` or `npm run preview`, with an access token or the calendar feed; not yet tried on a real school |
-| Backup / export | Not built |
+| Backup / export | Live: one file, on the Dashboard; no automatic sync between devices |
+| Install and offline | Live in built copies (manifest, icons, offline cache, update notice); no host chosen yet |
 
 Progress: [docs/STATUS.md](docs/STATUS.md). Integration details: [docs/INTEGRATIONS.md](docs/INTEGRATIONS.md).
 
@@ -73,7 +81,8 @@ Progress: [docs/STATUS.md](docs/STATUS.md). Integration details: [docs/INTEGRATI
 3. Press **Sync Canvas** whenever you want new assignments.
 
 Run the app with `npm run dev` or `npm run preview`: their servers pass requests on to Canvas, which browsers can't call
-directly. A copy on a static host can't sync (see docs/INTEGRATIONS.md).
+directly. A tablet or a copy on a static host needs your own free Cloudflare Worker to do that instead; the steps are in
+docs/INTEGRATIONS.md, and its address and key go under **Syncing without a computer** in the Canvas card.
 
 ## Game layers and camera
 

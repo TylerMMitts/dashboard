@@ -1,3 +1,4 @@
+import { DeviceCard } from '../app/DeviceCard'
 import { TodayTasks } from '../calendar/TodayTasks'
 import { InboxTray } from '../claude/InboxTray'
 import { useInbox } from '../claude/useClaude'
@@ -78,6 +79,8 @@ export function DashboardTab() {
             <Stat label="Paper Coins" value={game?.coins} />
           </dl>
         </SketchCard>
+
+        <DeviceCard />
       </div>
     </>
   )

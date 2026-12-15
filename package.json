@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run lint && npm test && npm run build"
+    "check": "npm run lint && npm test && npm run build && npm run build:worker",
+    "build:worker": "vite build --config vite.worker.config.ts"
   },
   "dependencies": {
     "@fontsource/arimo": "^5.3.1",
