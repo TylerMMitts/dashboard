@@ -126,6 +126,12 @@ export const SALE_SIGNS: SaleSign[] = [
   { id: 'factory-floor', at: { x: (ACROSS.x0 + ACROSS.x1 - 1) / 2, y: ACROSS.y1 }, upgrades: ['factory-floor'] },
 ]
 
+/** The middle of the workbench along the Plane Workshop's back wall, where planes are upgraded. Matches buildings.tsx. */
+export const WORKBENCH = (() => {
+  const { x0, x1, y0 } = lot('plane-workshop')
+  return { x: (x0 - 0.3 + x1 - 0.8) / 2, y: y0, z: 0.62 }
+})()
+
 /** Land kept free for buildings, whether they stand yet or not. */
 export const LOTS: Rect[] = [SHOP_LAND, STALL, RECYCLING_BIN, { x0: 11, y0: 6, x1: 12, y1: 7 } /* the shop's for-sale sign */, ...PLANE_PADS, ...OTHER_BUILDINGS.map((b) => b.rect)]
 export const DOORSTEPS: Point[] = [DOOR.outside, ...OTHER_BUILDINGS.map((b) => b.door.outside)]

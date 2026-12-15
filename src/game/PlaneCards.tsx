@@ -18,34 +18,93 @@ import { play } from './save'
 import { PlaneDrawing, PlaneShadow } from './scene/PlaneDrawing'
 import { count, priceText } from './text'
 
+/** How many planes and spaces, and where planes are folded, sent and upgraded. All of that happens in the game window. */
 export function Planes({ save }: { save: GameSave }) {
-  const [openId, setOpenId] = useState<string | null>(null)
   if (!deliveriesOpen(save)) return null
-
   const total = spaces(save)
   const full = save.planes.length >= total
   return (
     <SketchCard title="Planes">
-      <p className="mb-2">
+      <p>
         {save.planes.length} of {total} spaces used.
         {full && <span className="text-pencil"> A hangar makes room for more.</span>}
       </p>
-      <ul className="divide-y divide-ink/15">
-        {save.planes.map((plane) => (
-          <PlaneRow
-            key={plane.id}
-            save={save}
-            plane={plane}
-            open={openId === plane.id}
-            onToggle={() => setOpenId(openId === plane.id ? null : plane.id)}
-          />
-        ))}
+      <ul className="mt-1 list-disc pl-5 text-base text-pencil">
+        <li>Fold one at the folding table in the shop ({NOTES_PER_PLANE} notes).</li>
+        <li>Tap a parked plane to send it, or to keep it in reserve for big orders.</li>
+        <li>
+          {save.upgrades.includes('plane-workshop')
+            ? 'Upgrade and paint planes at the workbench inside the Plane Workshop.'
+            : 'A Plane Workshop lets you upgrade and paint them.'}
+        </li>
       </ul>
-      <p className="mt-3 text-base text-pencil">
-        {save.planes.length === 0 ? 'To fold your first plane' : 'To fold another'}, tap the shop to go inside, then tap the folding table in
-        the front corner. Each plane takes {NOTES_PER_PLANE} notes.
-      </p>
     </SketchCard>
+  )
+}
+
+/** What pops up over the workshop's workbench: pick a plane, then upgrade its parts or change its look. */
+export function WorkshopPicker({ save }: { save: GameSave }) {
+  const [chosenId, setChosenId] = useState<string | null>(null)
+  const [tab, setTab] = useState<'upgrades' | 'look'>('upgrades')
+  const plane = save.planes.find((p) => p.id === chosenId) ?? save.planes.find((p) => !isFlying(save, p)) ?? save.planes[0]
+  if (!plane) return <p className="text-base">No planes yet. Fold one at the folding table in the shop.</p>
+  const flying = isFlying(save, plane)
+
+  return (
+    <div className="grid gap-2">
+      {save.planes.length > 1 && (
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Plane">
+          {save.planes.map((p) => (
+            <button key={p.id} className="chip px-3" aria-pressed={p.id === plane.id} onClick={() => setChosenId(p.id)}>
+              {p.name}
+              {isFlying(save, p) && <span className="text-pencil"> (flying)</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      <PlanePicture plane={plane} className="mx-auto w-full max-w-32" />
+      <p className="text-base text-pencil">
+        {plane.name}: {count(ability(plane, 'capacity'), 'parcel')}, {ability(plane, 'lift')} kg, {ability(plane, 'range')} km.
+      </p>
+      <div className="flex gap-2" role="group" aria-label="Show">
+        <button className="chip px-3" aria-pressed={tab === 'upgrades'} onClick={() => setTab('upgrades')}>
+          Upgrades
+        </button>
+        <button className="chip px-3" aria-pressed={tab === 'look'} onClick={() => setTab('look')}>
+          Look
+        </button>
+      </div>
+      {tab === 'look' ? (
+        <Look plane={plane} />
+      ) : (
+        <>
+          {flying && <p className="text-base">{plane.name} can be upgraded once it's back.</p>}
+          <ul className="divide-y divide-ink/15">
+            {PART_IDS.map((part) => (
+              <Track key={part} save={save} plane={plane} part={part} />
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** "Keep in reserve for big orders", for a plane's delivery window. */
+export function ReserveSwitch({ plane }: { plane: Plane }) {
+  return (
+    <label className="flex min-h-11 items-center gap-2 text-base">
+      <input
+        type="checkbox"
+        className="check"
+        checked={plane.reserved}
+        onChange={(e) => {
+          const reserved = e.target.checked
+          void play((s) => setReserved(s, plane.id, reserved))
+        }}
+      />
+      Keep in reserve for big orders
+    </label>
   )
 }
 
@@ -57,71 +116,6 @@ function PlanePicture({ plane, className }: { plane: Plane; className: string })
       <PlaneShadow />
       <PlaneDrawing plane={plane} />
     </svg>
-  )
-}
-
-function PlaneRow({ save, plane, open, onToggle }: { save: GameSave; plane: Plane; open: boolean; onToggle: () => void }) {
-  const [tab, setTab] = useState<'upgrades' | 'look'>('upgrades')
-  const flying = isFlying(save, plane)
-  return (
-    <li className="py-2">
-      <div className="flex items-center gap-2">
-        {!open && <PlanePicture plane={plane} className="w-16" />}
-        <span className="flex-1">
-          {plane.name}
-          {flying ? <span className="text-pencil"> (flying)</span> : plane.reserved && <span className="text-pencil"> (in reserve)</span>}
-          <span className="block text-base text-pencil">
-            {count(ability(plane, 'capacity'), 'parcel')}, {ability(plane, 'lift')} kg, {ability(plane, 'range')} km
-          </span>
-        </span>
-        <button className="btn" aria-expanded={open} aria-label={`${plane.name} details`} onClick={onToggle}>
-          {open ? 'Close' : 'Details'}
-        </button>
-      </div>
-      {open && (
-        <div className="mt-1">
-          <PlanePicture plane={plane} className="mx-auto w-full max-w-64" />
-          <label className="flex min-h-11 items-center gap-2">
-            <input
-              type="checkbox"
-              className="check"
-              checked={plane.reserved}
-              onChange={(e) => {
-                const reserved = e.target.checked
-                void play((s) => setReserved(s, plane.id, reserved))
-              }}
-            />
-            Keep in reserve for big orders
-          </label>
-          {save.upgrades.includes('plane-workshop') ? (
-            <>
-              <div className="my-2 flex gap-2" role="group" aria-label="Show">
-                <button className="chip px-3" aria-pressed={tab === 'upgrades'} onClick={() => setTab('upgrades')}>
-                  Upgrades
-                </button>
-                <button className="chip px-3" aria-pressed={tab === 'look'} onClick={() => setTab('look')}>
-                  Look
-                </button>
-              </div>
-              {tab === 'look' ? (
-                <Look plane={plane} />
-              ) : (
-                <>
-                  {flying && <p className="text-base">{plane.name} can be upgraded once it's back.</p>}
-                  <ul className="divide-y divide-ink/15">
-                    {PART_IDS.map((part) => (
-                      <Track key={part} save={save} plane={plane} part={part} />
-                    ))}
-                  </ul>
-                </>
-              )}
-            </>
-          ) : (
-            <p className="text-base text-pencil">Upgrades need a Plane Workshop.</p>
-          )}
-        </div>
-      )}
-    </li>
   )
 }
 

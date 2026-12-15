@@ -77,12 +77,14 @@ delivery never costs coins up front and never loses money. Flights take 2 minute
 | Gentle landing (tips) | 0% | 5% | 10% | 15% | 20% | 25% | Skids, wheels, floats |
 
 - Once there's a workshop, a plane's name, body color, trim color and marking can be changed for free.
+- Upgrades and looks are done at the workbench inside the Plane Workshop: walk in, tap the bench, and a pinned window lets
+  you pick a plane and switch between Upgrades and Look.
 - A load is limited by both capacity and lift. The player sends a plane by tapping it where it's parked (on a pad, or in a
   hangar once inside): a window pinned above it lists orders, today's board and everyday trips, with that plane's load and
   pay. Orders use the tapped plane first and add others only if needed. The pilot (staff) still picks the plane that earns
   most, then the plainest one. The slowest plane in a group sets the flying time.
 - Flights out show on a small board in the game window's top-left corner, with a button to welcome landed planes home.
-- Planes marked "in reserve" are skipped by everyday deliveries and the school order, and used for big orders.
+- Planes marked "in reserve" (a switch in each plane's delivery window) are skipped by everyday deliveries and the school order, and used for big orders.
 
 ## Orders
 

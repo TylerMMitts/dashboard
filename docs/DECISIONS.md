@@ -364,3 +364,13 @@ opens the pinned window to buy. The Build card is gone; "Next milestone" stays a
 that sign is yellow.
 **Consequences:** Signs aren't solid, so they never change where anyone can walk. Lots for hangars and the paint shop are far
 from the shop, so the player may need to walk over (or the camera follows) to see them.
+
+## 2026-12-15 — Plane upgrades happen at the workshop's workbench
+
+**Context:** Next step of moving gameplay into the game window; the user picked plane upgrades.
+**Decision (user):** The workbench along the Plane Workshop's back wall is tappable from inside (`WORKBENCH` in
+`world.ts`). Its pinned window picks a plane, then shows the part upgrades or the look (name, colors, marking). The
+"keep in reserve" switch moved to each plane's delivery window, since it's about deliveries. The Planes card now only
+counts spaces and says where each thing happens.
+**Consequences:** Upgrading needs a walk to the workshop, like folding needs the shop. Part stations and factory lines
+(the Machines card) are unchanged.

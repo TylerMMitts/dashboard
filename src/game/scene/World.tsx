@@ -14,6 +14,7 @@ import {
   holds,
   RECYCLING_BIN,
   SALE_SIGNS,
+  WORKBENCH,
   type SaleSign,
   NOTE_SPOTS,
   PET_SHOP_LOT,
@@ -70,6 +71,8 @@ export interface WorldProps {
   onPlane?: (plane: Plane) => void
   /** Tapping a for-sale sign. */
   onSign?: (sign: SaleSign) => void
+  /** Tapping the workbench in the Plane Workshop. */
+  onBench?: () => void
   /** Design mode: the shop is opened up, and one item can be highlighted. */
   designing?: { selectedId: string | null; problem: boolean }
 }
@@ -77,7 +80,7 @@ export interface WorldProps {
 const move = (x: number, y: number, z = 0) => `translate(${toScreen(x, y, z).join(' ')})`
 
 /** Everything in the world, in drawing order: flat things, then standing things from back to front. */
-export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, onPlane, onSign, designing }: WorldProps) {
+export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, onPlane, onSign, onBench, designing }: WorldProps) {
   const standing = useMemo(() => buildings(save.upgrades), [save.upgrades])
   const shop = standing[0]!
   const placed = save.items.filter((i) => i.at)
@@ -130,7 +133,20 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold,
         </>
       )
     }
-    if (b.id === 'plane-workshop') return <><WorkshopInside building={b} stations={PART_IDS.filter((part) => save.stations[part]).join(' ')} /><Ordered things={inRoom} /></>
+    if (b.id === 'plane-workshop') {
+      const [cx, cy] = toScreen(WORKBENCH.x, WORKBENCH.y, WORKBENCH.z)
+      return (
+        <>
+          <WorkshopInside building={b} stations={PART_IDS.filter((part) => save.stations[part]).join(' ')} />
+          {onBench && (
+            <Tappable label="Workbench: upgrade and paint planes" onTap={onBench}>
+              <ellipse cx={cx} cy={cy} rx="95" ry="38" fill="transparent" stroke="none" />
+            </Tappable>
+          )}
+          <Ordered things={inRoom} />
+        </>
+      )
+    }
     if (b.id === 'paint-shop') return <><PaintShopInside building={b} /><Ordered things={inRoom} /></>
     return (
       <>

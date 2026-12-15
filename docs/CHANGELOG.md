@@ -2,6 +2,12 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-15 — Workshop workbench
+
+- Plane upgrades and looks moved to the workbench inside the Plane Workshop: tap it for a pinned window with a plane picker.
+- "Keep in reserve for big orders" is now a switch in each plane's delivery window.
+- The Planes card is a short summary of spaces and where to fold, send and upgrade.
+
 ## 2026-12-15 — For-sale signs
 
 - Upgrades are bought at FOR SALE signs in the game: by the shop door for the shop itself, on each empty lot for its building.

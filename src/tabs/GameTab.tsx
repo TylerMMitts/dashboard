@@ -19,7 +19,8 @@ import { RecyclePicker } from '../game/Recycle'
 import { FlightBoard, PlanePicker } from '../game/Deliveries'
 import { parkedPlanes } from '../game/scene/World'
 import type { Pinned } from '../game/scene/Scene'
-import { RECYCLING_BIN, SALE_SIGNS } from '../game/logic/world'
+import { RECYCLING_BIN, SALE_SIGNS, WORKBENCH } from '../game/logic/world'
+import { WorkshopPicker } from '../game/PlaneCards'
 import { BuildPicker } from '../game/Build'
 import { signOffers, upgradeInfo } from '../game/logic/rules'
 
@@ -40,7 +41,7 @@ function Game({ save }: { save: GameSave }) {
   const [message, setMessage] = useState<string | null>(null)
   const [justFolded, setJustFolded] = useState<string | null>(null)
   /** Which thing in the world has its little window open. */
-  const [open, setOpen] = useState<{ bin: true } | { planeId: string } | { signId: string } | null>(null)
+  const [open, setOpen] = useState<{ bin: true } | { bench: true } | { planeId: string } | { signId: string } | null>(null)
   const [milo] = useState(
     () =>
       new Milo({
@@ -110,6 +111,11 @@ function Game({ save }: { save: GameSave }) {
       setOpen(null)
       setMessage(text)
     }
+    if (open && 'bench' in open) {
+      // Only while the workshop stands; the window follows the bench.
+      if (!save.upgrades.includes('plane-workshop')) return null
+      return { at: [WORKBENCH.x, WORKBENCH.y, WORKBENCH.z + 0.4], label: 'Workbench', children: <WorkshopPicker save={save} />, onClose }
+    }
     if (open && 'signId' in open) {
       // A sign with nothing left on it is gone, and so is its window.
       const sign = SALE_SIGNS.find((s) => s.id === open.signId)
@@ -173,6 +179,10 @@ function Game({ save }: { save: GameSave }) {
                   taken={taken}
                   onFold={fold}
                   onBin={() => setOpen(open && 'bin' in open ? null : { bin: true })}
+                  onBench={() => {
+                    setMessage(null)
+                    setOpen(open && 'bench' in open ? null : { bench: true })
+                  }}
                   onSign={(sign) => {
                     setMessage(null)
                     setOpen(open && 'signId' in open && open.signId === sign.id ? null : { signId: sign.id })

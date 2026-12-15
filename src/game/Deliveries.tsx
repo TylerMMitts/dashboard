@@ -17,6 +17,7 @@ import {
 } from './logic/planes'
 import { collect } from './logic/rules'
 import type { GameSave, Plane } from './logic/types'
+import { ReserveSwitch } from './PlaneCards'
 import { play } from './save'
 import { useWorkday } from './staffClock'
 import { count, timeLeft } from './text'
@@ -61,8 +62,8 @@ export function PlanePicker({ save, plane, onSent }: { save: GameSave; plane: Pl
     <div className="grid gap-2">
       <p className="text-base text-pencil">
         Carries {count(ability(plane, 'capacity'), 'parcel')}, up to {ability(plane, 'lift')} kg, {ability(plane, 'range')} km.
-        {plane.reserved && ' In reserve for big orders.'}
       </p>
+      <ReserveSwitch plane={plane} />
 
       {save.orders.map((order) => {
         const info = orderInfo(order.id)

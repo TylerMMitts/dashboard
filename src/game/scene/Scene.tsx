@@ -96,6 +96,7 @@ export function Scene({
   onBin,
   onPlane,
   onSign,
+  onBench,
   justFolded,
   pinned,
 }: {
@@ -114,6 +115,8 @@ export function Scene({
   onPlane: (plane: Plane) => void
   /** Tapping a for-sale sign. */
   onSign: (sign: SaleSign) => void
+  /** Tapping the workbench in the Plane Workshop. */
+  onBench: () => void
   /** A little window pinned above something in the world. It follows that spot as the camera moves. */
   pinned?: Pinned | null
 }) {
@@ -236,6 +239,7 @@ export function Scene({
             onBin={onBin}
           onPlane={onPlane}
           onSign={onSign}
+          onBench={onBench}
             people={[
               {
                 key: 'milo',
