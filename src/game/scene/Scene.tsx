@@ -5,7 +5,7 @@ import type { Milo } from '../logic/milo'
 import { staffState } from '../logic/staff'
 import type { Flight, GameSave, Plane, WorldNote } from '../logic/types'
 import type { Walker } from '../logic/walker'
-import { buildings, FOLDING_TABLE, holds, makeCanStep, MILO_START, type Point } from '../logic/world'
+import { buildings, FOLDING_TABLE, holds, makeCanStep, MILO_START, type Point, type SaleSign } from '../logic/world'
 import { useWorkday } from '../staffClock'
 import { MiloFigure, StaffFigure } from './art'
 import { Crew } from './crew'
@@ -95,6 +95,7 @@ export function Scene({
   onFold,
   onBin,
   onPlane,
+  onSign,
   justFolded,
   pinned,
 }: {
@@ -111,6 +112,8 @@ export function Scene({
   onBin: () => void
   /** Tapping a parked plane. */
   onPlane: (plane: Plane) => void
+  /** Tapping a for-sale sign. */
+  onSign: (sign: SaleSign) => void
   /** A little window pinned above something in the world. It follows that spot as the camera moves. */
   pinned?: Pinned | null
 }) {
@@ -232,6 +235,7 @@ export function Scene({
             onFold={onFold}
             onBin={onBin}
           onPlane={onPlane}
+          onSign={onSign}
             people={[
               {
                 key: 'milo',

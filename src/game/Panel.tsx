@@ -1,19 +1,16 @@
 import { SketchCard } from '../ui/SketchCard'
-import { COINS_PER_NOTE, UPGRADES } from './logic/catalog'
-import { buy, canBuy } from './logic/rules'
-import { nextGate } from './logic/story'
+import { COINS_PER_NOTE } from './logic/catalog'
 import type { GameSave } from './logic/types'
 import { Deliveries } from './Deliveries'
 import { Factory } from './Factory'
 import { Planes } from './PlaneCards'
-import { play } from './save'
 import { Staff } from './Staff'
 import { Museum } from './Museum'
 import { endsOn, EVENT_ITEMS, eventOn } from './logic/events'
 import { itemInfo } from './logic/items'
 import { useWorkday } from './staffClock'
 import { NextMilestone } from './StoryCards'
-import { count, priceText } from './text'
+import { count } from './text'
 
 /** Everything the player does with notes once they're in the shop. */
 export function Panel({ save }: { save: GameSave }) {
@@ -25,7 +22,6 @@ export function Panel({ save }: { save: GameSave }) {
       <Planes save={save} />
       <Staff save={save} />
       <Factory save={save} />
-      <Store save={save} />
       <Season save={save} />
       <Museum save={save} />
     </div>
@@ -56,39 +52,6 @@ function Stockpile({ save }: { save: GameSave }) {
       <p className="text-base text-pencil">
         To turn notes into coins ({COINS_PER_NOTE} each), tap the green recycling bin beside the shop.
       </p>
-    </SketchCard>
-  )
-}
-
-function Store({ save }: { save: GameSave }) {
-  const gate = nextGate(save)
-  const forSale = UPGRADES.filter(
-    // The next milestone has its own card.
-    (u) => u.id !== gate && !save.upgrades.includes(u.id) && (!u.needs || save.upgrades.includes(u.needs)),
-  )
-  if (!save.upgrades.includes('open-sign')) return null
-  return (
-    <SketchCard title="Build">
-      {forSale.length === 0 && <p className="text-pencil">Nothing more to build right now.</p>}
-      <ul className="divide-y divide-ink/15">
-        {forSale.map((upgrade) => (
-          <li key={upgrade.id} className="flex items-center gap-3 py-2">
-            <span className="flex-1">
-              {upgrade.name}
-              <span className="block text-base text-pencil">{upgrade.blurb}</span>
-              <span className="block text-base">{priceText(upgrade)}</span>
-            </span>
-            <button
-              className="btn"
-              disabled={!canBuy(save, upgrade.id)}
-              aria-label={`Buy ${upgrade.name}`}
-              onClick={() => void play((s) => buy(s, upgrade.id))}
-            >
-              Buy
-            </button>
-          </li>
-        ))}
-      </ul>
     </SketchCard>
   )
 }

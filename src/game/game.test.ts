@@ -11,10 +11,10 @@ import { toV4, toV5, type SaveV4 } from './logic/migrate'
 import { EVENTS, eventOfItem } from './logic/events'
 import { Milo } from './logic/milo'
 import { capacity, customizePlane, foldPlane, planTrip, whyNoFold, sendOrder, sendTrip, setReserved, spaces, tripPay, upgradePart } from './logic/planes'
-import { buy, collect, deposit, dropNote, newGame, recycle } from './logic/rules'
+import { buy, collect, deposit, dropNote, newGame, recycle, signOffers } from './logic/rules'
 import { closeScene, nextGate, SCENES, storyLock } from './logic/story'
 import type { GameSave, WorldNote } from './logic/types'
-import { buildings, DOOR, findPath, FOLD_SPOTS, FOLDING_TABLE, makeCanStep, NOTE_SPOTS, RECYCLING_BIN, shopRect, type Point } from './logic/world'
+import { buildings, DOOR, findPath, FOLD_SPOTS, FOLDING_TABLE, makeCanStep, NOTE_SPOTS, RECYCLING_BIN, SALE_SIGNS, shopRect, type Point } from './logic/world'
 
 /** Buys on a day the item is in season. */
 const buyItem = (save: GameSave, kind: Parameters<typeof buyOn>[1], id: string) => {
@@ -205,6 +205,19 @@ describe('big-ticket customers', () => {
       const waiting = { ...save, orders: [{ id: order.id, delivered: 0 }] }
       expect(sendOrder(waiting, order.id, 'f', 0).flights, order.id).toHaveLength(1)
     }
+  })
+})
+
+describe('for-sale signs', () => {
+  it('sell every upgrade at exactly one sign, and show only what can be built next', () => {
+    for (const u of UPGRADES) expect(SALE_SIGNS.filter((s) => s.upgrades.includes(u.id)), u.id).toHaveLength(1)
+    const sign = (id: string) => SALE_SIGNS.find((s) => s.id === id)!
+    const fresh = newGame()
+    expect(signOffers(fresh, sign('shop'))).toEqual(['open-sign'])
+    expect(signOffers(fresh, sign('plane-workshop'))).toEqual([])
+    const open = rich({ upgrades: ['open-sign'] })
+    expect(signOffers(open, sign('shop'))).toEqual(['awning'])
+    expect(signOffers(open, sign('plane-workshop'))).toEqual(['plane-workshop']) // shown, though the story still locks it
   })
 })
 

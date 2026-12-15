@@ -261,7 +261,7 @@ to the DOM every frame. The HUD is HTML outside the SVG.
 **Pinned windows:** `Scene` takes a `pinned` prop (a tile spot plus HTML content). It draws an HTML window over the scene,
 and the same animation loop moves it each frame to sit above that spot (or below or beside it when there's no room), so it
 follows the spot as the camera moves. Tappable things in the world use `Tappable` in `World.tsx` (click or Enter/Space).
-The recycling bin and parked planes (`parkedPlanes()` in `World.tsx` says where each stands) use both; it's the pattern
+The recycling bin, for-sale signs and parked planes (`parkedPlanes()` in `World.tsx` says where each stands) use both; it's the pattern
 for moving more side-panel actions into the world.
 
 **Draw order** (`World.tsx`):

@@ -107,6 +107,12 @@ Acts change only when a gate is bought. Scenes are in `src/game/logic/story.ts`.
 at a time, when Milo deposits notes or a flight is welcomed home. Scenes can be skipped. Buying a gate early skips what's left of
 the act. "Next milestone" always shows the next gate and what's blocking it.
 
+**Buying** happens at FOR SALE signs in the world (`SALE_SIGNS` in `world.ts`): one by the shop door for the shop's own
+improvements (OPEN sign, awning, wider shop, back room), one on each empty lot for its building, and one across the side
+street for the Factory Floor. A sign shows once what it sells can be built (its `needs` is bought), even if the story still
+locks it, and disappears when there's nothing left on it. The next milestone's sign is yellow. Tapping a sign opens a window
+pinned above it with each upgrade's price, what's missing, and Buy.
+
 | Act | Begins with | Ends with | Extra condition for the ending gate |
 |---|---|---|---|
 | 1 The Empty Shop | New game | Plane Workshop | Crane delivered |

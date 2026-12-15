@@ -2,7 +2,7 @@ import { ALL_DONE_BONUS, COINS_PER_NOTE, PAPER, UPGRADES, type UpgradeId } from 
 import { land, nextBigOrder } from './planes'
 import { afterPurchase, storyLock, tellStory } from './story'
 import type { GameSave, WorldNote } from './types'
-import { NOTE_COLORS, NOTE_SPOTS } from './world'
+import { NOTE_COLORS, NOTE_SPOTS, type SaleSign } from './world'
 
 /**
  * The game's rules as pure functions: a save goes in, a new save comes out. If a move isn't allowed,
@@ -87,6 +87,15 @@ export function recycle(save: GameSave, notes: number): GameSave {
 }
 
 export const upgradeInfo = (id: UpgradeId) => UPGRADES.find((u) => u.id === id)!
+
+/** Not bought yet, and what it builds on is there. It may still be waiting on the story or on coins and notes. */
+export function onOffer(save: GameSave, id: UpgradeId): boolean {
+  const { needs } = upgradeInfo(id)
+  return !save.upgrades.includes(id) && (!needs || save.upgrades.includes(needs))
+}
+
+/** What a for-sale sign offers right now. A sign with nothing on offer isn't shown. */
+export const signOffers = (save: GameSave, sign: SaleSign) => sign.upgrades.filter((id) => onOffer(save, id))
 
 export function canBuy(save: GameSave, id: UpgradeId): boolean {
   const upgrade = upgradeInfo(id)

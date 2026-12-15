@@ -2,6 +2,8 @@ import { Fragment, memo, useMemo, type ReactNode } from 'react'
 import { PALETTE } from '../logic/catalog'
 import { coverage, itemInfo } from '../logic/items'
 import { isFlying } from '../logic/planes'
+import { signOffers, upgradeInfo } from '../logic/rules'
+import { nextGate } from '../logic/story'
 import { PART_IDS } from '../logic/catalog'
 import { coatColors } from '../logic/staff'
 import type { GameSave, Item, Plane, WorldNote } from '../logic/types'
@@ -11,6 +13,8 @@ import {
   FOLDING_TABLE,
   holds,
   RECYCLING_BIN,
+  SALE_SIGNS,
+  type SaleSign,
   NOTE_SPOTS,
   PET_SHOP_LOT,
   PLANE_PADS,
@@ -30,6 +34,7 @@ import {
   PaintShopShell,
   PetShop,
   RecyclingBin,
+  SaleSignDrawing,
   SecondCounter,
   ShopInside,
   ShopShell,
@@ -63,6 +68,8 @@ export interface WorldProps {
   onBin?: () => void
   /** Tapping a parked plane. */
   onPlane?: (plane: Plane) => void
+  /** Tapping a for-sale sign. */
+  onSign?: (sign: SaleSign) => void
   /** Design mode: the shop is opened up, and one item can be highlighted. */
   designing?: { selectedId: string | null; problem: boolean }
 }
@@ -70,7 +77,7 @@ export interface WorldProps {
 const move = (x: number, y: number, z = 0) => `translate(${toScreen(x, y, z).join(' ')})`
 
 /** Everything in the world, in drawing order: flat things, then standing things from back to front. */
-export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, onPlane, designing }: WorldProps) {
+export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, onPlane, onSign, designing }: WorldProps) {
   const standing = useMemo(() => buildings(save.upgrades), [save.upgrades])
   const shop = standing[0]!
   const placed = save.items.filter((i) => i.at)
@@ -167,6 +174,21 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold,
   parked.forEach((spot) => {
     if (spot.building === null) things.push({ key: spot.plane.id, rect: spot.rect, draw: tapPlane(spot) })
   })
+  const milestone = nextGate(save)
+  for (const sign of SALE_SIGNS) {
+    const offers = signOffers(save, sign)
+    if (offers.length === 0 || designing) continue
+    const { x, y } = sign.at
+    things.push({
+      key: `sign-${sign.id}`,
+      rect: { x0: x - 0.4, y0: y - 0.1, x1: x + 0.4, y1: y + 0.1 },
+      draw: (
+        <Tappable key={sign.id} label={`For sale: ${offers.map((id) => upgradeInfo(id).name).join(', ')}`} onTap={onSign && (() => onSign(sign))}>
+          <SaleSignDrawing x={x} y={y} milestone={milestone !== null && offers.includes(milestone)} />
+        </Tappable>
+      ),
+    })
+  }
   things.push({ key: 'recycling-bin', rect: RECYCLING_BIN, draw: <Tappable label="Recycling bin: turn notes into coins" onTap={onBin}><RecyclingBin /></Tappable> })
   if (save.upgrades.includes('second-counter')) things.push({ key: 'stall', rect: STALL, draw: <SecondCounter {...coatColors(save, 'second-counter')} /> })
   if (save.story.act > 1) things.push({ key: 'across', rect: ACROSS, draw: <AcrossTheRoad state={rivalState(save)} lines={save.lines.length} running={save.lines.some((l) => l.on)} /> })

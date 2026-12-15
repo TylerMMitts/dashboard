@@ -19,7 +19,9 @@ import { RecyclePicker } from '../game/Recycle'
 import { FlightBoard, PlanePicker } from '../game/Deliveries'
 import { parkedPlanes } from '../game/scene/World'
 import type { Pinned } from '../game/scene/Scene'
-import { RECYCLING_BIN } from '../game/logic/world'
+import { RECYCLING_BIN, SALE_SIGNS } from '../game/logic/world'
+import { BuildPicker } from '../game/Build'
+import { signOffers, upgradeInfo } from '../game/logic/rules'
 
 export function GameTab() {
   const save = useGame()
@@ -38,7 +40,7 @@ function Game({ save }: { save: GameSave }) {
   const [message, setMessage] = useState<string | null>(null)
   const [justFolded, setJustFolded] = useState<string | null>(null)
   /** Which thing in the world has its little window open. */
-  const [open, setOpen] = useState<{ bin: true } | { planeId: string } | null>(null)
+  const [open, setOpen] = useState<{ bin: true } | { planeId: string } | { signId: string } | null>(null)
   const [milo] = useState(
     () =>
       new Milo({
@@ -104,6 +106,18 @@ function Game({ save }: { save: GameSave }) {
     if (open && 'bin' in open) {
       return { at: [RECYCLING_BIN.x0, RECYCLING_BIN.y0, 0.9], label: 'Recycling bin', children: <RecyclePicker save={save} hero={hero} />, onClose }
     }
+    const done = (text: string) => {
+      setOpen(null)
+      setMessage(text)
+    }
+    if (open && 'signId' in open) {
+      // A sign with nothing left on it is gone, and so is its window.
+      const sign = SALE_SIGNS.find((s) => s.id === open.signId)
+      const offers = sign ? signOffers(save, sign) : []
+      if (!sign || offers.length === 0) return null
+      const label = sign.id === 'shop' ? 'For the shop' : `For sale: ${upgradeInfo(offers[0]!).name}`
+      return { at: [sign.at.x, sign.at.y, 1.4], label, children: <BuildPicker save={save} sign={sign} onBought={done} />, onClose }
+    }
     // A plane that took off or isn't drawn any more has nothing to point at.
     const spot = open && 'planeId' in open && parkedPlanes(save).find((s) => s.plane.id === open.planeId)
     if (!spot) return null
@@ -159,6 +173,10 @@ function Game({ save }: { save: GameSave }) {
                   taken={taken}
                   onFold={fold}
                   onBin={() => setOpen(open && 'bin' in open ? null : { bin: true })}
+                  onSign={(sign) => {
+                    setMessage(null)
+                    setOpen(open && 'signId' in open && open.signId === sign.id ? null : { signId: sign.id })
+                  }}
                   onPlane={(plane) => {
                     setMessage(null)
                     setOpen(open && 'planeId' in open && open.planeId === plane.id ? null : { planeId: plane.id })

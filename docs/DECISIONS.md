@@ -354,3 +354,13 @@ optional plane id, and `planOrder`/`sendOrder` put that plane first. Flights out
 board in the game window's corner. The Deliveries side card only explains this and lists waiting customers.
 **Consequences:** Choosing the plane is now the player's job; the automatic best-plane choice remains for the pilot. Planes
 in hangars can only be tapped from inside the hangar, like the folding table in the shop.
+
+## 2026-12-15 — Upgrades are bought at for-sale signs
+
+**Context:** Next step of moving gameplay into the game window; the user picked building upgrades.
+**Decision (user):** Every upgrade is sold at exactly one FOR SALE sign: the shop's improvements on a sign by the door (tile
+11,6, kept free like building land), each building on its own lot, the Factory Floor across the side street. Tapping a sign
+opens the pinned window to buy. The Build card is gone; "Next milestone" stays as a guide and says where its sign is, and
+that sign is yellow.
+**Consequences:** Signs aren't solid, so they never change where anyone can walk. Lots for hangars and the paint shop are far
+from the shop, so the player may need to walk over (or the camera follows) to see them.

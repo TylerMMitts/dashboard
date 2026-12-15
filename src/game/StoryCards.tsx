@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { SketchCard } from '../ui/SketchCard'
-import { buy, canBuy, upgradeInfo } from './logic/rules'
+import type { UpgradeId } from './logic/catalog'
+import { canBuy, upgradeInfo } from './logic/rules'
+import { SALE_SIGNS } from './logic/world'
 import { ACT_NAMES, closeScene, nextGate, SCENES, storyLock } from './logic/story'
 import type { GameSave } from './logic/types'
 import { play } from './save'
@@ -31,15 +33,19 @@ export function NextMilestone({ save }: { save: GameSave }) {
       <p className="text-base text-pencil">{upgrade.blurb}</p>
       <p className="mt-1">{priceText(upgrade)}</p>
       {lock && <p className="mt-2 bg-sticky px-2 py-1">{lock}</p>}
-      <button
-        className="btn btn-main mt-3 w-full"
-        disabled={!canBuy(save, gate)}
-        onClick={() => void play((s) => buy(s, gate))}
-      >
-        Buy {upgrade.name}
-      </button>
+      <p className="mt-2 text-base">
+        {canBuy(save, gate) ? 'Ready to buy: tap' : 'Buy it at'} the yellow FOR SALE sign {signPlace(gate)}.
+      </p>
     </SketchCard>
   )
+}
+
+/** Where an upgrade's for-sale sign stands, in words. */
+function signPlace(id: UpgradeId): string {
+  const sign = SALE_SIGNS.find((s) => s.upgrades.includes(id))
+  if (sign?.id === 'shop') return 'by the shop door'
+  if (sign?.id === 'factory-floor') return 'across the side street'
+  return 'on its empty lot'
 }
 
 /** The scene on screen, one line at a time. Sits under the world and never blocks anything. */

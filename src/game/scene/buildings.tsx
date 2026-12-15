@@ -90,6 +90,20 @@ export const RecyclingBin = memo(function RecyclingBin() {
   )
 })
 
+/** A for-sale sign on a post. The next story milestone's sign is sticky-note yellow. */
+export const SaleSignDrawing = memo(function SaleSignDrawing({ x, y, milestone }: { x: number; y: number; milestone: boolean }) {
+  return (
+    <g>
+      <Line points={[[x, y, 0], [x, y, 0.8]]} width={3} />
+      <Face fill={milestone ? '#f6e08a' : PAPER} width={2} points={[[x - 0.55, y, 0.7], [x + 0.55, y, 0.7], [x + 0.55, y, 1.36], [x - 0.55, y, 1.36]]} />
+      <WallText at={[x, y, 1.1]} wall="front" size={10} centered>FOR</WallText>
+      <WallText at={[x, y, 0.83]} wall="front" size={10} centered>SALE</WallText>
+      {/* A bigger, invisible target for fingers. */}
+      <circle cx={toScreen(x, y)[0]} cy={toScreen(x, y, 0.9)[1]} r="30" fill="transparent" stroke="none" />
+    </g>
+  )
+})
+
 /** A color for each upgrade track, used for its part station. */
 export const PART_COLORS: Record<PartId, string> = {
   capacity: '#e9a15f',

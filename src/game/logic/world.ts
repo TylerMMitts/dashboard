@@ -99,8 +99,35 @@ export const buildings = (upgrades: UpgradeId[]): Building[] => [
   ...OTHER_BUILDINGS.filter((b) => upgrades.includes(b.id as UpgradeId)),
 ]
 
+// ---------- For-sale signs ----------
+
+/** A for-sale sign, and the upgrades bought there. */
+export interface SaleSign {
+  id: string
+  /** Where it stands, in tiles. Signs aren't solid: they stand on land kept free anyway. */
+  at: Point
+  upgrades: UpgradeId[]
+}
+
+/** On the front row of an empty lot, in the middle. */
+const frontOf = (r: Rect): Point => ({ x: (r.x0 + r.x1 - 1) / 2, y: r.y1 - 1 })
+const lot = (id: BuildingId) => OTHER_BUILDINGS.find((b) => b.id === id)!.rect
+
+/** Every upgrade is bought at exactly one sign: the shop's own by its door, buildings on their lots. */
+export const SALE_SIGNS: SaleSign[] = [
+  { id: 'shop', at: { x: 11, y: 6 }, upgrades: ['open-sign', 'awning', 'wider-shop', 'deeper-shop'] },
+  { id: 'plane-workshop', at: frontOf(lot('plane-workshop')), upgrades: ['plane-workshop'] },
+  { id: 'second-counter', at: frontOf(STALL), upgrades: ['second-counter'] },
+  { id: 'paint-shop', at: frontOf(lot('paint-shop')), upgrades: ['paint-shop'] },
+  { id: 'hangar', at: frontOf(lot('hangar')), upgrades: ['hangar'] },
+  { id: 'hangar-2', at: frontOf(lot('hangar-2')), upgrades: ['hangar-2'] },
+  { id: 'hangar-3', at: frontOf(lot('hangar-3')), upgrades: ['hangar-3'] },
+  // In front of the rival's building, across the side street.
+  { id: 'factory-floor', at: { x: (ACROSS.x0 + ACROSS.x1 - 1) / 2, y: ACROSS.y1 }, upgrades: ['factory-floor'] },
+]
+
 /** Land kept free for buildings, whether they stand yet or not. */
-export const LOTS: Rect[] = [SHOP_LAND, STALL, RECYCLING_BIN, ...PLANE_PADS, ...OTHER_BUILDINGS.map((b) => b.rect)]
+export const LOTS: Rect[] = [SHOP_LAND, STALL, RECYCLING_BIN, { x0: 11, y0: 6, x1: 12, y1: 7 } /* the shop's for-sale sign */, ...PLANE_PADS, ...OTHER_BUILDINGS.map((b) => b.rect)]
 export const DOORSTEPS: Point[] = [DOOR.outside, ...OTHER_BUILDINGS.map((b) => b.door.outside)]
 
 // ---------- Notes ----------

@@ -2,6 +2,12 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-15 — For-sale signs
+
+- Upgrades are bought at FOR SALE signs in the game: by the shop door for the shop itself, on each empty lot for its building.
+- Tapping a sign opens a pinned window with the price, what's missing, and Buy; the next milestone's sign is yellow.
+- The Build card is gone, and "Next milestone" now points to its sign instead of having a Buy button.
+
 ## 2026-12-15 — Deliveries in the game window
 
 - Tap a parked plane to open its window: orders, today's board and everyday trips, with that plane's load and pay.
