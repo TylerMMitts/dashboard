@@ -45,6 +45,17 @@ export const destination = (id: string): Destination | undefined => DESTINATIONS
 export const canFold = (save: GameSave) =>
   deliveriesOpen(save) && save.stockpile >= NOTES_PER_PLANE && save.planes.length < spaces(save)
 
+/** Why a plane can't be folded right now, in words for the player, or null if it can. */
+export function whyNoFold(save: GameSave): string | null {
+  if (!deliveriesOpen(save)) return 'Planes can be folded once the OPEN sign is up.'
+  if (save.planes.length >= spaces(save)) return 'Every plane space is full. A hangar makes room for more.'
+  if (save.stockpile < NOTES_PER_PLANE) {
+    const has = save.stockpile === 1 ? 'there is 1' : `there are ${save.stockpile}`
+    return `A plane takes ${NOTES_PER_PLANE} notes from the shop, and ${has}. Finish a task to earn more.`
+  }
+  return null
+}
+
 export function foldPlane(save: GameSave, id: string): GameSave {
   if (!canFold(save)) return save
   const name = PLANE_NAMES.find((n) => !save.planes.some((p) => p.name === n)) ?? 'Paper plane'

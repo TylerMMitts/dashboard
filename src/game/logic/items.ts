@@ -6,6 +6,7 @@ import {
   buildings,
   DOOR,
   DOORSTEPS,
+  FOLD_SPOTS,
   holds,
   LOTS,
   makeCanStep,
@@ -191,12 +192,13 @@ export function whyNot(save: GameSave, moving: Pick<Item, 'id' | 'kind' | 'turne
   if (sameLayer.some((i) => i.at?.on === 'floor' && overlaps(coverage(i, i.at), area))) return 'Something is there already.'
   if (info.flat) return null
 
+  if (buildings(save.upgrades).some((b) => b.fixtures.some((f) => overlaps(f, area)))) return 'Something is there already.'
   if ([DOOR.inside, ...DOORSTEPS].some((p) => holds(area, p))) return 'Keep the doorway clear.'
   if (NOTE_SPOTS.some((p) => holds(area, p))) return 'Sticky notes land here.'
   // Milo must still be able to reach every note and every door.
   const canReach = reachable(DOOR.inside, makeCanStep(save.upgrades, [...solidRects(others), area]))
   const places = [...NOTE_SPOTS, ...buildings(save.upgrades).map((b) => b.door.inside)]
-  return places.every(canReach) ? null : `${heroName(save)} couldn't get past.`
+  return places.every(canReach) && FOLD_SPOTS.some(canReach) ? null : `${heroName(save)} couldn't get past.`
 }
 
 /** A legal spot for something new: indoors for furniture, by the shop for the rest. */

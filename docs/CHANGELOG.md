@@ -2,6 +2,12 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Folding table
+
+- **Requirement change (user):** planes are made in the game world. A folding table in the shop's front corner replaces the
+  "Fold a plane" button; tap it and the character walks over and folds one, and the new plane floats off the table.
+- Furniture can't cover the table or block the spot in front of it.
+
 ## 2026-12-14 — Step 14: polish
 
 - Checked every tab at phone, tablet and desktop widths with sample data; nothing scrolls sideways.

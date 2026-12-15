@@ -3,9 +3,9 @@ import { heroName } from '../logic/hero'
 import { solidRects } from '../logic/items'
 import type { Milo } from '../logic/milo'
 import { staffState } from '../logic/staff'
-import type { Flight, GameSave, WorldNote } from '../logic/types'
+import type { Flight, GameSave, Plane, WorldNote } from '../logic/types'
 import type { Walker } from '../logic/walker'
-import { buildings, holds, makeCanStep, MILO_START, type Point } from '../logic/world'
+import { buildings, FOLDING_TABLE, holds, makeCanStep, MILO_START, type Point } from '../logic/world'
 import { useWorkday } from '../staffClock'
 import { MiloFigure, StaffFigure } from './art'
 import { Crew } from './crew'
@@ -92,12 +92,18 @@ export function Scene({
   milo,
   taken,
   onNote,
+  onFold,
+  justFolded,
 }: {
   save: GameSave
   milo: Milo
   /** Notes already in Milo's hands. They stay in the save until he deposits them. */
   taken: Set<string>
   onNote: (note: WorldNote) => void
+  /** Tapping the folding table in the shop. */
+  onFold: () => void
+  /** A plane folded just now, which rises off the table. */
+  justFolded: string | null
 }) {
   const camera = useRef<SVGGElement>(null)
   const [figures] = useState(() => new Figures())
@@ -205,6 +211,7 @@ export function Scene({
           hiddenNotes={hidden}
           onNote={onNote}
           onEnter={(building) => milo.strollTo(building.door.inside)}
+          onFold={onFold}
           people={[
             {
               key: 'milo',
@@ -218,11 +225,24 @@ export function Scene({
             ...staff,
           ]}
         />
+        {justFolded && <FreshPlane key={justFolded} plane={save.planes.find((p) => p.id === justFolded)} />}
         {save.flights.map((flight) => (
           <TakeOff key={flight.id} flight={flight} save={save} />
         ))}
       </g>
     </svg>
+  )
+}
+
+/** A plane just folded rises off the folding table and drifts out toward its space. */
+function FreshPlane({ plane }: { plane: Plane | undefined }) {
+  if (!plane) return null
+  return (
+    <g transform={`translate(${toScreen(FOLDING_TABLE.x0, FOLDING_TABLE.y0, 0.7).join(' ')})`}>
+      <g className="fresh-plane">
+        <PlaneDrawing plane={plane} />
+      </g>
+    </g>
   )
 }
 

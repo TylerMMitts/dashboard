@@ -690,6 +690,10 @@ body::after {
     animation: depart 2.4s ease-in forwards;
   }
 
+  .fresh-plane {
+    animation: fresh-plane 2.2s ease-in-out forwards;
+  }
+
   .plane-flame {
     transform-box: fill-box;
     transform-origin: 100% 60%;
@@ -721,6 +725,7 @@ body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .fresh-plane,
   .departing-plane,
   .conveyor-plane,
   .factory-smoke {
@@ -786,6 +791,25 @@ body::after {
   60% {
     opacity: 1;
     transform: translate(12px, -40px) rotate(14deg);
+  }
+}
+
+@keyframes fresh-plane {
+  from {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(0, -30px) scale(0.55);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(10px, -55px) scale(0.55) rotate(-6deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(70px, -160px) scale(0.5) rotate(-14deg);
   }
 }
 

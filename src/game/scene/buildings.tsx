@@ -2,7 +2,7 @@ import { memo, type CSSProperties, type ReactNode } from 'react'
 import { PART_IDS, type PartId } from '../logic/catalog'
 import type { Colors } from '../logic/staff'
 import type { ShopLook } from '../logic/types'
-import { ACROSS, PET_SHOP_LOT, STALL, type Building, type Rect } from '../logic/world'
+import { ACROSS, FOLDING_TABLE, PET_SHOP_LOT, STALL, type Building, type Rect } from '../logic/world'
 import { sketch, toScreen } from './iso'
 import { ShopPatterns } from './patterns'
 import { At, Box, Drum, Face, Line, WallText } from './shapes'
@@ -54,6 +54,22 @@ export const ShopInside = memo(function ShopInside({ building, look }: { buildin
       <ShopPatterns wallpaper={look.wallpaper.style} floor={look.floor.style} />
       <Room rect={building.rect} door={building.door} wall={look.wallpaper.color} floor={look.floor.color} patterned />
     </>
+  )
+})
+
+/** The table in the shop where planes are folded, with a sheet of paper and a few sticky notes waiting. */
+export const FoldingTable = memo(function FoldingTable({ notes }: { notes: number }) {
+  const x = FOLDING_TABLE.x0
+  const y = FOLDING_TABLE.y0
+  const colors = ['#f6e08a', '#f3b6c0', '#a9d8c8'].slice(0, Math.min(3, notes))
+  return (
+    <g>
+      <Box x={[x - 0.38, x + 0.38]} y={[y - 0.38, y + 0.38]} z={[0, 0.6]} fill="#c99a6c" />
+      <Box x={[x - 0.25, x + 0.1]} y={[y - 0.25, y + 0.12]} z={[0.6, 0.64]} fill={PAPER} width={1.2} />
+      {colors.map((color, i) => (
+        <Box key={color} x={[x + 0.12, x + 0.3]} y={[y - 0.05 + i * 0.03, y + 0.13 + i * 0.03]} z={[0.6 + i * 0.03, 0.63 + i * 0.03]} fill={color} width={1} />
+      ))}
+    </g>
   )
 })
 

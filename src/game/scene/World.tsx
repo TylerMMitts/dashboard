@@ -8,6 +8,7 @@ import type { GameSave, Item, Plane, WorldNote } from '../logic/types'
 import {
   ACROSS,
   buildings,
+  FOLDING_TABLE,
   holds,
   NOTE_SPOTS,
   PET_SHOP_LOT,
@@ -19,6 +20,7 @@ import {
 import { Ground, StickyNote } from './art'
 import {
   AcrossTheRoad,
+  FoldingTable,
   HangarInside,
   HangarShell,
   PaintShopInside,
@@ -51,6 +53,8 @@ export interface WorldProps {
   onNote?: (note: WorldNote) => void
   /** Tapping a closed building sends Milo in. */
   onEnter?: (building: Building) => void
+  /** Tapping the folding table. */
+  onFold?: () => void
   /** Design mode: the shop is opened up, and one item can be highlighted. */
   designing?: { selectedId: string | null; problem: boolean }
 }
@@ -58,7 +62,7 @@ export interface WorldProps {
 const move = (x: number, y: number, z = 0) => `translate(${toScreen(x, y, z).join(' ')})`
 
 /** Everything in the world, in drawing order: flat things, then standing things from back to front. */
-export function World({ save, hiddenNotes, people = [], onNote, onEnter, designing }: WorldProps) {
+export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, designing }: WorldProps) {
   const standing = useMemo(() => buildings(save.upgrades), [save.upgrades])
   const shop = standing[0]!
   const placed = save.items.filter((i) => i.at)
@@ -106,7 +110,7 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, designi
           {designing && <Grid x0={b.rect.x0} y0={b.rect.y0} x1={b.rect.x1} y1={b.rect.y1} />}
           {inside.filter((i) => i.at!.on !== 'floor').map(draw)}
           {inside.filter((i) => i.at!.on === 'floor' && isFlat(i)).map(draw)}
-          <Ordered things={[...stand(inside), ...inRoom]} />
+          <Ordered things={[...stand(inside), ...inRoom, { key: 'folding-table', rect: FOLDING_TABLE, draw: <Table notes={save.stockpile} onFold={onFold} /> }]} />
         </>
       )
     }
@@ -173,6 +177,32 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, designi
       <Ordered things={[...things, ...stand(outside), ...peopleIn(undefined)]} />
       {save.upgrades.includes('paint-shop') && <Streamers />}
     </>
+  )
+}
+
+/** The folding table. Tappable in the live scene; a plain drawing elsewhere. */
+function Table({ notes, onFold }: { notes: number; onFold?: () => void }) {
+  if (!onFold) return <FoldingTable notes={notes} />
+  return (
+    <g
+      className="world-note"
+      role="button"
+      tabIndex={0}
+      aria-label="Folding table: fold a plane"
+      onClick={(event) => {
+        event.stopPropagation()
+        onFold()
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        onFold()
+      }}
+    >
+      <title>Folding table: tap to fold a plane</title>
+      <FoldingTable notes={notes} />
+      <circle cx={toScreen(FOLDING_TABLE.x0, FOLDING_TABLE.y0)[0]} cy={toScreen(FOLDING_TABLE.x0, FOLDING_TABLE.y0, 0.4)[1]} r="30" fill="transparent" stroke="none" />
+    </g>
   )
 }
 

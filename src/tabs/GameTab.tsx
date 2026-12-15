@@ -4,7 +4,9 @@ import { Design } from '../game/Design'
 import { ALL_DONE_BONUS, CARRY_LIMIT } from '../game/logic/catalog'
 import { heroName } from '../game/logic/hero'
 import { Milo } from '../game/logic/milo'
+import { foldPlane, whyNoFold } from '../game/logic/planes'
 import { deposit } from '../game/logic/rules'
+import { newId } from '../db/newId'
 import type { GameSave, WorldNote } from '../game/logic/types'
 import { NameHero } from '../game/NameHero'
 import { Panel } from '../game/Panel'
@@ -27,6 +29,9 @@ function Game({ save }: { save: GameSave }) {
   const [taken, setTaken] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [designing, setDesigning] = useState(false)
+  /** Says how folding went, until the next errand. */
+  const [message, setMessage] = useState<string | null>(null)
+  const [justFolded, setJustFolded] = useState<string | null>(null)
   const [milo] = useState(
     () =>
       new Milo({
@@ -61,7 +66,33 @@ function Game({ save }: { save: GameSave }) {
     return true
   }
 
+  /** Tapping the folding table: walk over, then fold a plane from the shop's notes. */
+  function fold() {
+    const problem = whyNoFold(save)
+    if (problem) return setMessage(problem)
+    const started = milo.goFold(() => {
+      const id = newId()
+      play((s) => foldPlane(s, id)).then(
+        (folded) => {
+          setBusy(milo.busy)
+          if (!folded) return setMessage("Couldn't fold one after all: the notes or the space ran out.")
+          setJustFolded(id)
+          setMessage(`${hero} folded a new plane. It's waiting in its space, ready for deliveries.`)
+        },
+        (error: unknown) => {
+          setBusy(milo.busy)
+          console.error('Could not fold a plane', error)
+          setMessage('Something went wrong folding that plane. Nothing was used up.')
+        },
+      )
+    })
+    if (!started) return setMessage(`${hero} is fetching notes. Try the table again after.`)
+    setBusy(true)
+    setMessage(`${hero} is heading to the folding table.`)
+  }
+
   function sendMilo() {
+    setMessage(null)
     for (const note of waiting) if (!fetch(note)) break
     setBusy(milo.busy)
   }
@@ -103,7 +134,10 @@ function Game({ save }: { save: GameSave }) {
                   save={save}
                   milo={milo}
                   taken={taken}
+                  onFold={fold}
+                  justFolded={justFolded}
                   onNote={(note) => {
+                    setMessage(null)
                     fetch(note)
                     setBusy(milo.busy)
                   }}
@@ -121,11 +155,12 @@ function Game({ save }: { save: GameSave }) {
                 </button>
               )}
               <p className="min-w-48 flex-1" role="status">
-                {busy
+                {message ??
+                  (busy
                   ? `${hero} is on the way.`
                   : waiting.length === 0
                     ? 'The grass is clear. Finish a task on your calendar and a sticky note will land here.'
-                    : `${waiting.length === 1 ? '1 sticky note is' : `${waiting.length} sticky notes are`} waiting. ${hero} can carry ${CARRY_LIMIT} at a time.`}
+                    : `${waiting.length === 1 ? '1 sticky note is' : `${waiting.length} sticky notes are`} waiting. ${hero} can carry ${CARRY_LIMIT} at a time.`)}
               </p>
             </div>
             {allDone && (

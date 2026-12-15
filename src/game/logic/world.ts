@@ -43,6 +43,10 @@ export const SHOP_LAND: Rect = { x0: 3, y0: 3, x1: 10, y1: 10 }
 /** The shop's front corner and door never move; it grows toward the back. */
 export const DOOR = { inside: { x: 9, y: 7 }, outside: { x: 10, y: 7 } }
 export const MILO_START: Point = { x: 11, y: 8 }
+/** The folding table where new planes are made: in the shop's front corner, which is inside at every size. */
+export const FOLDING_TABLE: Rect = { x0: 9, y0: 9, x1: 10, y1: 10 }
+/** Where to stand to fold, best first. */
+export const FOLD_SPOTS: Point[] = [{ x: 9, y: 8 }, { x: 8, y: 9 }]
 
 export const shopRect = (upgrades: UpgradeId[]): Rect => ({
   ...SHOP_LAND,
@@ -89,7 +93,7 @@ export const ACROSS: Rect = { x0: 29, y0: 3, x1: 33, y1: 7 }
 export const PET_SHOP_LOT: Rect = { x0: 29, y0: 10, x1: 32, y1: 12 }
 
 export const buildings = (upgrades: UpgradeId[]): Building[] => [
-  { id: 'shop', rect: shopRect(upgrades), door: DOOR, fixtures: [] },
+  { id: 'shop', rect: shopRect(upgrades), door: DOOR, fixtures: [FOLDING_TABLE] },
   ...OTHER_BUILDINGS.filter((b) => upgrades.includes(b.id as UpgradeId)),
 ]
 

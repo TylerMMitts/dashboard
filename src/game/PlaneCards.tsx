@@ -1,15 +1,12 @@
 import { useState } from 'react'
-import { newId } from '../db/newId'
 import { SketchCard } from '../ui/SketchCard'
 import { NameField, Swatches } from './Controls'
 import { MAX_NAME, NOTES_PER_PLANE, PART_IDS, PARTS, PLANE_MARKS, type PartId } from './logic/catalog'
 import {
   ability,
-  canFold,
   canUpgradePart,
   customizePlane,
   deliveriesOpen,
-  foldPlane,
   isFlying,
   partPrice,
   setReserved,
@@ -44,9 +41,10 @@ export function Planes({ save }: { save: GameSave }) {
           />
         ))}
       </ul>
-      <button className="btn mt-3 w-full" disabled={!canFold(save)} onClick={() => void play((s) => foldPlane(s, newId()))}>
-        Fold a plane ({NOTES_PER_PLANE} notes)
-      </button>
+      <p className="mt-3 text-base text-pencil">
+        {save.planes.length === 0 ? 'To fold your first plane' : 'To fold another'}, tap the shop to go inside, then tap the folding table in
+        the front corner. Each plane takes {NOTES_PER_PLANE} notes.
+      </p>
     </SketchCard>
   )
 }

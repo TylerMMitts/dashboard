@@ -58,7 +58,9 @@ delivery never costs coins up front and never loses money. Flights take 2 minute
 
 ## Planes
 
-- Folding a plane costs 3 notes. Planes come back from every flight and are kept forever.
+- Folding a plane costs 3 notes. It happens in the world, not from a menu: go into the shop and tap the folding table in the
+  front corner (tile 9,9, inside at every shop size), and the character walks over and folds it. Furniture can't cover the
+  table or wall off the spot in front of it. Planes come back from every flight and are kept forever.
 - The shop holds 2 planes; each hangar (up to 3) holds 4 more. A flying plane keeps its space.
 - The Plane Workshop unlocks upgrades. Six separate tracks of 5 levels, and every level changes the drawing of the plane
   (`scene/PlaneDrawing.tsx`). Prices by level: 20 coins + 1 note, 40 + 1, 70 + 2, 110 + 3, 170 + 4.

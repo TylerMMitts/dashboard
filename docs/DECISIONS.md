@@ -325,3 +325,12 @@ turns its assignment entries into the API's shape so the same sync plan runs. Ti
 installed for FullCalendar; no new dependency.
 **Consequences:** Feed-connected sync never ticks anything (the feed has no submissions); the user ticks Canvas tasks, which
 pays notes as usual. The feed address is a secret like the token and is handled the same way.
+
+## 2026-12-14 — Planes are folded at a table in the shop, not from the side panel
+
+**Context:** The user wanted plane-making to happen in the game itself, not in the side cards.
+**Decision (user):** A fixed folding table stands in the shop's front corner (tile 9,9, a shop fixture so it is solid and
+inside at every shop size). Tapping it walks the character over and folds a plane; `whyNoFold` explains a refusal in the
+status line. The Planes card keeps upgrades and paint, and only says where the table is.
+**Consequences:** Furniture can't be placed on the table or block every spot beside it. A save that already had furniture on
+that tile keeps it (only the user's own save existed, and it had none). The plane maker machine still folds on its own.

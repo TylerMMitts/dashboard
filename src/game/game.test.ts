@@ -10,11 +10,11 @@ import { buyItem as buyOn, canPaint, chooseStyle, colorItem, ITEM_KINDS, itemInf
 import { toV4, toV5, type SaveV4 } from './logic/migrate'
 import { EVENTS, eventOfItem } from './logic/events'
 import { Milo } from './logic/milo'
-import { capacity, customizePlane, foldPlane, sendOrder, sendTrip, setReserved, spaces, tripPay, upgradePart } from './logic/planes'
+import { capacity, customizePlane, foldPlane, whyNoFold, sendOrder, sendTrip, setReserved, spaces, tripPay, upgradePart } from './logic/planes'
 import { buy, collect, deposit, dropNote, newGame, recycle } from './logic/rules'
 import { closeScene, nextGate, SCENES, storyLock } from './logic/story'
 import type { GameSave, WorldNote } from './logic/types'
-import { buildings, DOOR, findPath, makeCanStep, NOTE_SPOTS, shopRect, type Point } from './logic/world'
+import { buildings, DOOR, findPath, FOLD_SPOTS, FOLDING_TABLE, makeCanStep, NOTE_SPOTS, shopRect, type Point } from './logic/world'
 
 /** Buys on a day the item is in season. */
 const buyItem = (save: GameSave, kind: Parameters<typeof buyOn>[1], id: string) => {
@@ -75,6 +75,31 @@ describe('planes', () => {
     expect(new Set(more.planes.map((p) => p.name)).size).toBe(6)
     const broke = shop({ stockpile: 2 })
     expect(foldPlane(broke, 'x')).toBe(broke)
+  })
+
+  it("are folded at the table in the shop, which says why when it can't", () => {
+    expect(whyNoFold(rich())).toContain('OPEN sign')
+    expect(whyNoFold(shop({ stockpile: 1 }))).toContain('there is 1')
+    expect(whyNoFold(fleet(shop(), 2))).toContain('full')
+    expect(whyNoFold(shop())).toBeNull()
+    for (const upgrades of [['open-sign'], ['open-sign', 'wider-shop', 'deeper-shop']] as const) {
+      const walls = makeCanStep([...upgrades], [])
+      expect(walls(FOLD_SPOTS[0]!, { x: FOLDING_TABLE.x0, y: FOLDING_TABLE.y0 })).toBe(false) // solid
+      expect(findPath(DOOR.inside, FOLD_SPOTS[0]!, walls)).not.toBeNull()
+    }
+  })
+
+  it('walk over to the table before folding, and not in the middle of a trip', () => {
+    const milo = new Milo({ pickUp: () => {}, deposit: () => {} })
+    milo.setWorld(makeCanStep(['open-sign'], []))
+    let folded = 0
+    expect(milo.goFold(() => folded++)).toBe(true)
+    expect(milo.busy).toBe(true)
+    expect(milo.goFold(() => folded++)).toBe(false)
+    for (let i = 0; i < 100 && folded === 0; i++) milo.tick(0.1)
+    expect(folded).toBe(1)
+    expect(milo.tile).toEqual(FOLD_SPOTS[0])
+    expect(milo.busy).toBe(false)
   })
 
   it('come back, use a note per parcel, and pay only once they are back', () => {
@@ -288,6 +313,7 @@ describe('decorating', () => {
     expect(why(18, 1)).toContain('buildings')
     expect(why(4, 6)).toContain('buildings') // where the shop can still grow
     expect(why(6, 7)).toBeNull()
+    expect(why(FOLDING_TABLE.x0, FOLDING_TABLE.y0)).toContain('already') // the folding table
     expect(whyNot(save, { id: 'r', kind: 'round-rug', turned: false }, at(6, 6))).toBeNull() // rugs go underneath
     expect(whyNot(save, { id: 't', kind: 'stool', turned: false }, { on: 'left', n: 6 })).toContain('floor')
   })

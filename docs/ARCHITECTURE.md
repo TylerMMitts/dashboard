@@ -79,9 +79,9 @@ src/
       story.ts           scenes, acts, and which purchase comes next
       migrate.ts         converts version 3 and 4 saves
       hero.ts            the main character's name, chosen by the player
-      world.ts           map, buildings and doors, note spots, pathfinding
+      world.ts           map, buildings and doors, the folding table, note spots, pathfinding
       walker.ts          walking along a path; shared by Milo and the staff
-      milo.ts            Milo's errands
+      milo.ts            Milo's errands: fetching notes, walking to the folding table
       staff.ts           employees: jobs, wages, settings, and the painter's colors
       factory.ts         part stations and factory lines
       endless.ts         today's delivery board, VIPs, welcome back
