@@ -36,8 +36,10 @@ export function newGame(): GameSave {
     },
     styles: [],
     employees: [],
-    staff: { keepNotes: 5, share: 0.5, sorted: 0, destination: 'best', orders: true, theme: 'bright' },
+    staff: { keepNotes: 5, keepCoins: 50, share: 0.5, sorted: 0, destination: 'best', orders: true, theme: 'bright' },
     coats: {},
+    stations: {},
+    lines: [],
     story: { act: 1, seen: [], showing: null },
     totals: { deposited: 0, recycled: 0, folded: 0, delivered: 0 },
   }

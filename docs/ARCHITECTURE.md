@@ -61,6 +61,7 @@ src/
       walker.ts          walking along a path; shared by Milo and the staff
       milo.ts            Milo's errands
       staff.ts           employees: jobs, wages, settings, and the painter's colors
+      factory.ts         part stations and factory lines
     save.ts              EVERY game read and write; pays each reward once
     bridge.ts            turns bus events into notes and bonuses
     staffClock.ts        has the employees work every 2 seconds while the app is visible
@@ -83,6 +84,7 @@ src/
     Deliveries.tsx       flights, orders and destinations
     PlaneCards.tsx       planes: upgrade tracks and looks
     Staff.tsx            hiring board and employee settings
+    Factory.tsx          part stations, factory lines, and what staff and machines leave alone
     StoryCards.tsx       "Next milestone" and the dialogue
     text.ts              wording helpers
   tabs/                  one entry component per tab; CalendarTab.tsx wraps FullCalendar
@@ -246,7 +248,8 @@ the only way through a wall: `makeCanStep` in `world.ts` refuses any other step 
 
 `staffClock.ts` starts in `main.tsx` like the bridge, and calls `play(work)` every 2 seconds. `work()` in `logic/staff.ts` lets everyone whose
 `nextAt` has passed do one piece of work with the same rules the player uses, and takes the day's wage first. It returns the same save
-if nobody did anything, so an idle staff writes nothing.
+if nobody did anything, so an idle staff writes nothing. The same call runs the factory lines (`runLines` in `logic/factory.ts`), each
+with its own saved `nextAt`; the plane maker runs the part stations as part of the job. `withSpare` hides the player's savings from all of them.
 
 - The scene's `Crew` only acts it out. The runner's work is a saved `claim` on a note, deposited one round later; the figure fetches that
   note in the meantime. If the Game tab is closed, the note still arrives.

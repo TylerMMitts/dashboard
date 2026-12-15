@@ -2,6 +2,7 @@ import { Fragment, memo, useMemo, type ReactNode } from 'react'
 import { PALETTE } from '../logic/catalog'
 import { coverage, itemInfo } from '../logic/items'
 import { isFlying } from '../logic/planes'
+import { PART_IDS } from '../logic/catalog'
 import { coatColors } from '../logic/staff'
 import type { GameSave, Item, Plane, WorldNote } from '../logic/types'
 import {
@@ -109,7 +110,7 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, designi
         </>
       )
     }
-    if (b.id === 'plane-workshop') return <><WorkshopInside building={b} /><Ordered things={inRoom} /></>
+    if (b.id === 'plane-workshop') return <><WorkshopInside building={b} stations={PART_IDS.filter((part) => save.stations[part]).join(' ')} /><Ordered things={inRoom} /></>
     if (b.id === 'paint-shop') return <><PaintShopInside building={b} /><Ordered things={inRoom} /></>
     return (
       <>
@@ -159,7 +160,7 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, designi
     }
   })
   if (save.upgrades.includes('second-counter')) things.push({ key: 'stall', rect: STALL, draw: <SecondCounter {...coatColors(save, 'second-counter')} /> })
-  if (save.story.act > 1) things.push({ key: 'across', rect: ACROSS, draw: <AcrossTheRoad state={rivalState(save)} /> })
+  if (save.story.act > 1) things.push({ key: 'across', rect: ACROSS, draw: <AcrossTheRoad state={rivalState(save)} lines={save.lines.length} running={save.lines.some((l) => l.on)} /> })
   if (save.upgrades.includes('open-sign')) things.push({ key: 'pet-shop', rect: PET_SHOP_LOT, draw: <PetShop /> })
   const outside = placed.filter((i) => !indoors(i))
 

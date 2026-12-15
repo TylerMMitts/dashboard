@@ -249,3 +249,17 @@ a second browser tab doesn't speed them up.
 **Context:** Gates cost notes as well as coins, so a folder or pilot could keep the player from ever affording one.
 **Decision:** One "notes the staff leave for you" setting covers everyone, 5 by default. Buildings, plane upgrades and the story stay manual.
 **Consequences:** Saving for the Factory Floor means raising the setting to 20 or giving people a day off.
+
+## 2026-12-14 — No plane tiers; machines automate the upgrade tracks
+
+**Context:** The spec's six plane tiers overlap the six upgrade tracks the user asked for in step 7.
+**Decision (user):** Drop the tiers. Part stations and factory lines fold and upgrade planes automatically.
+**Consequences:** A plane is still defined only by its track levels. Closes open question 1 from STATUS.
+
+## 2026-12-14 — Part stations need the plane maker; factory lines need nobody
+
+**Context:** The spec says stations are "fed by employees", and the factory is the late-game automation.
+**Decision:** The plane maker runs the stations after folding, at full price. Lines run on their own every 15 seconds, at 75% of the
+coins and all of the notes. Both obey the staff's savings, which gained a coin amount (50 by default).
+**Consequences:** Stations add no wage of their own. A line can't build a plane in one go: it folds and then upgrades step by step,
+so it never spends a large sum at once.

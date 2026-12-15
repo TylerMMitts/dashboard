@@ -686,6 +686,17 @@ body::after {
     animation: plane-spin 0.15s linear infinite alternate;
   }
 
+  .factory-smoke {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: factory-smoke 2.7s ease-out infinite;
+    opacity: 0;
+  }
+
+  .conveyor-plane {
+    animation: conveyor 4.8s linear infinite;
+  }
+
   .fountain-water {
     animation: milo-breathe 1.6s ease-in-out infinite;
   }
@@ -696,7 +707,9 @@ body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .departing-plane {
+  .departing-plane,
+  .conveyor-plane,
+  .factory-smoke {
     display: none;
   }
 }
@@ -708,6 +721,26 @@ body::after {
 
 .milo-leg {
   transform-origin: 0 -18px;
+}
+
+@keyframes factory-smoke {
+  from {
+    opacity: 0.9;
+    transform: translateY(0) scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: translate(10px, -34px) scale(1.5);
+  }
+}
+
+@keyframes conveyor {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(var(--dx), var(--dy));
+  }
 }
 
 @keyframes milo-breathe {

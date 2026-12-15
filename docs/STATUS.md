@@ -24,14 +24,15 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
   shop expansions, and prices up by about 30%.
 - **Requested after step 7:** the player names the main character when the game first opens.
 - **Step 8:** hiring board and five employees (runner, folder, plane maker, pilot, painter) with settings, wages, names and colors.
+- **Step 9:** part stations and factory lines that fold and upgrade planes. At the user's choice, the spec's six plane tiers were dropped.
 
 ## In Progress
 
-- Nothing. Step 8 is waiting for the user's review.
+- Nothing. Step 9 is waiting for the user's review.
 
 ## Next
 
-- **Step 9:** factory lines and Part Stations. Needs an answer to open question 1 first.
+- **Step 10:** endless mode: daily delivery board, museum, idle bonus. Needs an answer to open question 1 first.
 
 ## Blocked
 
@@ -41,15 +42,14 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 
 The proposed answers apply only if the user agrees.
 
-1. **What's left of step 9.** Plane upgrades now cover what the spec's six plane tiers did. Proposal: keep Part Stations and the
-   factory line as ways to fold and upgrade planes automatically, and drop the separate tiers.
-2. **Limited-time events (before step 10).** These conflict with "no real-time deadlines". Proposal: seasonal events come
+1. **Limited-time events (before step 10).** These conflict with "no real-time deadlines". Proposal: seasonal events come
    back, so nothing is missed for good.
 
 ## Stubbed / Follow-ups
 
 - Tasks ticked before the game existed pay nothing, unless they are ticked again.
-- The Factory Floor can be bought, but it is only a building: factory lines are step 9, and endless mode's extras step 10.
+- Endless mode's extras (delivery board, museum, idle bonus) are step 10. The factory can't be walked into; its lines show as conveyors outside.
+- Factory lines and the plane maker share the free plane spaces, first come first served.
 - Reputation has no use yet (step 10).
 - Employees work only while the app is open and in front. There is one of each job, and they can't be let go, only given days off.
 - The workshop, paint shop and hangars can be entered but have fixed furniture; only Milo's shop and land can be decorated.

@@ -23,6 +23,8 @@ export interface Plane {
   paint: { body: string; trim: string; mark: PlaneMark }
   /** Kept home for big-ticket customers; everyday deliveries skip it. */
   reserved: boolean
+  /** The factory line that folded it. */
+  madeBy?: string
 }
 
 export interface Flight {
@@ -90,8 +92,10 @@ export interface Employee {
 }
 
 export interface StaffSettings {
-  /** Notes the staff never touch. */
+  /** Notes the staff and machines never touch. */
   keepNotes: number
+  /** Coins the machines never spend. Wages are paid regardless. */
+  keepCoins: number
   /** Part of incoming notes the folder recycles, from 0 to 1. */
   share: number
   /** How many deposited notes the folder has dealt with. */
@@ -101,6 +105,25 @@ export interface StaffSettings {
   /** Whether the pilot flies orders too. */
   orders: boolean
   theme: ThemeId
+}
+
+/** Keeps one upgrade track of every plane up to a level. */
+export interface Station {
+  on: boolean
+  target: number
+}
+
+/** Keeps planes up to a design, and folds new ones. */
+export interface FactoryLine {
+  id: string
+  on: boolean
+  /** The level it builds each track to. */
+  design: Record<PartId, number>
+  /** Whether it folds new planes into free spaces. */
+  fold: boolean
+  /** Which planes it upgrades: its own, or every plane. */
+  which: 'own' | 'all'
+  nextAt: number
 }
 
 /** Paint on a building, changing from one pair of colors to another stroke by stroke. */
@@ -136,6 +159,8 @@ export interface GameSave {
   styles: (WallpaperId | FloorId)[]
   employees: Employee[]
   staff: StaffSettings
+  stations: Partial<Record<PartId, Station>>
+  lines: FactoryLine[]
   /** What the painter has painted so far. */
   coats: Partial<Record<PaintableId, Coat>>
   story: {

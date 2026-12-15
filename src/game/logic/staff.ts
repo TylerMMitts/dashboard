@@ -1,5 +1,6 @@
 import { DESTINATIONS, isColor, MAX_NAME, PAPER, type UpgradeId } from './catalog'
 import { capacity, deliveriesOpen, foldPlane, orderInfo, planTrip, sendOrder, sendTrip, spaces, tripPay } from './planes'
+import { runStations, stationWork, withSpare, runLines } from './factory'
 import { collect, deposit, recycle } from './rules'
 import type { Coat, Employee, GameSave, StaffSettings } from './types'
 
@@ -27,13 +28,14 @@ export interface Job {
 export const JOBS: Record<JobId, Job> = {
   runner: { name: 'Runner', about: 'Fetches sticky notes from the grass.', person: 'Pip', color: '#e9a15f', coins: 60, wage: 3, needs: 'plane-workshop', seconds: 12 },
   folder: { name: 'Folder', about: 'Recycles a share of the notes that come in.', person: 'Dot', color: '#5b9a9a', coins: 80, wage: 3, needs: 'plane-workshop', seconds: 8 },
-  maker: { name: 'Plane maker', about: 'Folds planes until every space is full.', person: 'Fern', color: '#5f8a6b', coins: 110, wage: 4, needs: 'second-counter', seconds: 30 },
+  maker: { name: 'Plane maker', about: 'Folds planes until every space is full, then runs the part stations.', person: 'Fern', color: '#5f8a6b', coins: 110, wage: 4, needs: 'second-counter', seconds: 30 },
   pilot: { name: 'Pilot', about: 'Sends planes out and welcomes them home.', person: 'Skye', color: '#4f7393', coins: 160, wage: 6, needs: 'second-counter', seconds: 5 },
   painter: { name: 'Painter', about: 'Slowly paints the other buildings.', person: 'Moss', color: '#c65b78', coins: 100, wage: 3, needs: 'paint-shop', seconds: 30 },
 }
 export const JOB_IDS = Object.keys(JOBS) as JobId[]
 
 export const KEEP_OPTIONS = [0, 5, 10, 20, 40]
+export const KEEP_COIN_OPTIONS = [0, 50, 100, 250, 500, 1000]
 export const SHARES = [
   [0.25, '1 in 4'],
   [0.5, 'Half'],
@@ -120,14 +122,6 @@ function paintStroke(save: GameSave): GameSave {
 
 // ---------- The other jobs ----------
 
-/** Runs a rule as if the notes kept for the player weren't there. */
-function withSpareNotes(save: GameSave, rule: (save: GameSave) => GameSave): GameSave {
-  const kept = Math.min(save.stockpile, save.staff.keepNotes)
-  const lent = { ...save, stockpile: save.stockpile - kept }
-  const after = rule(lent)
-  return after === lent ? save : { ...after, stockpile: after.stockpile + kept }
-}
-
 /** Carries in the note picked up last time, then goes for the next one. */
 function runNotes(save: GameSave, taken: ReadonlySet<string>): GameSave {
   const claim = save.employees.find((e) => e.job === 'runner')?.claim
@@ -172,7 +166,7 @@ function fly(save: GameSave, now: number): GameSave {
   const landed = collect(save, now)
   if (landed !== save) return landed
   if (!deliveriesOpen(save)) return save
-  return withSpareNotes(save, (s) => {
+  return withSpare(save, (s) => {
     if (s.staff.orders) {
       for (const order of s.orders) {
         const sent = sendOrder(s, order.id, `pilot-${now}`, now)
@@ -188,7 +182,10 @@ function fly(save: GameSave, now: number): GameSave {
 function doJob(save: GameSave, job: JobId, now: number, taken: ReadonlySet<string>): GameSave {
   if (job === 'runner') return runNotes(save, taken)
   if (job === 'folder') return recycleShare(save)
-  if (job === 'maker') return withSpareNotes(save, (s) => foldPlane(s, `made-${now}`))
+  if (job === 'maker') {
+    const folded = withSpare(save, (s) => foldPlane(s, `made-${now}`))
+    return folded === save ? runStations(save) : folded
+  }
   if (job === 'pilot') return fly(save, now)
   return paintStroke(save)
 }
@@ -209,7 +206,7 @@ function payWage(save: GameSave, employee: Employee, today: string): GameSave | 
 }
 
 /**
- * Everyone who's ready does one piece of work. Called every few seconds while the app is open.
+ * Everyone who's ready does one piece of work, and so do the factory lines. Called every few seconds while the app is open.
  * `taken` holds notes the main character is already fetching.
  */
 export function work(save: GameSave, now: number, today: string, taken: ReadonlySet<string> = new Set()): GameSave {
@@ -224,7 +221,7 @@ export function work(save: GameSave, now: number, today: string, taken: Readonly
     const done = doJob(paid, job, now, taken)
     if (done !== paid) next = changeEmployee(done, job, { nextAt: now + rest })
   }
-  return next
+  return runLines(next, now)
 }
 
 export type Mood = 'working' | 'idle' | 'unpaid' | 'off'
@@ -249,8 +246,9 @@ function idleReason(save: GameSave, job: JobId): string | null {
     return spare > 0 ? null : 'Leaving the last notes to you'
   }
   if (job === 'maker') {
-    if (save.planes.length >= spaces(save)) return 'Every space has a plane'
-    return withSpareNotes(save, (s) => foldPlane(s, '')) === save ? 'Waiting for spare notes' : null
+    if (withSpare(save, (s) => foldPlane(s, '')) !== save || runStations(save) !== save) return null
+    if (stationWork(save).length > 0) return 'Waiting for spare notes and coins'
+    return save.planes.length >= spaces(save) ? 'Every space has a plane' : 'Waiting for spare notes'
   }
   if (job === 'painter') return paintingNow(save) ? null : 'Everything is painted'
   if (save.flights.length > 0) return null

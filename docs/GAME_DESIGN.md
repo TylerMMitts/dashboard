@@ -12,7 +12,7 @@ and buildings are priced in `src/game/logic/catalog.ts`, furniture and other ite
 | Decorating: furniture, garden, pets, wallpaper, paint | 6–7 (user request) | Built, cosmetic |
 | Building interiors | 7 | Built |
 | Employees and wages | 8 | Built |
-| Part Stations, factory lines | 9 | Not yet implemented; the Factory Floor is only a building so far |
+| Part stations, factory lines | 9 | Built; the spec's six plane tiers were dropped (DECISIONS) |
 | Daily delivery board, museum, journal | 10 | Not yet implemented |
 
 ## The main character
@@ -148,6 +148,20 @@ The Plane Workshop puts a hiring board on the shop's wall and a Staff card in th
   the fleet could carry.
 - Buying, upgrading planes and the story are always left to the player.
 
+## Machines
+
+The "Machines" card appears with the Second Counter. Rules are in `src/game/logic/factory.ts`. Machines never fold or upgrade
+without notes, and they pay the same kind of prices as the player.
+
+- **Part stations** (90 coins and 4 notes each; one per upgrade track) sit on the workshop bench. Each keeps that track of every
+  plane up to a chosen level (1 when bought), at the usual price. The plane maker runs them, one upgrade per 30 seconds, once
+  every space has a plane. Without a plane maker on duty they're idle. The lowest levels go first, so planes improve evenly.
+- **Factory lines** (after the Factory Floor; the first costs 240 coins and 10 notes, the second 400 and 16) show as conveyors
+  outside the factory. Each has a design: a level for every track. Every 15 seconds it does one step: upgrade one of its planes toward
+  the design, or, when they're all done and there's a free space, fold a new plane (3 notes). Its upgrades cost a quarter fewer
+  coins, and the same notes. It can upgrade only the planes it folded (the default) or every plane. No staff or wages.
+- **Savings:** staff and machines never use the last 5 notes or 50 coins, both changeable. Wages are paid regardless.
+
 ## Cost overview, in finished tasks
 
 "Recycling" turns every note into 5 coins. "Delivering" earns 10 a note, which any new plane can do at the library. Upgraded planes do
@@ -199,6 +213,15 @@ better-paying destinations it unlocks along the way.
 | Pilot | 32 | 16 | 1.2 | 0.6 |
 | Painter | 20 | 10 | 0.6 | 0.3 |
 | **All five** | **102** | **51** | **3.8** | **1.9** |
+
+**Machines.** None are needed for the story.
+
+| Machine | Coins + notes | Recycling | Delivering |
+|---|---|---|---|
+| Part station (each of 6) | 90 + 4 | 22 | 13 |
+| All six part stations | 540 + 24 | 132 | 78 |
+| First factory line | 240 + 10 | 58 | 34 |
+| Second factory line | 400 + 16 | 96 | 56 |
 
 **Things to place**, in coins. Divide by 5 for tasks when recycling, by 10 when delivering. None are needed for the story.
 

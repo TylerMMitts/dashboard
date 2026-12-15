@@ -15,7 +15,7 @@ export function NextMilestone({ save }: { save: GameSave }) {
       <SketchCard title="Next milestone">
         <p>The story is told, and the shop is yours to run.</p>
         <p className="mt-1 text-base text-pencil">
-          The factory's machines, the daily delivery board and the museum aren't built yet.
+          The daily delivery board and the museum aren't built yet.
         </p>
       </SketchCard>
     )

@@ -2,6 +2,13 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 9: part stations and factory lines
+
+- **Requirement change (user):** no separate plane tiers. Machines fold and upgrade planes along the existing upgrade tracks instead.
+- Added six part stations, run by the plane maker, that keep one track of every plane up to a chosen level.
+- Added up to two factory lines that fold planes to a design and keep them up to it, for a quarter fewer coins.
+- The staff's savings now include coins. Stations show on the workshop bench; lines as conveyors and smoke at the factory.
+
 ## 2026-12-14 — Step 8: employees
 
 - Added a hiring board and five employees, each with one job, an on-duty switch, a name and a color. They walk around the world.

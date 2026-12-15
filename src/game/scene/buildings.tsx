@@ -1,4 +1,5 @@
-import { memo, type ReactNode } from 'react'
+import { memo, type CSSProperties, type ReactNode } from 'react'
+import { PART_IDS, type PartId } from '../logic/catalog'
 import type { Colors } from '../logic/staff'
 import type { ShopLook } from '../logic/types'
 import { ACROSS, PET_SHOP_LOT, STALL, type Building, type Rect } from '../logic/world'
@@ -56,7 +57,18 @@ export const ShopInside = memo(function ShopInside({ building, look }: { buildin
   )
 })
 
-export const WorkshopInside = memo(function WorkshopInside({ building }: { building: Building }) {
+/** A color for each upgrade track, used for its part station. */
+export const PART_COLORS: Record<PartId, string> = {
+  capacity: '#e9a15f',
+  lift: '#c99a6c',
+  range: '#4f7393',
+  speed: '#c65b78',
+  fuel: '#f2d05c',
+  landing: '#5b9a9a',
+}
+
+/** `stations` lists the part stations bought, joined with spaces so memo can compare it. */
+export const WorkshopInside = memo(function WorkshopInside({ building, stations }: { building: Building; stations: string }) {
   const { x0, y0, x1 } = building.rect
   return (
     <g>
@@ -65,7 +77,16 @@ export const WorkshopInside = memo(function WorkshopInside({ building }: { build
       <Face fill="#e3d3b8" width={1.6} points={[[x0, y0 - 0.5, 1.15], [x1 - 1.2, y0 - 0.5, 1.15], [x1 - 1.2, y0 - 0.5, 1.9], [x0, y0 - 0.5, 1.9]]} />
       {[0.5, 1.1, 1.7].map((d) => <Line key={d} width={3} points={[[x0 + d, y0 - 0.5, 1.35], [x0 + d, y0 - 0.5, 1.7]]} />)}
       <Box x={[x0 - 0.3, x1 - 0.8]} y={[y0 - 0.35, y0 + 0.35]} z={[0, 0.62]} fill="#c99a6c" />
-      <Box x={[x0 + 1.9, x0 + 2.5]} y={[y0 - 0.2, y0 + 0.2]} z={[0.62, 0.78]} fill={PAPER} width={1.3} />
+      {!stations && <Box x={[x0 + 1.9, x0 + 2.5]} y={[y0 - 0.2, y0 + 0.2]} z={[0.62, 0.78]} fill={PAPER} width={1.3} />}
+      {/* Part stations: a little press on the bench for each track */}
+      {PART_IDS.map((part, i) =>
+        stations.split(' ').includes(part) ? (
+          <g key={part}>
+            <Box x={[x0 - 0.2 + i * 0.56, x0 + 0.22 + i * 0.56]} y={[y0 - 0.22, y0 + 0.2]} z={[0.62, 0.92]} fill={PART_COLORS[part]} width={1.4} />
+            <Box x={[x0 - 0.1 + i * 0.56, x0 + 0.12 + i * 0.56]} y={[y0 - 0.12, y0 + 0.1]} z={[0.92, 1.1]} fill={PAPER} width={1.2} />
+          </g>
+        ) : null,
+      )}
     </g>
   )
 })
@@ -264,7 +285,15 @@ export const PetShop = memo(function PetShop() {
 })
 
 /** ZeroPaper Co., then an empty building, then the Factory Floor. */
-export const AcrossTheRoad = memo(function AcrossTheRoad({ state }: { state: 'rival' | 'closed' | 'factory' }) {
+export const AcrossTheRoad = memo(function AcrossTheRoad({
+  state,
+  lines = 0,
+  running = false,
+}: {
+  state: 'rival' | 'closed' | 'factory'
+  lines?: number
+  running?: boolean
+}) {
   const { L, R, B, F } = edges(ACROSS)
   const h = 3.4
   const factory = state === 'factory'
@@ -278,10 +307,33 @@ export const AcrossTheRoad = memo(function AcrossTheRoad({ state }: { state: 'ri
       <WallText at={[L + 0.35, F, 2.65]} wall="front" size={factory ? 18 : 16}>
         {state === 'rival' ? 'ZEROPAPER CO.' : state === 'closed' ? 'TO LET' : 'PAPER FACTORY'}
       </WallText>
-      {factory && [1, 2.2].map((d) => <At key={d} x={L + d} y={B + 1.8} z={h}><path fill={PAPER} d="M-7 0-5-34H6L8 0zM0-42c-6-6 4-9-1-16" /></At>)}
+      {factory && [1, 2.2].map((d) => (
+        <At key={d} x={L + d} y={B + 1.8} z={h}>
+          <path fill={PAPER} d={running ? 'M-7 0-5-34H6L8 0z' : 'M-7 0-5-34H6L8 0zM0-42c-6-6 4-9-1-16'} />
+          {running && [0, 1, 2].map((i) => <circle key={i} className="factory-smoke" style={{ animationDelay: `${i * 0.9}s` }} cx="0" cy="-40" r="6" fill={PAPER} strokeWidth="1.4" />)}
+        </At>
+      ))}
+      {/* A conveyor out of the front for each line, carrying planes along while it runs */}
+      {factory && Array.from({ length: lines }, (_, i) => <Conveyor key={i} y={F + 0.25 + i * 0.7} from={L + 0.3} to={R - 0.2} running={running} />)}
     </g>
   )
 })
+
+function Conveyor({ y, from, to, running }: { y: number; from: number; to: number; running: boolean }) {
+  const [ax, ay] = toScreen(from, y, 0.32)
+  const [bx, by] = toScreen(to, y, 0.32)
+  return (
+    <g>
+      <Box x={[from, to]} y={[y - 0.2, y + 0.2]} z={[0, 0.3]} fill="#8f8a80" width={1.5} />
+      {[0.25, 0.5, 0.75].map((t) => <Line key={t} width={1} opacity={0.5} points={[[from + (to - from) * t, y - 0.2, 0.3], [from + (to - from) * t, y + 0.2, 0.3]]} />)}
+      {running && [0, 1, 2].map((i) => (
+        <g key={i} transform={`translate(${ax} ${ay})`}>
+          <path className="conveyor-plane" style={{ '--dx': `${bx - ax}px`, '--dy': `${by - ay}px`, animationDelay: `${i * -1.6}s` } as CSSProperties} d="M-9 0 9-4-2 4z" fill={PAPER} strokeWidth="1.4" />
+        </g>
+      ))}
+    </g>
+  )
+}
 
 /** Festival streamers from the shop's roof to the Paint Shop, for act 4 onward. */
 export const Streamers = memo(function Streamers() {

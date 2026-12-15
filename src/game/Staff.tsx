@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { SketchCard } from '../ui/SketchCard'
 import { NameField, Swatches } from './Controls'
 import { DESTINATIONS, MAX_NAME } from './logic/catalog'
+import { hasStations } from './logic/factory'
 import { upgradeInfo } from './logic/rules'
 import {
   canHire,
@@ -25,7 +26,23 @@ import { StaffFigure } from './scene/art'
 import { useWorkday } from './staffClock'
 import { count } from './text'
 
-const change = (settings: Partial<Omit<StaffSettings, 'sorted'>>) => void play((s) => changeStaffSettings(s, settings))
+/** Notes the staff and machines never use. */
+export function KeepNotes({ save }: { save: GameSave }) {
+  return (
+    <label className="field mt-1 mb-3">
+      <span>Notes they leave for you</span>
+      <select value={save.staff.keepNotes} onChange={(e) => change({ keepNotes: Number(e.target.value) })}>
+        {KEEP_OPTIONS.map((n) => (
+          <option key={n} value={n}>
+            {n === 0 ? 'None' : `The last ${n}`}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+export const change = (settings: Partial<Omit<StaffSettings, 'sorted'>>) => void play((s) => changeStaffSettings(s, settings))
 
 /** The hiring board, and everyone who already works here. */
 export function Staff({ save }: { save: GameSave }) {
@@ -55,16 +72,8 @@ export function Staff({ save }: { save: GameSave }) {
               />
             ))}
           </ul>
-          <label className="field mt-1 mb-3">
-            <span>Notes the staff leave for you</span>
-            <select value={save.staff.keepNotes} onChange={(e) => change({ keepNotes: Number(e.target.value) })}>
-              {KEEP_OPTIONS.map((n) => (
-                <option key={n} value={n}>
-                  {n === 0 ? 'None' : `The last ${n}`}
-                </option>
-              ))}
-            </select>
-          </label>
+          {/* Once there are machines, the Factory card has this with the coins. */}
+          {!hasStations(save) && <KeepNotes save={save} />}
         </>
       )}
       {open.length > 0 && (

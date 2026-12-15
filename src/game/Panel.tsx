@@ -4,6 +4,7 @@ import { buy, canBuy, recycle } from './logic/rules'
 import { nextGate } from './logic/story'
 import type { GameSave } from './logic/types'
 import { Deliveries } from './Deliveries'
+import { Factory } from './Factory'
 import { Planes } from './PlaneCards'
 import { play } from './save'
 import { Staff } from './Staff'
@@ -19,6 +20,7 @@ export function Panel({ save }: { save: GameSave }) {
       <Deliveries save={save} />
       <Planes save={save} />
       <Staff save={save} />
+      <Factory save={save} />
       <Store save={save} />
     </div>
   )
