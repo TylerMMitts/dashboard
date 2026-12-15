@@ -258,6 +258,11 @@ SVG in one continuous world; walking indoors never changes scene. Logic uses til
 React draws things that rarely change, while the animation loop in `Scene.tsx` writes the walkers' and the camera's transforms straight
 to the DOM every frame. The HUD is HTML outside the SVG.
 
+**Pinned windows:** `Scene` takes a `pinned` prop (a tile spot plus HTML content). It draws an HTML window over the scene,
+and the same animation loop moves it each frame to sit above that spot (or below or beside it when there's no room), so it
+follows the spot as the camera moves. Tappable things in the world use `Tappable` in `World.tsx` (click or Enter/Space).
+The recycling bin uses both; it's the pattern for moving more side-panel actions into the world.
+
 **Draw order** (`World.tsx`):
 
 1. Ground, flat items outdoors, sticky notes.

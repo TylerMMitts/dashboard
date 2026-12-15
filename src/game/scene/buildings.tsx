@@ -2,7 +2,7 @@ import { memo, type CSSProperties, type ReactNode } from 'react'
 import { PART_IDS, type PartId } from '../logic/catalog'
 import type { Colors } from '../logic/staff'
 import type { ShopLook } from '../logic/types'
-import { ACROSS, FOLDING_TABLE, PET_SHOP_LOT, STALL, type Building, type Rect } from '../logic/world'
+import { ACROSS, FOLDING_TABLE, PET_SHOP_LOT, RECYCLING_BIN, STALL, type Building, type Rect } from '../logic/world'
 import { sketch, toScreen } from './iso'
 import { ShopPatterns } from './patterns'
 import { At, Box, Drum, Face, Line, WallText } from './shapes'
@@ -69,6 +69,23 @@ export const FoldingTable = memo(function FoldingTable({ notes }: { notes: numbe
       {colors.map((color, i) => (
         <Box key={color} x={[x + 0.12, x + 0.3]} y={[y - 0.05 + i * 0.03, y + 0.13 + i * 0.03]} z={[0.6 + i * 0.03, 0.63 + i * 0.03]} fill={color} width={1} />
       ))}
+    </g>
+  )
+})
+
+/** The green recycling bin by the shop, with the three-arrow loop on its front. */
+export const RecyclingBin = memo(function RecyclingBin() {
+  const x = RECYCLING_BIN.x0
+  const y = RECYCLING_BIN.y0
+  const [cx, cy] = toScreen(x, y + 0.32, 0.42)
+  return (
+    <g>
+      <Box x={[x - 0.3, x + 0.3]} y={[y - 0.32, y + 0.32]} z={[0, 0.78]} fill="#7fa77a" />
+      <Box x={[x - 0.34, x + 0.34]} y={[y - 0.36, y + 0.36]} z={[0.78, 0.86]} fill="#5f8a5b" />
+      <g transform={`translate(${cx} ${cy})`} strokeWidth="1.6" stroke="#fffefa">
+        <path d="M-5 3 L0 -5 L5 3 Z" fill="none" />
+        <path d="M-1 -6 L1 -4 M3 4 L6 3 M-6 3 L-4 5" />
+      </g>
     </g>
   )
 })

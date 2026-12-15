@@ -334,3 +334,13 @@ inside at every shop size). Tapping it walks the character over and folds a plan
 status line. The Planes card keeps upgrades and paint, and only says where the table is.
 **Consequences:** Furniture can't be placed on the table or block every spot beside it. A save that already had furniture on
 that tile keeps it (only the user's own save existed, and it had none). The plane maker machine still folds on its own.
+
+## 2026-12-15 — Game actions move into the world, starting with the recycling bin
+
+**Context:** The user wants most gameplay to happen in the game window, not the side cards. Their example: tap a recycling
+bin, and a window pops up over the bin (staying with it as the view moves) to choose how many notes, with arrows or typing.
+**Decision (user):** A generic pinned window in `Scene.tsx` and a `Tappable` wrapper in `World.tsx`, first used by a
+recycling bin at tile 10,9 (kept free like building land, solid to walk through). The Stockpile card now only points to it.
+The folding table (previous entry) is the other in-world action so far.
+**Consequences:** Other side cards (deliveries, upgrades, building, staff) can move the same way, one at a time; which ones
+is up to the user. The pinned window is HTML over the SVG, so it stays readable and touch-sized at any zoom.

@@ -1,6 +1,6 @@
 import { SketchCard } from '../ui/SketchCard'
 import { COINS_PER_NOTE, UPGRADES } from './logic/catalog'
-import { buy, canBuy, recycle } from './logic/rules'
+import { buy, canBuy } from './logic/rules'
 import { nextGate } from './logic/story'
 import type { GameSave } from './logic/types'
 import { Deliveries } from './Deliveries'
@@ -53,17 +53,9 @@ function Stockpile({ save }: { save: GameSave }) {
   return (
     <SketchCard title="Stockpile">
       <p className="mb-2">{none ? 'No notes to spend yet.' : `${count(save.stockpile, 'note')} ready to use.`}</p>
-      <p>
-        Recycle <span className="text-pencil">1 note → {COINS_PER_NOTE} coins</span>
+      <p className="text-base text-pencil">
+        To turn notes into coins ({COINS_PER_NOTE} each), tap the green recycling bin beside the shop.
       </p>
-      <div className="mt-1 flex gap-2">
-        <button className="btn" disabled={none} onClick={() => void play((s) => recycle(s, 1))}>
-          Recycle 1
-        </button>
-        <button className="btn" disabled={none} onClick={() => void play((s) => recycle(s, s.stockpile))}>
-          Recycle all
-        </button>
-      </div>
     </SketchCard>
   )
 }

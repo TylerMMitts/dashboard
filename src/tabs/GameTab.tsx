@@ -15,6 +15,8 @@ import { Scene } from '../game/scene/Scene'
 import { bringAllIn, skipWelcome, welcomeBack } from '../game/logic/endless'
 import { heroNotes, useWorkday } from '../game/staffClock'
 import { StoryDialogue } from '../game/StoryCards'
+import { RecyclePicker } from '../game/Recycle'
+import { RECYCLING_BIN } from '../game/logic/world'
 
 export function GameTab() {
   const save = useGame()
@@ -32,6 +34,8 @@ function Game({ save }: { save: GameSave }) {
   /** Says how folding went, until the next errand. */
   const [message, setMessage] = useState<string | null>(null)
   const [justFolded, setJustFolded] = useState<string | null>(null)
+  /** Which thing in the world has its little window open. */
+  const [open, setOpen] = useState<'bin' | null>(null)
   const [milo] = useState(
     () =>
       new Milo({
@@ -135,6 +139,17 @@ function Game({ save }: { save: GameSave }) {
                   milo={milo}
                   taken={taken}
                   onFold={fold}
+                  onBin={() => setOpen(open === 'bin' ? null : 'bin')}
+                  pinned={
+                    open === 'bin'
+                      ? {
+                          at: [RECYCLING_BIN.x0, RECYCLING_BIN.y0, 0.9],
+                          label: 'Recycling bin',
+                          children: <RecyclePicker save={save} hero={hero} />,
+                          onClose: () => setOpen(null),
+                        }
+                      : null
+                  }
                   justFolded={justFolded}
                   onNote={(note) => {
                     setMessage(null)
@@ -150,7 +165,13 @@ function Game({ save }: { save: GameSave }) {
                 Send {hero}
               </button>
               {save.upgrades.includes('open-sign') && (
-                <button className="btn" onClick={() => setDesigning(true)}>
+                <button
+                  className="btn"
+                  onClick={() => {
+                    setOpen(null)
+                    setDesigning(true)
+                  }}
+                >
                   Decorate
                 </button>
               )}

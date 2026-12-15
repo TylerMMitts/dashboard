@@ -10,6 +10,7 @@ import {
   buildings,
   FOLDING_TABLE,
   holds,
+  RECYCLING_BIN,
   NOTE_SPOTS,
   PET_SHOP_LOT,
   PLANE_PADS,
@@ -26,6 +27,7 @@ import {
   PaintShopInside,
   PaintShopShell,
   PetShop,
+  RecyclingBin,
   SecondCounter,
   ShopInside,
   ShopShell,
@@ -55,6 +57,8 @@ export interface WorldProps {
   onEnter?: (building: Building) => void
   /** Tapping the folding table. */
   onFold?: () => void
+  /** Tapping the recycling bin. */
+  onBin?: () => void
   /** Design mode: the shop is opened up, and one item can be highlighted. */
   designing?: { selectedId: string | null; problem: boolean }
 }
@@ -62,7 +66,7 @@ export interface WorldProps {
 const move = (x: number, y: number, z = 0) => `translate(${toScreen(x, y, z).join(' ')})`
 
 /** Everything in the world, in drawing order: flat things, then standing things from back to front. */
-export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, designing }: WorldProps) {
+export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold, onBin, designing }: WorldProps) {
   const standing = useMemo(() => buildings(save.upgrades), [save.upgrades])
   const shop = standing[0]!
   const placed = save.items.filter((i) => i.at)
@@ -163,6 +167,7 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold,
       things.push({ key: plane.id, rect, draw: <ParkedPlane plane={plane} x={rect.x0 + 0.5} y={rect.y0 + 0.1} size={0.85} /> })
     }
   })
+  things.push({ key: 'recycling-bin', rect: RECYCLING_BIN, draw: <Tappable label="Recycling bin: turn notes into coins" onTap={onBin}><RecyclingBin /></Tappable> })
   if (save.upgrades.includes('second-counter')) things.push({ key: 'stall', rect: STALL, draw: <SecondCounter {...coatColors(save, 'second-counter')} /> })
   if (save.story.act > 1) things.push({ key: 'across', rect: ACROSS, draw: <AcrossTheRoad state={rivalState(save)} lines={save.lines.length} running={save.lines.some((l) => l.on)} /> })
   if (save.upgrades.includes('open-sign')) things.push({ key: 'pet-shop', rect: PET_SHOP_LOT, draw: <PetShop /> })
@@ -181,27 +186,33 @@ export function World({ save, hiddenNotes, people = [], onNote, onEnter, onFold,
 }
 
 /** The folding table. Tappable in the live scene; a plain drawing elsewhere. */
-function Table({ notes, onFold }: { notes: number; onFold?: () => void }) {
-  if (!onFold) return <FoldingTable notes={notes} />
+const Table = ({ notes, onFold }: { notes: number; onFold?: () => void }) => (
+  <Tappable label="Folding table: fold a plane" onTap={onFold}>
+    <FoldingTable notes={notes} />
+  </Tappable>
+)
+
+/** Something in the world that does a thing when tapped, or by keyboard. A plain drawing when `onTap` is missing. */
+function Tappable({ label, onTap, children }: { label: string; onTap?: () => void; children: ReactNode }) {
+  if (!onTap) return children
   return (
     <g
       className="world-note"
       role="button"
       tabIndex={0}
-      aria-label="Folding table: fold a plane"
+      aria-label={label}
       onClick={(event) => {
         event.stopPropagation()
-        onFold()
+        onTap()
       }}
       onKeyDown={(event) => {
         if (event.key !== 'Enter' && event.key !== ' ') return
         event.preventDefault()
-        onFold()
+        onTap()
       }}
     >
-      <title>Folding table: tap to fold a plane</title>
-      <FoldingTable notes={notes} />
-      <circle cx={toScreen(FOLDING_TABLE.x0, FOLDING_TABLE.y0)[0]} cy={toScreen(FOLDING_TABLE.x0, FOLDING_TABLE.y0, 0.4)[1]} r="30" fill="transparent" stroke="none" />
+      <title>{label}</title>
+      {children}
     </g>
   )
 }

@@ -45,6 +45,8 @@ export const DOOR = { inside: { x: 9, y: 7 }, outside: { x: 10, y: 7 } }
 export const MILO_START: Point = { x: 11, y: 8 }
 /** The folding table where new planes are made: in the shop's front corner, which is inside at every size. */
 export const FOLDING_TABLE: Rect = { x0: 9, y0: 9, x1: 10, y1: 10 }
+/** The recycling bin outside, by the shop's door wall. Kept clear of furniture like building land. */
+export const RECYCLING_BIN: Rect = { x0: 10, y0: 9, x1: 11, y1: 10 }
 /** Where to stand to fold, best first. */
 export const FOLD_SPOTS: Point[] = [{ x: 9, y: 8 }, { x: 8, y: 9 }]
 
@@ -98,7 +100,7 @@ export const buildings = (upgrades: UpgradeId[]): Building[] => [
 ]
 
 /** Land kept free for buildings, whether they stand yet or not. */
-export const LOTS: Rect[] = [SHOP_LAND, STALL, ...PLANE_PADS, ...OTHER_BUILDINGS.map((b) => b.rect)]
+export const LOTS: Rect[] = [SHOP_LAND, STALL, RECYCLING_BIN, ...PLANE_PADS, ...OTHER_BUILDINGS.map((b) => b.rect)]
 export const DOORSTEPS: Point[] = [DOOR.outside, ...OTHER_BUILDINGS.map((b) => b.door.outside)]
 
 // ---------- Notes ----------
@@ -119,7 +121,7 @@ export type CanStep = (from: Point, to: Point) => boolean
 /** `solid` is everything placed that can't be walked over. */
 export function makeCanStep(upgrades: UpgradeId[], solid: Rect[]): CanStep {
   const standing = buildings(upgrades)
-  const blocks = [...solid, ...standing.flatMap((b) => b.fixtures), ...PLANE_PADS]
+  const blocks = [...solid, ...standing.flatMap((b) => b.fixtures), ...PLANE_PADS, RECYCLING_BIN]
   if (upgrades.includes('second-counter')) blocks.push(STALL)
   const world: Rect = { x0: 0, y0: 0, x1: WORLD.width, y1: WORLD.height }
 

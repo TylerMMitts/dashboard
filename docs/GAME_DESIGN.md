@@ -38,6 +38,8 @@ name, and text shown to the player uses no pronouns for the character.
   door, where they join the stockpile. Tapping open ground makes him stroll there, unless he's on a trip. Tapping a building
   sends him inside: its roof and near walls fade once he reaches the door.
 - A note counts only once deposited. If the app closes mid-trip, the notes are back on the grass.
+- Recycling happens at the green recycling bin outside, beside the shop's door wall (tile 10,9). Tap it and a small window
+  pinned above the bin asks how many notes: arrows, typing, or All.
 
 ## What a note is worth
 

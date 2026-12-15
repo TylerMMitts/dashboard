@@ -14,7 +14,7 @@ import { capacity, customizePlane, foldPlane, whyNoFold, sendOrder, sendTrip, se
 import { buy, collect, deposit, dropNote, newGame, recycle } from './logic/rules'
 import { closeScene, nextGate, SCENES, storyLock } from './logic/story'
 import type { GameSave, WorldNote } from './logic/types'
-import { buildings, DOOR, findPath, FOLD_SPOTS, FOLDING_TABLE, makeCanStep, NOTE_SPOTS, shopRect, type Point } from './logic/world'
+import { buildings, DOOR, findPath, FOLD_SPOTS, FOLDING_TABLE, makeCanStep, NOTE_SPOTS, RECYCLING_BIN, shopRect, type Point } from './logic/world'
 
 /** Buys on a day the item is in season. */
 const buyItem = (save: GameSave, kind: Parameters<typeof buyOn>[1], id: string) => {
@@ -314,6 +314,9 @@ describe('decorating', () => {
     expect(why(4, 6)).toContain('buildings') // where the shop can still grow
     expect(why(6, 7)).toBeNull()
     expect(why(FOLDING_TABLE.x0, FOLDING_TABLE.y0)).toContain('already') // the folding table
+    expect(why(RECYCLING_BIN.x0, RECYCLING_BIN.y0)).toContain('buildings') // the recycling bin
+    const walk = makeCanStep(save.upgrades, [])
+    expect(walk({ x: RECYCLING_BIN.x0 + 1, y: RECYCLING_BIN.y0 }, { x: RECYCLING_BIN.x0, y: RECYCLING_BIN.y0 })).toBe(false)
     expect(whyNot(save, { id: 'r', kind: 'round-rug', turned: false }, at(6, 6))).toBeNull() // rugs go underneath
     expect(whyNot(save, { id: 't', kind: 'stool', turned: false }, { on: 'left', n: 6 })).toContain('floor')
   })

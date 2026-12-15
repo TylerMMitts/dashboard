@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { heroName } from '../logic/hero'
 import { solidRects } from '../logic/items'
 import type { Milo } from '../logic/milo'
@@ -93,7 +93,9 @@ export function Scene({
   taken,
   onNote,
   onFold,
+  onBin,
   justFolded,
+  pinned,
 }: {
   save: GameSave
   milo: Milo
@@ -104,8 +106,19 @@ export function Scene({
   onFold: () => void
   /** A plane folded just now, which rises off the table. */
   justFolded: string | null
+  /** Tapping the recycling bin. */
+  onBin: () => void
+  /** A little window pinned above something in the world. It follows that spot as the camera moves. */
+  pinned?: Pinned | null
 }) {
   const camera = useRef<SVGGElement>(null)
+  const pin = useRef<HTMLDivElement>(null)
+  const pinAt = useRef<Pinned['at'] | null>(null)
+  const placePin = useCallback(() => placePinned(pin.current, camera.current, pinAt.current), [])
+  useLayoutEffect(() => {
+    pinAt.current = pinned?.at ?? null
+    placePin()
+  })
   const [figures] = useState(() => new Figures())
   /** Where everyone is, by key. Milo is always there; staff appear once the loop has placed them. */
   const [spots, setSpots] = useState<Record<string, Point>>(() => ({ milo: halfTile(milo.position) }))
@@ -159,6 +172,7 @@ export function Scene({
         zoom: from.zoom + (goal.zoom - from.zoom) * ease,
       }
       camera.current?.setAttribute('transform', cameraTransform(lens.current))
+      placePin()
       const next: Record<string, Point> = { milo: halfTile(milo.position) }
       for (const { job } of latest.current.employees) {
         const walker = crew.get(job)
@@ -171,7 +185,7 @@ export function Scene({
     }
     frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
-  }, [milo, crew, figures, upgrades, canStep])
+  }, [milo, crew, figures, upgrades, canStep, placePin])
 
   const carried = load?.inHand && save.worldNotes.find((n) => n.id === load.id)
   const hidden = load ? new Set(taken).add(load.id) : taken
@@ -197,41 +211,96 @@ export function Scene({
   }
 
   return (
-    <svg
-      viewBox={`0 0 ${VIEW.width} ${VIEW.height}`}
-      preserveAspectRatio="xMidYMid slice"
-      className="scene h-full w-full"
-      onClick={onGroundClick}
-      role="img"
-      aria-label={`The shop and the street. Use the Send ${heroName(save)} button, or tap a sticky note, to collect notes.`}
-    >
-      <g ref={camera}>
-        <World
-          save={save}
-          hiddenNotes={hidden}
-          onNote={onNote}
-          onEnter={(building) => milo.strollTo(building.door.inside)}
-          onFold={onFold}
-          people={[
-            {
-              key: 'milo',
-              at: spots.milo!,
-              draw: (
-                <Figure figures={figures} find={() => milo}>
-                  <MiloFigure carrying={milo.carrying.map((note) => note.color)} />
-                </Figure>
-              ),
-            },
-            ...staff,
-          ]}
-        />
-        {justFolded && <FreshPlane key={justFolded} plane={save.planes.find((p) => p.id === justFolded)} />}
-        {save.flights.map((flight) => (
-          <TakeOff key={flight.id} flight={flight} save={save} />
-        ))}
-      </g>
-    </svg>
+    <>
+      <svg
+        viewBox={`0 0 ${VIEW.width} ${VIEW.height}`}
+        preserveAspectRatio="xMidYMid slice"
+        className="scene h-full w-full"
+        onClick={onGroundClick}
+        role="img"
+        aria-label={`The shop and the street. Use the Send ${heroName(save)} button, or tap a sticky note, to collect notes.`}
+      >
+        <g ref={camera}>
+          <World
+            save={save}
+            hiddenNotes={hidden}
+            onNote={onNote}
+            onEnter={(building) => milo.strollTo(building.door.inside)}
+            onFold={onFold}
+            onBin={onBin}
+            people={[
+              {
+                key: 'milo',
+                at: spots.milo!,
+                draw: (
+                  <Figure figures={figures} find={() => milo}>
+                    <MiloFigure carrying={milo.carrying.map((note) => note.color)} />
+                  </Figure>
+                ),
+              },
+              ...staff,
+            ]}
+          />
+          {justFolded && <FreshPlane key={justFolded} plane={save.planes.find((p) => p.id === justFolded)} />}
+          {save.flights.map((flight) => (
+            <TakeOff key={flight.id} flight={flight} save={save} />
+          ))}
+        </g>
+      </svg>
+      {pinned && (
+        <div
+          ref={pin}
+          className="scene-pin"
+          role="dialog"
+          aria-label={pinned.label}
+          onKeyDown={(event) => event.key === 'Escape' && pinned.onClose()}
+        >
+          <button className="scene-pin-close" aria-label="Close" onClick={pinned.onClose}>
+            ×
+          </button>
+          {pinned.children}
+          <span className="scene-pin-tail" aria-hidden="true" />
+        </div>
+      )}
+    </>
   )
+}
+
+export interface Pinned {
+  /** The spot it points at: tile x, tile y, and height. */
+  at: [x: number, y: number, z: number]
+  label: string
+  children: ReactNode
+  onClose: () => void
+}
+
+/** Keeps the pinned window just above its spot, inside the scene, with its tail pointing at the spot. */
+function placePinned(box: HTMLDivElement | null, camera: SVGGElement | null, at: Pinned['at'] | null) {
+  const matrix = camera?.getScreenCTM()
+  const frame = box?.parentElement?.getBoundingClientRect()
+  if (!box || !matrix || !frame || !at) return
+  const spot = new DOMPoint(...toScreen(...at)).matrixTransform(matrix)
+  const x = spot.x - frame.left
+  const y = spot.y - frame.top
+  const { offsetWidth: w, offsetHeight: h } = box
+  const margin = 8
+  const gap = 14
+  const across = (from: number, size: number, room: number) => Math.min(room - size - margin, Math.max(margin, from))
+  // Above the spot, else below, else beside it: the first that fits without covering it.
+  const sides = [
+    { side: 'above', fits: y - h - gap >= margin, left: across(x - w / 2, w, frame.width), top: y - h - gap },
+    { side: 'below', fits: y + gap + h <= frame.height - margin, left: across(x - w / 2, w, frame.width), top: y + gap },
+    { side: 'right', fits: x + gap + w <= frame.width - margin, left: x + gap, top: across(y - h / 2, h, frame.height) },
+    { side: 'left', fits: x - gap - w >= margin, left: x - gap - w, top: across(y - h / 2, h, frame.height) },
+  ]
+  const place = sides.find((s) => s.fits) ?? { ...sides[0]!, top: margin }
+  box.style.transform = `translate(${place.left.toFixed(1)}px, ${place.top.toFixed(1)}px)`
+  box.dataset.side = place.side
+  const tail = box.lastElementChild as HTMLElement | null
+  if (!tail) return
+  const sideways = place.side === 'left' || place.side === 'right'
+  tail.style.left = sideways ? '' : `${Math.min(w - 18, Math.max(18, x - place.left)).toFixed(1)}px`
+  tail.style.top = sideways ? `${Math.min(h - 18, Math.max(18, y - place.top)).toFixed(1)}px` : ''
 }
 
 /** A plane just folded rises off the folding table and drifts out toward its space. */

@@ -2,6 +2,13 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-15 — Recycling bin
+
+- **Requirement change (user):** most gameplay should happen in the game window. First step: a green recycling bin by the
+  shop replaces the Recycle buttons.
+- Tapping it opens a small window pinned above the bin that follows it as the view moves: ▲/▼, type a number, or All.
+- New reusable pieces for this: `pinned` windows in `Scene.tsx` and `Tappable` in `World.tsx`.
+
 ## 2026-12-14 — Folding table
 
 - **Requirement change (user):** planes are made in the game world. A folding table in the shop's front corner replaces the
