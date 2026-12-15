@@ -36,9 +36,11 @@ Progress: [docs/STATUS.md](docs/STATUS.md). Integration details: [docs/INTEGRATI
 
 ## Canvas configuration
 
-1. In Canvas, open **Account → Settings** and press **+ New access token**. Copy the token.
-2. In the app, open **Calendar**, then the **Canvas** card under the calendar. Enter your school's Canvas address and the token.
-   The app checks them with Canvas before saving, and keeps them only in this browser.
+1. In Canvas, open **Account → Settings** and press **+ New access token**. Copy the token. If the button is greyed out,
+   your school turns tokens off: open **Calendar** in Canvas instead, click **Calendar Feed** and copy that address.
+2. In the app, open **Calendar**, then the **Canvas** card under the calendar. Choose the token or the calendar feed and
+   paste it in. The app checks it with Canvas before saving, and keeps it only in this browser. Only the token way ticks off
+   what you've submitted.
 3. Press **Sync Canvas** whenever you want new assignments.
 
 Run the app with `npm run dev` or `npm run preview`: their servers pass requests on to Canvas, which browsers can't call

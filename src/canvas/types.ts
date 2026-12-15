@@ -1,9 +1,14 @@
 /** The connection, kept in this browser only. One row, id 'settings'. */
 export interface CanvasSettings {
   id: 'settings'
+  /** How it connects. Rows saved before the feed existed have none and use a token. */
+  mode?: 'token' | 'feed'
   /** "https://school.instructure.com" */
   origin: string
+  /** '' when connected by feed. */
   token: string
+  /** The private feed address's path, "/feeds/calendars/user_….ics"; '' with a token. Secret, like the token. */
+  feedPath?: string
   lastSyncAt: number | null
   lastReport: SyncReport | null
 }
@@ -32,11 +37,14 @@ export interface CanvasCourse {
 }
 
 export interface CanvasAssignment {
-  id: number
+  /** A number from the API; the feed's "override-55" for a section's own due date. */
+  id: number | string
   course_id: number
   name: string
   /** ISO time in UTC, or null when there is no due date. */
   due_at: string | null
+  /** From a feed: an all-day due date, "YYYY-MM-DD", when there's no time. */
+  due_day?: string
   html_url: string
   points_possible: number | null
   submission?: { workflow_state: string; submitted_at: string | null } | null

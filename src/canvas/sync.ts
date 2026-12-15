@@ -1,5 +1,5 @@
 import { safeUrl } from '../app/safeUrl'
-import { addDays, formatTime, toDay, toTime } from '../calendar/dates'
+import { addDays, formatTime, parseDay, toDay, toTime } from '../calendar/dates'
 import type { CanvasFields } from '../calendar/repo'
 import type { CalendarItem, DayString } from '../calendar/types'
 import type { CanvasAssignment, CanvasCourse } from './types'
@@ -39,12 +39,9 @@ export function planSync({
   const oldest = addDays(today, -LOOK_BACK_DAYS)
 
   for (const a of assignments) {
-    if (!a.due_at) {
-      plan.noDueDate++
-      continue
-    }
-    const due = new Date(a.due_at)
-    if (Number.isNaN(due.getTime())) {
+    const due = a.due_at ? new Date(a.due_at) : null
+    const day = due && !Number.isNaN(due.getTime()) ? toDay(due) : (a.due_day ?? null)
+    if (!day) {
       plan.noDueDate++
       continue
     }
@@ -53,10 +50,10 @@ export function planSync({
     const item = byKey.get(key)
     const submitted = isSubmitted(a)
     const tickNow = submitted && !!item && !item.canvas!.autoDone && item.trashedAt === null
-    const fields = fieldsFor(a, course, key, due, item?.canvas!.autoDone || tickNow)
+    const fields = fieldsFor(a, course, key, day, day === a.due_day ? null : due, item?.canvas!.autoDone || tickNow)
 
     if (!item) {
-      if (submitted || toDay(due) < oldest) plan.skipped++
+      if (submitted || day < oldest) plan.skipped++
       else plan.create.push(fields)
       continue
     }
@@ -66,15 +63,24 @@ export function planSync({
   return plan
 }
 
-function fieldsFor(a: CanvasAssignment, course: CanvasCourse | undefined, key: string, due: Date, autoDone: boolean): CanvasFields {
-  const dueTime = toTime(due)
+function fieldsFor(
+  a: CanvasAssignment,
+  course: CanvasCourse | undefined,
+  key: string,
+  day: DayString,
+  /** Null for an all-day due date. */
+  due: Date | null,
+  autoDone: boolean,
+): CanvasFields {
+  const dueTime = due ? toTime(due) : null
   const url = safeUrl(a.html_url)
-  const when = `${due.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}, ${formatTime(dueTime)}`
+  const date = parseDay(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
+  const when = dueTime ? `${date}, ${formatTime(dueTime)}` : date
   const points = a.points_possible ? `${a.points_possible} points` : ''
   return {
     title: course?.course_code ? `${course.course_code}: ${a.name}` : a.name,
     details: [course?.name, `Due ${when}`, points, url].filter(Boolean).join('\n'),
-    date: toDay(due),
+    date: day,
     canvas: { key, course: course?.name ?? '', url, dueTime, autoDone },
   }
 }

@@ -1,3 +1,4 @@
+import { looksLikeFeed } from './feed'
 import { canvasOrigin, PROXY_PATH } from './proxy'
 import type { CanvasAssignment, CanvasCourse } from './types'
 
@@ -93,4 +94,28 @@ export async function fetchAssignments(
     }
   }
   return { courses, assignments, closedCourses }
+}
+
+/** A calendar feed's text, through the pass-through. The feed's address is its own secret, so no token is sent. */
+export async function fetchFeed(origin: string, feedPath: string, fetchImpl: typeof fetch = fetch): Promise<string> {
+  let response: Response
+  try {
+    response = await fetchImpl(PROXY_PATH + feedPath, { headers: { 'x-canvas-base': origin }, cache: 'no-store' })
+  } catch {
+    throw new CanvasError("Couldn't reach the app's Canvas pass-through. Is `npm run dev` still running?", true)
+  }
+  const type = response.headers.get('content-type') ?? ''
+  if (type.includes('json')) {
+    const body = (await response.json().catch(() => null)) as { proxyError?: string } | null
+    throw new CanvasError(body?.proxyError ?? problem(response.status, body), true)
+  }
+  const text = await response.text()
+  if (response.ok && looksLikeFeed(text)) return text
+  if (type.includes('html') && response.ok) {
+    throw new CanvasError('Canvas sync needs the app to be run with `npm run dev` or `npm run preview`, which pass requests on to Canvas.', true)
+  }
+  if (response.status === 404 || response.status === 401) {
+    throw new CanvasError("Canvas doesn't know that feed address. Copy it again from Calendar → Calendar Feed in Canvas.", true)
+  }
+  throw new CanvasError(response.ok ? "That address didn't give a calendar. Copy it again from Calendar → Calendar Feed in Canvas." : problem(response.status, null), true)
 }

@@ -199,3 +199,101 @@ describe('syncing', () => {
     expect(await db.items.count()).toBe(3)
   })
 })
+
+describe('the calendar feed', () => {
+  const FEED_PATH = '/feeds/calendars/user_AbC123xyz.ics'
+  const stamp = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
+  const feed = () =>
+    [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'BEGIN:VEVENT',
+      'UID:event-assignment-11',
+      `DTSTART:${stamp(dueIn(1))}`,
+      'SUMMARY:Literature review\\, part 1 [EDU 701]',
+      'URL:https://school.instructure.com/courses/7/assign',
+      ' ments/11',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:event-assignment-override-55',
+      'DTSTART;VALUE=DATE:' + addDays(toDay(new Date()), 3).replace(/-/g, ''),
+      'SUMMARY:Field notes [EDU 702]',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:event-assignment-12',
+      'DTSTART;TZID="America/Chicago":20300115T235900',
+      'SUMMARY:Far future [EDU 701]',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:event-calendar-event-9',
+      `DTSTART:${stamp(dueIn(1))}`,
+      'SUMMARY:Office hours [EDU 701]',
+      'END:VEVENT',
+      'BEGIN:VEVENT',
+      'UID:event-assignment-13',
+      'SUMMARY:No date [EDU 701]',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n')
+
+  it('reads assignments, folded lines, escapes, all-day dates and time zones, and skips other events', async () => {
+    const { parseIcs, feedAssignments } = await import('./feed')
+    const { courses, assignments } = feedAssignments(parseIcs(feed()))
+    expect(courses.map((c) => c.name)).toEqual(['EDU 701', 'EDU 702'])
+    expect(assignments.map((a) => [a.id, a.name])).toEqual([
+      [11, 'Literature review, part 1'],
+      ['override-55', 'Field notes'],
+      [12, 'Far future'],
+      [13, 'No date'],
+    ])
+    expect(assignments[0]!.html_url).toBe('https://school.instructure.com/courses/7/assignments/11')
+    expect(assignments[1]).toMatchObject({ due_at: null, due_day: addDays(toDay(new Date()), 3) })
+    // 11:59 PM in Chicago (UTC-6 in January) is 05:59 the next day in UTC.
+    expect(assignments[2]!.due_at).toBe('2030-01-16T05:59:00.000Z')
+  })
+
+  it('passes through without a token, and only for feed addresses', async () => {
+    const asked: RequestInit[] = []
+    const fetchFeed = async (_: unknown, init?: RequestInit) => {
+      asked.push(init!)
+      return new Response('BEGIN:VCALENDAR', { headers: { 'content-type': 'text/calendar' } })
+    }
+    const request = { method: 'GET', path: FEED_PATH, headers: { 'sec-fetch-site': 'same-origin', 'x-canvas-base': ORIGIN } }
+    expect((await canvasProxy(request, fetchFeed as typeof fetch)).status).toBe(200)
+    expect(asked[0]!.headers).toEqual({ accept: 'text/calendar' })
+    for (const path of [`${FEED_PATH}?x=1`, '/feeds/other/user_1.ics', '/feeds/calendars/../x.ics'])
+      expect((await canvasProxy({ ...request, path }, fetchFeed as typeof fetch)).status).toBe(400)
+  })
+
+  describe('syncing', () => {
+    const app = (body: () => string, status = 200): typeof fetch =>
+      (async (url: string, init?: RequestInit) => {
+        const answer = await canvasProxy(
+          { method: 'GET', path: String(url).slice(PROXY_PATH.length), headers: { ...(init?.headers as Record<string, string>), 'sec-fetch-site': 'same-origin' } },
+          (async () => new Response(body(), { status, headers: { 'content-type': 'text/calendar' } })) as typeof fetch,
+        )
+        return new Response(answer.body, { status: answer.status, headers: answer.headers })
+      }) as typeof fetch
+
+    beforeEach(async () => {
+      await db.delete()
+      await db.open()
+    })
+
+    it('checks the address, then brings assignments in without ever ticking them', async () => {
+      const { connectCanvasFeed } = await import('./repo')
+      expect(await connectCanvasFeed('https://school.instructure.com/courses/7', app(feed))).toMatch(/Calendar Feed address/)
+      expect(await connectCanvasFeed(`${ORIGIN}${FEED_PATH}`, app(() => 'Not found', 404))).toMatch(/doesn't know that feed/)
+      expect(await db.canvas.count()).toBe(0)
+      expect(await connectCanvasFeed(`${ORIGIN}${FEED_PATH}`, app(feed))).toBeNull()
+      expect(await db.canvas.get('settings')).toMatchObject({ mode: 'feed', token: '', feedPath: FEED_PATH })
+
+      const report = await syncCanvas(app(feed))
+      expect(report).toMatchObject({ ok: true, courses: 2, added: 3, noDueDate: 1, ticked: 0 })
+      const items = await db.items.toArray()
+      expect(items.find((i) => i.title === 'EDU 702: Field notes')?.canvas).toMatchObject({ dueTime: null, key: `${ORIGIN}#override-55` })
+      expect(items.find((i) => i.title.includes('Literature'))?.canvas?.key).toBe(`${ORIGIN}#11`)
+      expect(await syncCanvas(app(feed))).toMatchObject({ added: 0, updated: 0 })
+    })
+  })
+})

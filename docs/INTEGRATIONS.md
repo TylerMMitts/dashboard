@@ -11,6 +11,10 @@
 - **Needs from the user:** their school's Canvas address and a personal access token (Canvas → Account → Settings → New
   access token), typed into the Calendar tab's Canvas card. Stored only in this browser (`canvas` table). Some schools turn
   personal tokens off; then Canvas answers 401/403 and the card says so.
+- **Or the calendar feed:** for schools that grey out tokens (the user's does), the private Calendar Feed address (Canvas →
+  Calendar → Calendar Feed, `/feeds/calendars/user_….ics`). The pass-through fetches it without a token; `src/canvas/feed.ts`
+  reads its VEVENTs (UIDs `event-assignment-N`, summaries "Name [Course]"). No submission status, so no auto-ticking.
+  Items keep the same key either way (`origin#id`), so switching ways doesn't duplicate them.
 - **How it works:** the page calls `/canvas-proxy/api/v1/…` on our own server. `src/canvas/proxy.ts`, run by the dev and
   preview servers (`vite.config.ts`), passes it to the https Canvas address the page names. GET and `/api/v1/` only, same-origin
   pages only, no redirects followed, nothing stored or logged. Reads `users/self/profile` (to check the token), active

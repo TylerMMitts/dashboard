@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import type { Plugin } from 'vite'
-import { canvasProxy, PROXY_PATH } from './src/canvas/proxy'
+import { canvasProxy, PROXY_PATH } from './src/canvas/proxy.ts'
 
 /** Serves the Canvas pass-through on the dev and preview servers. A static build has none (INTEGRATIONS.md). */
 function canvasPassThrough(): Plugin {

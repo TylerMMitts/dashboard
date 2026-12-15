@@ -315,3 +315,13 @@ isn't brought in, so a new connection doesn't flood the Unfinished tab or pay fo
 ticked once when it's submitted on Canvas, which pays a sticky note like ticking it by hand.
 **Consequences:** No new dependency. Sync needs `npm run dev` or `npm run preview`. Edits to a Canvas task's title, day or
 details are replaced at the next sync; trashed ones stay trashed; unticking one by hand sticks.
+
+## 2026-12-14 — Canvas can also connect with the calendar feed
+
+**Context:** The user's school greys out "New access token", so the token way can't work for them.
+**Decision (user):** Add a second way: the private Calendar Feed address every Canvas account has. The pass-through also
+fetches `/feeds/calendars/….ics` addresses (no token sent, no query allowed), and a small reader in `src/canvas/feed.ts`
+turns its assignment entries into the API's shape so the same sync plan runs. Time zones use `temporal-polyfill`, already
+installed for FullCalendar; no new dependency.
+**Consequences:** Feed-connected sync never ticks anything (the feed has no submissions); the user ticks Canvas tasks, which
+pays notes as usual. The feed address is a secret like the token and is handled the same way.

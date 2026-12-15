@@ -2,8 +2,9 @@
  * The Canvas pass-through, run by Vite's dev and preview servers (vite.config.ts). Browsers can't call Canvas's API from
  * another site (CORS), so the page asks us and we ask Canvas. Plain functions over plain objects, so it can be tested.
  *
- * Rules: GET only; only /api/v1/ paths; only to the https Canvas address the page names; only from our own pages. The token
- * passes through untouched and is never stored or logged.
+ * Rules: GET only; only /api/v1/ paths (with a token) or a calendar feed (/feeds/calendars/….ics, whose secret is in the
+ * address); only to the https Canvas address the page names; only from our own pages. Tokens and feed addresses pass
+ * through untouched and are never stored or logged.
  */
 
 export const PROXY_PATH = '/canvas-proxy'
@@ -40,6 +41,9 @@ export function canvasOrigin(text: string): string | null {
   }
 }
 
+/** A Canvas calendar feed: "/feeds/calendars/user_AbC123.ics". */
+export const isFeedPath = (path: string) => /^\/feeds\/calendars\/[\w-]+\.ics$/.test(path)
+
 export async function canvasProxy(request: ProxyRequest, fetchImpl: typeof fetch = fetch): Promise<ProxyResponse> {
   if (request.method !== 'GET') return reply(405, 'Only reading from Canvas is allowed.')
   // Browsers always send this; a page on another site would say "cross-site" and is refused.
@@ -47,14 +51,16 @@ export async function canvasProxy(request: ProxyRequest, fetchImpl: typeof fetch
   const origin = canvasOrigin(one(request.headers['x-canvas-base']) ?? '')
   if (!origin) return reply(400, 'The Canvas address must start with https://.')
   const path = request.path
-  if (!/^\/api\/v1\/[\w\-/.]*(\?[^#]*)?$/.test(path) || path.includes('..')) return reply(400, 'That is not a Canvas API address.')
+  const feed = isFeedPath(path)
+  if ((!feed && !/^\/api\/v1\/[\w\-/.]*(\?[^#]*)?$/.test(path)) || path.includes('..')) return reply(400, 'That is not a Canvas API address.')
   const auth = one(request.headers['authorization'])
-  if (!auth?.startsWith('Bearer ')) return reply(401, 'No access token was sent.')
+  if (!feed && !auth?.startsWith('Bearer ')) return reply(401, 'No access token was sent.')
 
   let upstream: Response
   try {
     upstream = await fetchImpl(origin + path, {
-      headers: { authorization: auth, accept: 'application/json' },
+      // A feed needs no token, so none is sent with it.
+      headers: feed ? { accept: 'text/calendar' } : { authorization: auth!, accept: 'application/json' },
       // A redirect usually means a login page; never follow it anywhere with the token.
       redirect: 'manual',
       signal: AbortSignal.timeout(20_000),

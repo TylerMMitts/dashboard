@@ -40,6 +40,7 @@ src/
     types.ts             CanvasSettings, SyncReport, the Canvas fields we read
     proxy.ts             the pass-through's rules (run by vite.config.ts on the dev and preview servers)
     api.ts               reads Canvas lists through the pass-through, page by page; CanvasError messages
+    feed.ts              reads a Canvas calendar feed (iCalendar) into the same assignment shape
     sync.ts              pure: what to add, update and tick
     repo.ts              connect (checks the token first), forget, syncCanvas()
     useCanvas.ts         live read hook
@@ -202,7 +203,7 @@ One Dexie database, `paper-trail`. Add tables with a new `version(n)` block in `
 | `claudeItems` | Built, v6 | projects, saved chats and inbox items, indexed by `kind`. Links are stored only if http(s) |
 | `papers` | Built, v7 | `Paper`: title, authors, year, tags, status, folderId, summary, url, file info, highlights (page + rect in fractions) |
 | `paperFolders` | Built, v7 | id, name, parentId (one level, like Notes) |
-| `canvas` | Built, v8 | one row, `settings`: Canvas origin, token, last sync time and report |
+| `canvas` | Built, v8 | one row, `settings`: mode (token or feed), Canvas origin, token or feed path, last sync time and report |
 | `paperFiles` | Built, v7 | paperId and the PDF `Blob`; apart so lists never load files |
 
 **Inbox drops:** an element with `data-inbox-drop="YYYY-MM-DD"` accepts inbox items dragged from an `InboxTray` in `own` mode

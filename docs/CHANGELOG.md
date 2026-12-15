@@ -2,6 +2,12 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Canvas calendar feed
+
+- **Requirement change (user):** the user's school turns off access tokens, so Canvas can also connect with the Calendar Feed address.
+- Added a calendar feed reader; feed assignments show as the same blue tasks but aren't ticked automatically.
+- `vite.config.ts` imports the pass-through with its `.ts` extension, as Vite's coming config loader requires.
+
 ## 2026-12-14 — Step 13: Canvas sync
 
 - Added Canvas sync: connect with your Canvas address and access token on the Calendar tab, then press Sync Canvas.
