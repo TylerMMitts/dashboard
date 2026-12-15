@@ -229,3 +229,23 @@ there are more tracks and levels. Payouts and the value of a note are unchanged.
 **Decision (user):** A day costs wages only if the app was opened that day.
 **Consequences:** Time away never costs anything. What happens when the player can't afford a day's wages is still only a proposal: employees
 pause, and no debt builds up.
+
+## 2026-12-14 — Employees pause when they can't be paid, and are paid when they first work
+
+**Context:** The user agreed that employees pause without debt. Charging everyone the moment the app opens would still cost coins on days
+with nothing for them to do.
+**Decision:** Each wage is taken at that person's first piece of work of the day. Replaces "still only a proposal" in the entry above.
+**Consequences:** Opening the app just to look at the calendar is free. A wage always buys at least one piece of work.
+
+## 2026-12-14 — Employees work only while the app is open and visible
+
+**Context:** They could also work through the time since the last visit, but a long absence would then spend notes the player never saw.
+**Decision:** One clock started in `main.tsx` runs a pure `work()` rule every 2 seconds, on any tab. Nothing is caught up.
+**Consequences:** The player sees what the staff do with their notes. Each person's next working time is saved, so reloading or opening
+a second browser tab doesn't speed them up.
+
+## 2026-12-14 — The staff leave some notes alone and never buy anything
+
+**Context:** Gates cost notes as well as coins, so a folder or pilot could keep the player from ever affording one.
+**Decision:** One "notes the staff leave for you" setting covers everyone, 5 by default. Buildings, plane upgrades and the story stay manual.
+**Consequences:** Saving for the Factory Floor means raising the setting to 20 or giving people a day off.

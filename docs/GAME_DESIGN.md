@@ -11,7 +11,7 @@ and buildings are priced in `src/game/logic/catalog.ts`, furniture and other ite
 | Plane upgrades, hangars, big-ticket customers | 6 (user request) | Built; replaces most of the spec's plane tree |
 | Decorating: furniture, garden, pets, wallpaper, paint | 6–7 (user request) | Built, cosmetic |
 | Building interiors | 7 | Built |
-| Employees and wages | 8 | Not yet implemented |
+| Employees and wages | 8 | Built |
 | Part Stations, factory lines | 9 | Not yet implemented; the Factory Floor is only a building so far |
 | Daily delivery board, museum, journal | 10 | Not yet implemented |
 
@@ -125,6 +125,29 @@ at the first free spot.
   can be painted for free once the Paint Shop is bought. The shop can be named at any time.
 - The shop starts at 5 × 5 tiles. "Wider shop" and "Back room" each add two rows, toward the back, so nothing has to move.
 
+## Employees
+
+The Plane Workshop puts a hiring board on the shop's wall and a Staff card in the side panel. There is one of each job. Rules are in
+`src/game/logic/staff.ts`.
+
+| Job | Hire | Wage a day | Needs | What they do | Choices |
+|---|---|---|---|---|---|
+| Runner | 60 | 3 | Plane Workshop | Brings in a note every 12 seconds, one at a time | – |
+| Folder | 80 | 3 | Plane Workshop | Recycles a share of notes as they come in. Older notes are left alone | 1 in 4, half, or all |
+| Plane maker | 110 | 4 | Second Counter | Folds a plane every 30 seconds until every space is full | – |
+| Pilot | 160 | 6 | Second Counter | Collects payments and sends planes | Where to fly (or the best paying trip); whether to fly orders |
+| Painter | 100 | 3 | Paint Shop | Paints the buildings design mode can't, about 5 minutes each. Cosmetic | Bright, soft, earthy, or the shop's own colors |
+
+- Everyone has an on-duty switch, a name and a color. "Notes the staff leave for you" (5 at first) is never touched by the folder,
+  plane maker or pilot. Wages and hiring cost coins only.
+- **Wages:** paid at each person's first piece of work of the day. No work, a day off, or a day the app isn't opened costs nothing.
+  Without enough coins they wait, and start again once there are. Debt never builds up.
+- They work on any tab while the app is open and visible, and don't catch up on time away.
+- They follow the same rules as the player, so every coin they earn still uses up a note. The runner leaves notes Milo is fetching.
+- The pilot spares planes in reserve from everyday trips. With orders on, the pilot stops everyday trips while a big order is waiting that
+  the fleet could carry.
+- Buying, upgrading planes and the story are always left to the player.
+
 ## Cost overview, in finished tasks
 
 "Recycling" turns every note into 5 coins. "Delivering" earns 10 a note, which any new plane can do at the library. Upgraded planes do
@@ -165,6 +188,17 @@ this table wrong.
 
 One plane with every track at level 5 takes 2,460 coins and 66 notes: 558 tasks recycling, 312 delivering, and less with the
 better-paying destinations it unlocks along the way.
+
+**Staff.** None are needed for the story.
+
+| Job | Hire: recycling | Hire: delivering | Wage: recycling | Wage: delivering |
+|---|---|---|---|---|
+| Runner | 12 | 6 | 0.6 a day | 0.3 a day |
+| Folder | 16 | 8 | 0.6 | 0.3 |
+| Plane maker | 22 | 11 | 0.8 | 0.4 |
+| Pilot | 32 | 16 | 1.2 | 0.6 |
+| Painter | 20 | 10 | 0.6 | 0.3 |
+| **All five** | **102** | **51** | **3.8** | **1.9** |
 
 **Things to place**, in coins. Divide by 5 for tasks when recycling, by 10 when delivering. None are needed for the story.
 

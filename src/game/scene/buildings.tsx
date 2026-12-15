@@ -1,4 +1,5 @@
 import { memo, type ReactNode } from 'react'
+import type { Colors } from '../logic/staff'
 import type { ShopLook } from '../logic/types'
 import { ACROSS, PET_SHOP_LOT, STALL, type Building, type Rect } from '../logic/world'
 import { sketch, toScreen } from './iso'
@@ -109,7 +110,7 @@ const FlatRoof = ({ rect, h, fill = PAPER }: { rect: Rect; h: number; fill?: str
   return <Face fill={fill} width={2.2} points={[[L, F, h], [R, F, h], [R, B, h], [L, B, h]]} />
 }
 
-export const ShopShell = memo(function ShopShell({ building, look, open, awning }: { building: Building; look: ShopLook; open: boolean; awning: boolean }) {
+export const ShopShell = memo(function ShopShell({ building, look, open, hiring, awning }: { building: Building; look: ShopLook; open: boolean; hiring: boolean; awning: boolean }) {
   const { L, R, B, F } = edges(building.rect)
   const wall = ROOM_HEIGHT
   const eave = 0.45
@@ -134,6 +135,16 @@ export const ShopShell = memo(function ShopShell({ building, look, open, awning 
           <>
             <Face fill="#d9634c" width={1.8} points={[[R, doorY + 0.34, 0.82], [R, doorY - 0.34, 0.82], [R, doorY - 0.34, 1.16], [R, doorY + 0.34, 1.16]]} />
             <text transform={`translate(${toScreen(R, doorY + 0.27, 0.91).join(' ')}) skewY(-26.5)`} className="open-sign">OPEN</text>
+          </>
+        )}
+        {/* Hiring board beside the door */}
+        {hiring && (
+          <>
+            <Face fill="#c99a6c" width={1.8} points={[[R, 6.1, 0.5], [R, 4.9, 0.5], [R, 4.9, 1.35], [R, 6.1, 1.35]]} />
+            {(['#f6e08a', '#f3b6c0', '#a9d8c8'] as const).map((color, i) => (
+              <Face key={color} fill={color} width={1.1} points={[[R, 6 - i * 0.36, 0.6], [R, 5.74 - i * 0.36, 0.6], [R, 5.74 - i * 0.36, 0.92], [R, 6 - i * 0.36, 0.92]]} />
+            ))}
+            <WallText at={[R, 5.5, 1.04]} wall="side" size={8.5} centered>HIRING</WallText>
           </>
         )}
         {awning &&
@@ -161,14 +172,14 @@ export const ShopShell = memo(function ShopShell({ building, look, open, awning 
   )
 })
 
-export const WorkshopShell = memo(function WorkshopShell({ building }: { building: Building }) {
+export const WorkshopShell = memo(function WorkshopShell({ building, walls, roof }: { building: Building } & Colors) {
   const { L, R, B, F } = edges(building.rect)
   const doorX = building.door.inside.x
   return (
     <g>
-      <Walls rect={building.rect} h={1.5} />
-      <Face fill={PAPER} width={2} points={[[R, F, 1.45], [R, B, 1.45], [R, B, 2.4]]} />
-      <Face fill="#b9cbd6" width={2.2} points={[[L - 0.2, F + 0.25, 1.4], [R + 0.2, F + 0.25, 1.4], [R + 0.2, B - 0.2, 2.5], [L - 0.2, B - 0.2, 2.5]]} />
+      <Walls rect={building.rect} h={1.5} fill={walls} />
+      <Face fill={walls} width={2} shade={walls === PAPER ? 0 : 0.08} points={[[R, F, 1.45], [R, B, 1.45], [R, B, 2.4]]} />
+      <Face fill={roof} width={2.2} points={[[L - 0.2, F + 0.25, 1.4], [R + 0.2, F + 0.25, 1.4], [R + 0.2, B - 0.2, 2.5], [L - 0.2, B - 0.2, 2.5]]} />
       <Face fill="#e3d3b8" width={2} points={[[doorX - 0.5, F, 0], [doorX + 0.5, F, 0], [doorX + 0.5, F, 1.15], [doorX - 0.5, F, 1.15]]} />
       <WallText at={[doorX + 0.75, F, 0.6]} wall="front" size={12}>PLANES</WallText>
     </g>
@@ -184,7 +195,7 @@ function arch(L: number, R: number): [number, number][] {
   })
 }
 
-export const HangarShell = memo(function HangarShell({ building, label }: { building: Building; label: string }) {
+export const HangarShell = memo(function HangarShell({ building, label, walls, roof }: { building: Building; label: string } & Colors) {
   const { L, R, B, F } = edges(building.rect)
   const points = arch(L, R)
   const doorX = building.door.inside.x
@@ -193,23 +204,23 @@ export const HangarShell = memo(function HangarShell({ building, label }: { buil
       {/* Corrugated roof, one strip at a time from the far side */}
       {points.slice(1).map(([x, z], i) => {
         const [px, pz] = points[i]!
-        return <Face key={i} fill="#cfd9c9" width={1.2} points={[[px, F, pz], [x, F, z], [x, B, z], [px, B, pz]]} />
+        return <Face key={i} fill={roof} width={1.2} points={[[px, F, pz], [x, F, z], [x, B, z], [px, B, pz]]} />
       })}
-      <path fill={PAPER} d={sketch(points.map(([x, z]) => [x, F, z]), { closed: true, wobble: 0.6 })} />
+      <path fill={walls} d={sketch(points.map(([x, z]) => [x, F, z]), { closed: true, wobble: 0.6 })} />
       <Face fill="#55504a" width={2} points={[[doorX - 0.7, F, 0], [doorX + 0.7, F, 0], [doorX + 0.7, F, 1.2], [doorX - 0.7, F, 1.2]]} />
       <WallText at={[doorX - 0.14, F, 1.38]} wall="front" size={14}>{label}</WallText>
     </g>
   )
 })
 
-export const PaintShopShell = memo(function PaintShopShell({ building }: { building: Building }) {
+export const PaintShopShell = memo(function PaintShopShell({ building, walls, roof }: { building: Building } & Colors) {
   const { L, F } = edges(building.rect)
   const doorX = building.door.inside.x
   const splats = [['#c8674f', 0.35, 0.5], ['#f2c94c', 0.6, 1.15], ['#5f8a6b', 2.2, 0.6], ['#4f7393', 2.6, 1.15]] as const
   return (
     <g>
-      <Walls rect={building.rect} h={1.6} fill="#f7ecd9" />
-      <FlatRoof rect={building.rect} h={1.6} fill="#e6b5a6" />
+      <Walls rect={building.rect} h={1.6} fill={walls} />
+      <FlatRoof rect={building.rect} h={1.6} fill={roof} />
       {splats.map(([color, dx, z]) => <At key={color} x={L + dx} y={F} z={z}><circle r="6" fill={color} strokeWidth="1.4" /></At>)}
       <Face fill="#c99a6c" width={2} points={[[doorX - 0.45, F, 0], [doorX + 0.45, F, 0], [doorX + 0.45, F, 1.2], [doorX - 0.45, F, 1.2]]} />
     </g>
@@ -218,20 +229,20 @@ export const PaintShopShell = memo(function PaintShopShell({ building }: { build
 
 // ---------- Solid buildings ----------
 
-export const SecondCounter = memo(function SecondCounter() {
+export const SecondCounter = memo(function SecondCounter({ walls, roof }: Colors) {
   const { L, R, B, F } = edges(STALL)
   const [x0, x1, y0, y1] = [L + 0.1, R - 0.1, B + 0.1, F - 0.1]
   const stripe = (x1 - x0 + 0.3) / 6
   return (
     <g>
       <Line points={[[x0, y0, 0], [x0, y0, 1.7]]} />
-      <Box x={[x0, x1]} y={[y0, y1]} z={[0, 0.7]} fill="#c99a6c" />
+      <Box x={[x0, x1]} y={[y0, y1]} z={[0, 0.7]} fill={walls} />
       <Line points={[[x0, y1, 0.7], [x0, y1, 1.6]]} />
       <Line points={[[x1, y1, 0.7], [x1, y1, 1.6]]} />
       <Line points={[[x1, y0, 0.7], [x1, y0, 1.7]]} />
       {Array.from({ length: 6 }, (_, i) => {
         const a = x0 - 0.15 + i * stripe
-        return <Face key={i} fill={i % 2 ? PAPER : '#7fa8b8'} width={1.8} points={[[a, y1 + 0.25, 1.5], [a + stripe, y1 + 0.25, 1.5], [a + stripe, y0 - 0.1, 1.95], [a, y0 - 0.1, 1.95]]} />
+        return <Face key={i} fill={i % 2 ? PAPER : roof} width={1.8} points={[[a, y1 + 0.25, 1.5], [a + stripe, y1 + 0.25, 1.5], [a + stripe, y0 - 0.1, 1.95], [a, y0 - 0.1, 1.95]]} />
       })}
     </g>
   )

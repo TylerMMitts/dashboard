@@ -5,11 +5,12 @@ import { ALL_DONE_BONUS, CARRY_LIMIT } from '../game/logic/catalog'
 import { heroName } from '../game/logic/hero'
 import { Milo } from '../game/logic/milo'
 import { deposit } from '../game/logic/rules'
-import type { GameSave } from '../game/logic/types'
+import type { GameSave, WorldNote } from '../game/logic/types'
 import { NameHero } from '../game/NameHero'
 import { Panel } from '../game/Panel'
 import { play, useAllDonePaid, useGame } from '../game/save'
 import { Scene } from '../game/scene/Scene'
+import { heroNotes } from '../game/staffClock'
 import { StoryDialogue } from '../game/StoryCards'
 
 export function GameTab() {
@@ -31,7 +32,9 @@ function Game({ save }: { save: GameSave }) {
         deposit: (notes) => {
           setBusy(false)
           const ids = notes.map((note) => note.id)
-          play((s) => deposit(s, ids)).catch((error: unknown) => {
+          const release = () => ids.forEach((id) => heroNotes.delete(id))
+          play((s) => deposit(s, ids)).then(release, (error: unknown) => {
+            release()
             // Still safe in the save: put them back on the grass to collect again.
             console.error('Could not deposit the notes', error)
             setTaken((old) => new Set([...old].filter((id) => !ids.includes(id))))
@@ -43,12 +46,21 @@ function Game({ save }: { save: GameSave }) {
   useEffect(() => {
     if (import.meta.env.DEV) Object.assign(window, { milo })
   }, [milo])
+  // Leaving the tab ends the trip, so its notes are free again.
+  useEffect(() => () => heroNotes.clear(), [])
 
   const hero = heroName(save)
-  const waiting = save.worldNotes.filter((note) => !taken.has(note.id))
+  const claimed = save.employees.find((e) => e.job === 'runner')?.claim
+  const waiting = save.worldNotes.filter((note) => !taken.has(note.id) && note.id !== claimed)
+
+  function fetch(note: WorldNote): boolean {
+    if (note.id === claimed || !milo.fetch(note)) return false
+    heroNotes.add(note.id)
+    return true
+  }
 
   function sendMilo() {
-    for (const note of waiting) if (!milo.fetch(note)) break
+    for (const note of waiting) if (!fetch(note)) break
     setBusy(milo.busy)
   }
 
@@ -76,7 +88,7 @@ function Game({ save }: { save: GameSave }) {
                   milo={milo}
                   taken={taken}
                   onNote={(note) => {
-                    milo.fetch(note)
+                    fetch(note)
                     setBusy(milo.busy)
                   }}
                 />

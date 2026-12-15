@@ -1,13 +1,17 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { heroName } from '../logic/hero'
 import { solidRects } from '../logic/items'
 import type { Milo } from '../logic/milo'
+import { staffState } from '../logic/staff'
 import type { Flight, GameSave, WorldNote } from '../logic/types'
+import type { Walker } from '../logic/walker'
 import { buildings, holds, makeCanStep, MILO_START, type Point } from '../logic/world'
-import { MiloFigure } from './art'
+import { useWorkday } from '../staffClock'
+import { MiloFigure, StaffFigure } from './art'
+import { Crew } from './crew'
 import { toScreen, toTile } from './iso'
 import { PlaneDrawing } from './PlaneDrawing'
-import { World } from './World'
+import { World, type Person } from './World'
 
 /** Size of the window into the world, in scene pixels. */
 export const VIEW = { width: 720, height: 440 }
@@ -23,14 +27,15 @@ export function StillScene({ save }: { save: GameSave }) {
     >
       <World
         save={save}
-        milo={{
+        people={[{
+          key: 'milo',
           at: MILO_START,
           draw: (
             <g transform={`translate(${toScreen(MILO_START.x, MILO_START.y).join(' ')})`} className="milo-idle">
               <MiloFigure carrying={[]} />
             </g>
           ),
-        }}
+        }]}
       />
     </svg>
   )
@@ -41,10 +46,39 @@ const CAMERA_LAG = 0.45
 /** Indoors the camera eases back a little, so the whole room fits. */
 const INDOOR_ZOOM = 0.88
 
-const placeFigure = (figure: SVGGElement, milo: Milo) => {
-  const [x, y] = toScreen(milo.position.x, milo.position.y)
-  figure.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${milo.facing} 1)`)
-  figure.classList.toggle('milo-walking', milo.walking)
+const placeFigure = (figure: SVGGElement, walker: Walker) => {
+  const [x, y] = toScreen(walker.position.x, walker.position.y)
+  figure.setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${walker.facing} 1)`)
+  figure.classList.toggle('milo-walking', walker.walking)
+}
+
+type FindWalker = () => Walker | undefined
+
+/** The figures on screen and who each one follows, for the animation loop. */
+class Figures {
+  private shown = new Map<SVGGElement, FindWalker>()
+
+  add(figure: SVGGElement, find: FindWalker) {
+    this.shown.set(figure, find)
+    this.place(figure, find)
+    return () => void this.shown.delete(figure)
+  }
+
+  placeAll() {
+    this.shown.forEach((find, figure) => this.place(figure, find))
+  }
+
+  private place(figure: SVGGElement, find: FindWalker) {
+    const walker = find()
+    if (walker) placeFigure(figure, walker)
+  }
+}
+
+/** Going through a door moves a figure to another parent, so it's placed before it's first painted. */
+function Figure({ figures, find, children }: { figures: Figures; find: FindWalker; children: ReactNode }) {
+  const element = useRef<SVGGElement>(null)
+  useLayoutEffect(() => figures.add(element.current!, find))
+  return <g ref={element}>{children}</g>
 }
 
 const halfTile = (p: Point): Point => ({ x: Math.round(p.x * 2) / 2, y: Math.round(p.y * 2) / 2 })
@@ -66,15 +100,35 @@ export function Scene({
   onNote: (note: WorldNote) => void
 }) {
   const camera = useRef<SVGGElement>(null)
-  const figure = useRef<SVGGElement>(null)
-  const [at, setAt] = useState(() => halfTile(milo.position))
+  const [figures] = useState(() => new Figures())
+  /** Where everyone is, by key. Milo is always there; staff appear once the loop has placed them. */
+  const [spots, setSpots] = useState<Record<string, Point>>(() => ({ milo: halfTile(milo.position) }))
+  /** The note the runner has picked up, and whether it's still in hand. */
+  const [load, setLoad] = useState<{ id: string; inHand: boolean } | null>(null)
+  const [crew] = useState(
+    () =>
+      new Crew({
+        pickUp: (id) => setLoad({ id, inHand: true }),
+        drop: () => setLoad((old) => old && { ...old, inHand: false }),
+        newClaim: () => setLoad(null),
+      }),
+  )
+  const today = useWorkday()
+  const latest = useRef(save)
+  useEffect(() => {
+    latest.current = save
+  })
   /** Kept between renders, so a purchase doesn't make the camera jump. */
   const lens = useRef<{ x: number; y: number; zoom: number } | null>(null)
   const { upgrades, items } = save
+  // Every save brings new arrays, so compare what's in them: routes change only when something solid does.
+  const solid = JSON.stringify([upgrades, solidRects(items)])
+  const canStep = useMemo(() => makeCanStep(...(JSON.parse(solid) as Parameters<typeof makeCanStep>)), [solid])
 
   useEffect(() => {
-    milo.setWorld(makeCanStep(upgrades, solidRects(items)))
-  }, [milo, upgrades, items])
+    milo.setWorld(canStep)
+    crew.setWorld(canStep)
+  }, [milo, crew, canStep])
 
   useEffect(() => {
     const standing = buildings(upgrades)
@@ -86,6 +140,7 @@ export function Scene({
       const seconds = Math.min(0.1, (now - last) / 1000)
       last = now
       milo.tick(seconds)
+      crew.tick(latest.current, canStep, seconds, now)
 
       const [x, y] = toScreen(milo.position.x, milo.position.y)
       const ease = 1 - Math.exp(-seconds / CAMERA_LAG)
@@ -98,15 +153,37 @@ export function Scene({
         zoom: from.zoom + (goal.zoom - from.zoom) * ease,
       }
       camera.current?.setAttribute('transform', cameraTransform(lens.current))
-      if (figure.current) placeFigure(figure.current, milo)
-      // Re-render only when he may have crossed in front of or behind something.
-      const next = halfTile(milo.position)
-      setAt((old) => (old.x === next.x && old.y === next.y ? old : next))
+      const next: Record<string, Point> = { milo: halfTile(milo.position) }
+      for (const { job } of latest.current.employees) {
+        const walker = crew.get(job)
+        if (walker) next[job] = halfTile(walker.position)
+      }
+      figures.placeAll()
+      // Re-render only when someone may have crossed in front of or behind something.
+      setSpots((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next))
       frame = requestAnimationFrame(loop)
     }
     frame = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(frame)
-  }, [milo, upgrades])
+  }, [milo, crew, figures, upgrades, canStep])
+
+  const carried = load?.inHand && save.worldNotes.find((n) => n.id === load.id)
+  const hidden = load ? new Set(taken).add(load.id) : taken
+  const staff: Person[] = save.employees.flatMap((e) => {
+    const at = spots[e.job]
+    if (!at || !e.on) return []
+    const { mood } = staffState(save, e, today)
+    return {
+      key: e.job,
+      at,
+      draw: (
+        <Figure figures={figures} find={() => crew.get(e.job)}>
+          <title>{e.name}</title>
+          <StaffFigure job={e.job} color={e.color} mood={mood} carrying={e.job === 'runner' && carried ? [carried.color] : undefined} />
+        </Figure>
+      ),
+    }
+  })
 
   function onGroundClick(event: MouseEvent) {
     const point = toWorld(camera.current, event)
@@ -125,23 +202,21 @@ export function Scene({
       <g ref={camera}>
         <World
           save={save}
-          hiddenNotes={taken}
+          hiddenNotes={hidden}
           onNote={onNote}
           onEnter={(building) => milo.strollTo(building.door.inside)}
-          milo={{
-            at,
-            draw: (
-              // Going through a door moves this to another parent, so it's placed as soon as it appears.
-              <g
-                ref={(element) => {
-                  figure.current = element
-                  if (element) placeFigure(element, milo)
-                }}
-              >
-                <MiloFigure carrying={milo.carrying.map((note) => note.color)} />
-              </g>
-            ),
-          }}
+          people={[
+            {
+              key: 'milo',
+              at: spots.milo!,
+              draw: (
+                <Figure figures={figures} find={() => milo}>
+                  <MiloFigure carrying={milo.carrying.map((note) => note.color)} />
+                </Figure>
+              ),
+            },
+            ...staff,
+          ]}
         />
         {save.flights.map((flight) => (
           <TakeOff key={flight.id} flight={flight} save={save} />

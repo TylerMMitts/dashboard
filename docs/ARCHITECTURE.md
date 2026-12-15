@@ -58,26 +58,31 @@ src/
       migrate.ts         converts version 3 and 4 saves
       hero.ts            the main character's name, chosen by the player
       world.ts           map, buildings and doors, note spots, pathfinding
-      milo.ts            Milo's errands and movement
+      walker.ts          walking along a path; shared by Milo and the staff
+      milo.ts            Milo's errands
+      staff.ts           employees: jobs, wages, settings, and the painter's colors
     save.ts              EVERY game read and write; pays each reward once
     bridge.ts            turns bus events into notes and bonuses
+    staffClock.ts        has the employees work every 2 seconds while the app is visible
     scene/iso.ts         tile ↔ pixel math, hand-drawn lines
     scene/World.tsx      draws the whole world in order; shared by the three scenes below
     scene/Scene.tsx      live scene (camera, animation loop) and the Dashboard's still one
     scene/DesignScene.tsx design mode: dragging, tapping, panning, arrow keys
+    scene/crew.ts        where employees walk (for show only)
     scene/order.ts       back-to-front drawing order
     scene/shapes.tsx     boxes, drums, faces and lines in tile space
     scene/buildings.tsx  inside and shell of each building
     scene/items.tsx      one drawing per item
     scene/PlaneDrawing.tsx a plane drawn from its upgrade levels
     scene/patterns.tsx   wallpapers and floors
-    scene/art.tsx        ground, Milo, sticky notes
+    scene/art.tsx        ground, Milo, employees, sticky notes
     NameHero.tsx         first screen: name the main character
     Design.tsx           design mode screen: catalog, chosen item, wallpaper, paint
     Controls.tsx         color swatches and name field
     Panel.tsx            side panel: stockpile and build list
     Deliveries.tsx       flights, orders and destinations
     PlaneCards.tsx       planes: upgrade tracks and looks
+    Staff.tsx            hiring board and employee settings
     StoryCards.tsx       "Next milestone" and the dialogue
     text.ts              wording helpers
   tabs/                  one entry component per tab; CalendarTab.tsx wraps FullCalendar
@@ -216,7 +221,7 @@ only, while the note stays open.
 ## Isometric scene and camera (Built)
 
 SVG in one continuous world; walking indoors never changes scene. Logic uses tiles; `scene/iso.ts` converts to pixels.
-React draws things that rarely change, while the animation loop in `Scene.tsx` writes Milo's and the camera's transforms straight
+React draws things that rarely change, while the animation loop in `Scene.tsx` writes the walkers' and the camera's transforms straight
 to the DOM every frame. The HUD is HTML outside the SVG.
 
 **Draw order** (`World.tsx`):
@@ -224,10 +229,11 @@ to the DOM every frame. The HUD is HTML outside the SVG.
 1. Ground, flat items outdoors, sticky notes.
 2. Standing things, sorted by `drawingOrder`. Each covers a rectangle of tiles, and A goes before B if it ends before B begins on
    either axis. Anything new that stands in the world needs a rectangle that overlaps no other.
-3. A building is one standing thing with three layers: **inside** (floor and back walls), **contents** (sorted the same way, Milo
-   included while he's in), and **shell** (near walls and roof).
+3. A building is one standing thing with three layers: **inside** (floor and back walls), **contents** (sorted the same way, with
+   whoever is in there), and **shell** (near walls and roof).
 
-Milo's drawing moves between the outdoor list and a building's contents, and React re-renders only when he crosses half a tile.
+A walker's drawing moves between the outdoor list and a building's contents, and React re-renders only when someone crosses half a
+tile. The first of the `people` is always Milo: the roofs and the camera follow him alone.
 
 **Interiors:** the shell's opacity is 0 when Milo is in the building or on its doorstep, 0.35 when he's behind it, and 1
 otherwise; CSS does the fade. The contents aren't painted while the shell is closed. The camera eases back to 88% indoors. Doors are
@@ -235,6 +241,18 @@ the only way through a wall: `makeCanStep` in `world.ts` refuses any other step 
 
 **Adding a building:** give it a rectangle, door and fixtures in `world.ts`, then an inside and a shell in `buildings.tsx`, and map both in
 `World.tsx`. `LOTS` and `DOORSTEPS` then keep items off its land, whether it's been bought or not.
+
+## Employees (Built)
+
+`staffClock.ts` starts in `main.tsx` like the bridge, and calls `play(work)` every 2 seconds. `work()` in `logic/staff.ts` lets everyone whose
+`nextAt` has passed do one piece of work with the same rules the player uses, and takes the day's wage first. It returns the same save
+if nobody did anything, so an idle staff writes nothing.
+
+- The scene's `Crew` only acts it out. The runner's work is a saved `claim` on a note, deposited one round later; the figure fetches that
+  note in the meantime. If the Game tab is closed, the note still arrives.
+- `heroNotes` in `staffClock.ts` holds the notes Milo is fetching, which the runner skips; the Game tab skips the runner's claim. If both
+  ever go for one note, `deposit` counts it once.
+- Building colors come from `coatColors()`. A new building the player can't paint belongs in `PAINTABLE`, with a pair of colors in each theme.
 
 ## Items and the shop's look (Built)
 

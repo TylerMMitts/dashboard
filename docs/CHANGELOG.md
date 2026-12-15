@@ -2,6 +2,13 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-14 — Step 8: employees
+
+- Added a hiring board and five employees, each with one job, an on-duty switch, a name and a color. They walk around the world.
+- **Decided (user):** wages are charged only for days the app is opened. Employees who can't be paid pause, with no debt.
+- The painter repaints the workshop, stall, paint shop and hangars in a chosen set of colors.
+- Fixed: Milo could freeze just before reaching a note if the game saved at that moment. Rare before, common with staff at work.
+
 ## 2026-12-14 — Step 7: interiors, design mode, deeper plane upgrades
 
 - Buildings can be walked into: roof and near walls fade, the camera eases back, and doors are the only way through.

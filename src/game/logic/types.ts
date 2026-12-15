@@ -1,5 +1,6 @@
 import type { PartId, PlaneMark, UpgradeId } from './catalog'
 import type { FloorId, ItemKind, WallpaperId } from './items'
+import type { Colors, JobId, PaintableId, ThemeId } from './staff'
 
 /** A finished task lying in the world, waiting for Milo. */
 export interface WorldNote {
@@ -73,6 +74,42 @@ export interface ShopLook {
   floor: { style: FloorId; color: string }
 }
 
+/** There's one of each job. */
+export interface Employee {
+  job: JobId
+  name: string
+  color: string
+  /** Switched off means a day off: no work and no wage. */
+  on: boolean
+  /** The last day they were paid for, "YYYY-MM-DD". */
+  paidFor: string | null
+  /** Epoch ms when they're ready for the next piece of work. */
+  nextAt: number
+  /** The note the runner is fetching. */
+  claim: string | null
+}
+
+export interface StaffSettings {
+  /** Notes the staff never touch. */
+  keepNotes: number
+  /** Part of incoming notes the folder recycles, from 0 to 1. */
+  share: number
+  /** How many deposited notes the folder has dealt with. */
+  sorted: number
+  /** Where the pilot flies: a destination id, or 'best' for the best paying one. */
+  destination: string
+  /** Whether the pilot flies orders too. */
+  orders: boolean
+  theme: ThemeId
+}
+
+/** Paint on a building, changing from one pair of colors to another stroke by stroke. */
+export interface Coat {
+  from: Colors
+  to: Colors
+  strokes: number
+}
+
 export type Act = 1 | 2 | 3 | 4 | 5
 
 /** The whole saved game. One row in the database. */
@@ -97,6 +134,10 @@ export interface GameSave {
   look: ShopLook
   /** Wallpapers and floors bought so far. The plain ones are always available. */
   styles: (WallpaperId | FloorId)[]
+  employees: Employee[]
+  staff: StaffSettings
+  /** What the painter has painted so far. */
+  coats: Partial<Record<PaintableId, Coat>>
   story: {
     act: Act
     /** Scenes already shown, for "what's next" and later the journal. */

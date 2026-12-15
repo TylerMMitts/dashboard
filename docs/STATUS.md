@@ -23,14 +23,15 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
   tracks that each change the drawing, plane paint and names, 58 placeable items, design mode, wallpapers and floors, two
   shop expansions, and prices up by about 30%.
 - **Requested after step 7:** the player names the main character when the game first opens.
+- **Step 8:** hiring board and five employees (runner, folder, plane maker, pilot, painter) with settings, wages, names and colors.
 
 ## In Progress
 
-- Nothing. Step 7 is waiting for the user's review, including the new task costs in GAME_DESIGN.
+- Nothing. Step 8 is waiting for the user's review.
 
 ## Next
 
-- **Step 8:** employees and wages. Wages are charged only for days the app is opened (DECISIONS).
+- **Step 9:** factory lines and Part Stations. Needs an answer to open question 1 first.
 
 ## Blocked
 
@@ -50,6 +51,7 @@ The proposed answers apply only if the user agrees.
 - Tasks ticked before the game existed pay nothing, unless they are ticked again.
 - The Factory Floor can be bought, but it is only a building: factory lines are step 9, and endless mode's extras step 10.
 - Reputation has no use yet (step 10).
+- Employees work only while the app is open and in front. There is one of each job, and they can't be let go, only given days off.
 - The workshop, paint shop and hangars can be entered but have fixed furniture; only Milo's shop and land can be decorated.
 - Design mode zooms with buttons only, not by pinching.
 - Handwriting isn't searchable, and strokes can be erased but not selected or moved.

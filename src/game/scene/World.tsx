@@ -1,7 +1,8 @@
-import { Fragment, useMemo, type ReactNode } from 'react'
+import { Fragment, memo, useMemo, type ReactNode } from 'react'
 import { PALETTE } from '../logic/catalog'
 import { coverage, itemInfo } from '../logic/items'
 import { isFlying } from '../logic/planes'
+import { coatColors } from '../logic/staff'
 import type { GameSave, Item, Plane, WorldNote } from '../logic/types'
 import {
   ACROSS,
@@ -34,12 +35,18 @@ import { ItemDrawing } from './items'
 import { drawingOrder, type Thing } from './order'
 import { PlaneDrawing, PlaneShadow } from './PlaneDrawing'
 
+export interface Person {
+  key: string
+  at: Point
+  draw: ReactNode
+}
+
 export interface WorldProps {
   save: GameSave
   /** Notes already in Milo's hands. They stay in the save until he deposits them. */
   hiddenNotes?: Set<string>
-  /** Milo's position, rounded enough that this re-renders only when the drawing order may change. */
-  milo?: { at: Point; draw: ReactNode }
+  /** Milo first, then the staff. Positions are rounded enough that this re-renders only when the drawing order may change. */
+  people?: Person[]
   onNote?: (note: WorldNote) => void
   /** Tapping a closed building sends Milo in. */
   onEnter?: (building: Building) => void
@@ -50,7 +57,7 @@ export interface WorldProps {
 const move = (x: number, y: number, z = 0) => `translate(${toScreen(x, y, z).join(' ')})`
 
 /** Everything in the world, in drawing order: flat things, then standing things from back to front. */
-export function World({ save, hiddenNotes, milo, onNote, onEnter, designing }: WorldProps) {
+export function World({ save, hiddenNotes, people = [], onNote, onEnter, designing }: WorldProps) {
   const standing = useMemo(() => buildings(save.upgrades), [save.upgrades])
   const shop = standing[0]!
   const placed = save.items.filter((i) => i.at)
@@ -64,17 +71,21 @@ export function World({ save, hiddenNotes, milo, onNote, onEnter, designing }: W
       .filter((i) => i.at!.on === 'floor' && !isFlat(i))
       .map((i) => ({ key: i.id, rect: coverage(i, i.at as Point), draw: draw(i) }))
 
-  const tile = milo && { x: Math.round(milo.at.x), y: Math.round(milo.at.y) }
-  const room = tile && standing.find((b) => holds(b.rect, tile))
-  const miloThing: Thing[] = milo
-    ? [{ key: 'milo', rect: { x0: milo.at.x + 0.3, x1: milo.at.x + 0.7, y0: milo.at.y + 0.3, y1: milo.at.y + 0.7 }, draw: milo.draw }]
-    : []
+  const tileOf = ({ at }: Person) => ({ x: Math.round(at.x), y: Math.round(at.y) })
+  const roomOf = (person: Person) => standing.find((b) => holds(b.rect, tileOf(person)))
+  /** Everyone in this building, or everyone outdoors. */
+  const peopleIn = (room: Building | undefined): Thing[] =>
+    people
+      .filter((p) => roomOf(p) === room)
+      .map(({ key, at, draw }) => ({ key, rect: { x0: at.x + 0.3, x1: at.x + 0.7, y0: at.y + 0.3, y1: at.y + 0.7 }, draw }))
+  const milo = people[0]
 
   const opacity = (b: Building) => {
     if (designing) return b.id === 'shop' ? 0 : 0.35
-    if (!milo || !tile) return 1
+    if (!milo) return 1
+    const tile = tileOf(milo)
     const atDoor = tile.x === b.door.outside.x && tile.y === b.door.outside.y
-    if (room === b || atDoor) return 0
+    if (roomOf(milo) === b || atDoor) return 0
     return hides(b, milo.at) ? 0.35 : 1
   }
 
@@ -85,7 +96,7 @@ export function World({ save, hiddenNotes, milo, onNote, onEnter, designing }: W
   }
 
   const contents = (b: Building): ReactNode => {
-    const milos = room === b ? miloThing : []
+    const inRoom = peopleIn(b)
     if (b.id === 'shop') {
       const inside = placed.filter(indoors)
       return (
@@ -94,28 +105,28 @@ export function World({ save, hiddenNotes, milo, onNote, onEnter, designing }: W
           {designing && <Grid x0={b.rect.x0} y0={b.rect.y0} x1={b.rect.x1} y1={b.rect.y1} />}
           {inside.filter((i) => i.at!.on !== 'floor').map(draw)}
           {inside.filter((i) => i.at!.on === 'floor' && isFlat(i)).map(draw)}
-          <Ordered things={[...stand(inside), ...milos]} />
+          <Ordered things={[...stand(inside), ...inRoom]} />
         </>
       )
     }
-    if (b.id === 'plane-workshop') return <><WorkshopInside building={b} /><Ordered things={milos} /></>
-    if (b.id === 'paint-shop') return <><PaintShopInside building={b} /><Ordered things={milos} /></>
+    if (b.id === 'plane-workshop') return <><WorkshopInside building={b} /><Ordered things={inRoom} /></>
+    if (b.id === 'paint-shop') return <><PaintShopInside building={b} /><Ordered things={inRoom} /></>
     return (
       <>
         <HangarInside building={b} />
         {parkedIn(b).map(({ plane, away, i }) => !away && (
           <ParkedPlane key={plane.id} plane={plane} x={b.rect.x0 + 0.5 + (i % 2) * 2} y={b.rect.y0 + 0.3 + Math.floor(i / 2) * 1.5} size={0.72} />
         ))}
-        <Ordered things={milos} />
+        <Ordered things={inRoom} />
       </>
     )
   }
 
   const shell = (b: Building): ReactNode => {
-    if (b.id === 'shop') return <ShopShell building={b} look={save.look} open={save.upgrades.includes('open-sign')} awning={save.upgrades.includes('awning')} />
-    if (b.id === 'plane-workshop') return <WorkshopShell building={b} />
-    if (b.id === 'paint-shop') return <PaintShopShell building={b} />
-    return <HangarShell building={b} label={b.id === 'hangar' ? '1' : b.id === 'hangar-2' ? '2' : '3'} />
+    if (b.id === 'shop') return <ShopShell building={b} look={save.look} open={save.upgrades.includes('open-sign')} hiring={save.upgrades.includes('plane-workshop')} awning={save.upgrades.includes('awning')} />
+    if (b.id === 'plane-workshop') return <WorkshopShell building={b} {...coatColors(save, b.id)} />
+    if (b.id === 'paint-shop') return <PaintShopShell building={b} {...coatColors(save, b.id)} />
+    return <HangarShell building={b} {...coatColors(save, b.id)} label={b.id === 'hangar' ? '1' : b.id === 'hangar-2' ? '2' : '3'} />
   }
 
   const things: Thing[] = standing.map((b) => {
@@ -147,7 +158,7 @@ export function World({ save, hiddenNotes, milo, onNote, onEnter, designing }: W
       things.push({ key: plane.id, rect, draw: <ParkedPlane plane={plane} x={rect.x0 + 0.5} y={rect.y0 + 0.1} size={0.85} /> })
     }
   })
-  if (save.upgrades.includes('second-counter')) things.push({ key: 'stall', rect: STALL, draw: <SecondCounter /> })
+  if (save.upgrades.includes('second-counter')) things.push({ key: 'stall', rect: STALL, draw: <SecondCounter {...coatColors(save, 'second-counter')} /> })
   if (save.story.act > 1) things.push({ key: 'across', rect: ACROSS, draw: <AcrossTheRoad state={rivalState(save)} /> })
   if (save.upgrades.includes('open-sign')) things.push({ key: 'pet-shop', rect: PET_SHOP_LOT, draw: <PetShop /> })
   const outside = placed.filter((i) => !indoors(i))
@@ -158,7 +169,7 @@ export function World({ save, hiddenNotes, milo, onNote, onEnter, designing }: W
       {designing && <Grid x0={0} y0={0} x1={26} y1={14} />}
       {outside.filter(isFlat).map(draw)}
       {save.worldNotes.map((note) => note.spot >= 0 && !hiddenNotes?.has(note.id) && <Note key={note.id} note={note} onNote={onNote} />)}
-      <Ordered things={[...things, ...stand(outside), ...(room ? [] : miloThing)]} />
+      <Ordered things={[...things, ...stand(outside), ...peopleIn(undefined)]} />
       {save.upgrades.includes('paint-shop') && <Streamers />}
     </>
   )
@@ -211,7 +222,7 @@ function Note({ note, onNote }: { note: WorldNote; onNote?: (note: WorldNote) =>
 const HIGHLIGHT = { good: PALETTE[12][1], bad: PALETTE[4][1] }
 
 /** `data-item` is how design mode finds what was tapped. In play, items let taps through to the ground. */
-function PlacedItem({ item, shop, highlight }: { item: Item; shop: Building; highlight?: 'good' | 'bad' }) {
+const PlacedItem = memo(function PlacedItem({ item, shop, highlight }: { item: Item; shop: Building; highlight?: 'good' | 'bad' }) {
   const drawing = <ItemDrawing kind={item.kind} color={item.color} turned={item.turned} />
   const { w } = itemInfo(item.kind)
   const at = item.at!
@@ -234,7 +245,7 @@ function PlacedItem({ item, shop, highlight }: { item: Item; shop: Building; hig
       {drawing}
     </g>
   )
-}
+})
 
 function Grid(r: { x0: number; y0: number; x1: number; y1: number }) {
   const lines: string[] = []

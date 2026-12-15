@@ -6,6 +6,7 @@ import type { GameSave } from './logic/types'
 import { Deliveries } from './Deliveries'
 import { Planes } from './PlaneCards'
 import { play } from './save'
+import { Staff } from './Staff'
 import { NextMilestone } from './StoryCards'
 import { count, priceText } from './text'
 
@@ -17,6 +18,7 @@ export function Panel({ save }: { save: GameSave }) {
       <Stockpile save={save} />
       <Deliveries save={save} />
       <Planes save={save} />
+      <Staff save={save} />
       <Store save={save} />
     </div>
   )
