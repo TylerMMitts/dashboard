@@ -19,7 +19,18 @@
   preview servers (`vite.config.ts`), passes it to the https Canvas address the page names. GET and `/api/v1/` only, same-origin
   pages only, no redirects followed, nothing stored or logged. Reads `users/self/profile` (to check the token), active
   `courses`, and each course's `assignments` with `include[]=submission`, following Canvas's page links.
-- **Without a computer (built, not yet set up by the user):** an installed copy on a tablet, or one on a static host, has
+- **Hosted on Vercel (the user's choice; built, not yet deployed):** `api/canvas-proxy.js` (built from
+  `src/canvas/vercel.ts` by `npm run build:vercel`, committed) runs the same `canvasProxy()` rules as a Vercel function.
+  `vercel.json` rewrites `/canvas-proxy/…` to it, so the page needs no setting. It refuses everything until
+  `CANVAS_ORIGIN` is set, and talks to no other Canvas. Setup:
+  1. Put the project in a private GitHub repository (or use Vercel's command-line tool).
+  2. vercel.com → Add New → Project → import it. Vercel reads `vercel.json`; nothing to change.
+  3. Project → Settings → Environment Variables: `CANVAS_ORIGIN` = the school's Canvas address
+     (`https://….instructure.com`). Redeploy.
+  4. Settings → Domains: add a subdomain, e.g. `paper.example.com`, and follow Vercel's DNS instructions.
+  5. On each tablet: open that address, install it, and connect Canvas in the Calendar tab's Canvas card. Data from the
+     computer moves over with a backup file (Dashboard → This device).
+- **Elsewhere without a computer (built, not set up; the Vercel function replaces it):** an installed copy on a tablet, or one on a static host, has
   no pass-through of its own. The user's own Cloudflare Worker (`src/canvas/worker.ts`, same `canvasProxy()` rules) does
   the job; the Canvas card's "Syncing without a computer" setting (`passThrough.ts`, kept in localStorage, never in
   backups) sends requests there with a key. Free plan: 100,000 requests a day; a sync is a handful. Setup:

@@ -48,6 +48,7 @@ src/
     repo.ts              connect (checks the token first), forget, syncCanvas()
     useCanvas.ts         live read hook
     CanvasPanel.tsx      the Calendar tab's Canvas card and Sync button
+  canvas/vercel.ts       the pass-through as a Vercel function (built into api/canvas-proxy.js; vercel.json routes to it)
   jobs/
     types.ts             JobApplication, STATUSES
     repo.ts              EVERY job write; status history, sorting

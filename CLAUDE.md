@@ -9,7 +9,7 @@ no backend, all data stays in the browser. Built copies install as an offline ap
 
 - **Current step:** All 14 steps are done (step 14: touch/responsive pass, pinch zoom in the designer, README). Waiting
   for the user's review and a first real Canvas sync.
-- **Next step:** Help the user choose a host, deploy, and set up the Cloudflare Worker (STATUS → Next).
+- **Next step:** Help the user deploy to Vercel and install on the tablets (STATUS → Next).
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test
@@ -17,7 +17,7 @@ no backend, all data stays in the browser. Built copies install as an offline ap
 ```
 npm install
 npm run dev      # http://localhost:5173
-npm run check    # lint + tests + typecheck + production build + Worker build; run before every commit
+npm run check    # lint + tests + typecheck + builds (app, Worker, Vercel function); run before every commit
 ```
 
 Single scripts: `npm run lint`, `npm test`, `npm run build`, `npm run preview`. Needs Node 20.19+ or 22.12+.
@@ -50,6 +50,7 @@ STATUS and INTEGRATIONS. Keep this file under 150 lines.
 - **No real-time deadlines in the game.** Story beats fire only on specific purchases.
 - **Anything in the game that earns coins must use up notes,** so real tasks stay the only fuel.
 - **No invented data.** Unbuilt features say they're unbuilt (`src/ui/NotBuiltYet.tsx`).
+- **No Co-Authored-By lines in commit messages** (the user's request).
 - **Add a dependency only when the step that needs it starts,** with its justification in DECISIONS.
 
 ## Gotchas

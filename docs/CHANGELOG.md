@@ -2,6 +2,11 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-15 — Ready for Vercel; plain commit messages
+
+- `vercel.json` and a Vercel function (`api/canvas-proxy.js`) so a copy on Vercel syncs Canvas with no computer or Worker.
+- Removed the Co-Authored-By line from every earlier commit message, at the user's request (old history on `backup-before-reword`).
+
 ## 2026-12-15 — Install on tablets, offline, backups, Cloudflare Worker
 
 - Built copies install as an app (iPad, Android, desktop) and run offline; a notice offers new versions.

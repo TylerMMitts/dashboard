@@ -406,3 +406,13 @@ computer goes through the user's own free Cloudflare Worker, built from the same
 the app's address, and optionally one Canvas address. The user chose the Worker over desktop-only Canvas sync.
 **Consequences:** `npm run check` also builds the Worker. Automatic sync between devices is not built; it would need
 cloud storage, a bigger decision.
+
+## 2026-12-15 — Host on Vercel, with the Canvas pass-through as a Vercel function
+
+**Context:** The user has Vercel domains and asked to host there.
+**Decision:** The same `canvasProxy()` rules run as a Vercel function on the app's own address (`vercel.json` rewrites
+`/canvas-proxy/…`), so the app needs no pass-through setting and no Cloudflare account. On a public address it refuses
+everything until `CANVAS_ORIGIN` names the school, and serves only same-site browser requests. The function is built to
+plain JS and committed (`api/canvas-proxy.js`) so Vercel needn't compile the project's TypeScript settings. The
+Cloudflare Worker stays for other hosts.
+**Consequences:** Rebuild and commit `api/canvas-proxy.js` when the pass-through changes (`npm run check` rebuilds it).

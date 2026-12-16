@@ -12,8 +12,9 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run lint && npm test && npm run build && npm run build:worker",
-    "build:worker": "vite build --config vite.worker.config.ts"
+    "check": "npm run lint && npm test && npm run build && npm run build:worker && npm run build:vercel",
+    "build:worker": "vite build --config vite.worker.config.ts",
+    "build:vercel": "vite build --config vite.vercel.config.ts"
   },
   "dependencies": {
     "@fontsource/arimo": "^5.3.1",
