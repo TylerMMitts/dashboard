@@ -70,6 +70,7 @@ function askedPath(url) {
 	const params = new URLSearchParams(url.search);
 	const rewritten = params.get("__path");
 	params.delete("__path");
+	if (rewritten !== null && params.get("path") === rewritten) params.delete("path");
 	const rest = params.toString();
 	const path = own ? own[1] : rewritten !== null ? "/" + rewritten.replace(/^\/+/, "") : null;
 	return path === null ? null : path + (rest ? `?${rest}` : "");

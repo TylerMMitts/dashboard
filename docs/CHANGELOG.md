@@ -6,6 +6,8 @@ Newest first. 2–5 bullets per session.
 
 - The Vercel Canvas pass-through now serves any school on instructure.com with no setup; `CANVAS_ORIGIN` is optional,
   a comma-separated list of schools with their own Canvas domain.
+- Fixed "That is not a Canvas API address" for calendar feeds on Vercel: its rewrite added a second copy of the path to
+  the query, so the feed address no longer looked like one.
 
 ## 2026-12-15 — Ready for Vercel; plain commit messages
 

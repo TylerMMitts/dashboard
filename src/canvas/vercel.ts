@@ -23,6 +23,8 @@ export function askedPath(url: URL): string | null {
   const params = new URLSearchParams(url.search)
   const rewritten = params.get('__path')
   params.delete('__path')
+  // Vercel also copies a rewrite's named piece into the query; an older vercel.json named it "path".
+  if (rewritten !== null && params.get('path') === rewritten) params.delete('path')
   const rest = params.toString()
   const path = own ? own[1]! : rewritten !== null ? '/' + rewritten.replace(/^\/+/, '') : null
   return path === null ? null : path + (rest ? `?${rest}` : '')

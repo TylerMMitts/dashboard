@@ -14,6 +14,13 @@ describe('the Vercel pass-through', () => {
     )
     expect(askedPath(new URL('https://x.example/canvas-proxy/feeds/calendars/user_a.ics'))).toBe('/feeds/calendars/user_a.ics')
     expect(askedPath(new URL('https://x.example/api/canvas-proxy'))).toBeNull()
+    // Vercel copies the rewrite's named piece into the query too.
+    expect(askedPath(new URL('https://x.example/api/canvas-proxy?__path=feeds/calendars/user_a.ics&__path=feeds/calendars/user_a.ics'))).toBe(
+      '/feeds/calendars/user_a.ics',
+    )
+    expect(askedPath(new URL('https://x.example/api/canvas-proxy?__path=feeds/calendars/user_a.ics&path=feeds/calendars/user_a.ics'))).toBe(
+      '/feeds/calendars/user_a.ics',
+    )
   })
 
   it('passes a feed through to the school', async () => {
