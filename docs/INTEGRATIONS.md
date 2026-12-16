@@ -19,14 +19,15 @@
   preview servers (`vite.config.ts`), passes it to the https Canvas address the page names. GET and `/api/v1/` only, same-origin
   pages only, no redirects followed, nothing stored or logged. Reads `users/self/profile` (to check the token), active
   `courses`, and each course's `assignments` with `include[]=submission`, following Canvas's page links.
-- **Hosted on Vercel (the user's choice; built, not yet deployed):** `api/canvas-proxy.js` (built from
+- **Hosted on Vercel (the user's choice; deployed at the user's own domain, not yet synced against a real Canvas):** `api/canvas-proxy.js` (built from
   `src/canvas/vercel.ts` by `npm run build:vercel`, committed) runs the same `canvasProxy()` rules as a Vercel function.
-  `vercel.json` rewrites `/canvas-proxy/…` to it, so the page needs no setting. It refuses everything until
-  `CANVAS_ORIGIN` is set, and talks to no other Canvas. Setup:
+  `vercel.json` rewrites `/canvas-proxy/…` to it, so the page needs no setting. Since anyone can reach it, it
+  talks only to Canvas: any `https://….instructure.com` school with no setup, plus schools with their own domain listed
+  in the optional `CANVAS_ORIGIN` (comma-separated). Setup:
   1. Put the project in a private GitHub repository (or use Vercel's command-line tool).
   2. vercel.com → Add New → Project → import it. Vercel reads `vercel.json`; nothing to change.
-  3. Project → Settings → Environment Variables: `CANVAS_ORIGIN` = the school's Canvas address
-     (`https://….instructure.com`). Redeploy.
+  3. Only if a school's Canvas isn't on instructure.com: Project → Settings → Environment Variables:
+     `CANVAS_ORIGIN` = that address, e.g. `https://canvas.school.edu` (comma-separate several). Redeploy.
   4. Settings → Domains: add a subdomain, e.g. `paper.example.com`, and follow Vercel's DNS instructions.
   5. On each tablet: open that address, install it, and connect Canvas in the Calendar tab's Canvas card. Data from the
      computer moves over with a backup file (Dashboard → This device).

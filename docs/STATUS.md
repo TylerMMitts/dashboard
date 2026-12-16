@@ -53,7 +53,8 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 
 ## Next
 
-- Help the user deploy to Vercel (INTEGRATIONS → Canvas → Hosted on Vercel), then install on the iPad and Android tablet.
+- Push the any-school pass-through to the live Vercel copy, try a first real Canvas sync there, then install on the iPad and
+  Android tablet.
 
 ## Blocked
 
@@ -85,9 +86,9 @@ Last updated: 2026-12-14. Step numbers refer to the build plan in [SPEC.md](SPEC
 - Repeats can end on a date, but not "after N times".
 - Notes are plain text, and deleting a note is permanent (no Trash for notes).
 - Each device keeps its own data; backups move it by hand. No automatic sync between devices.
-- Set up for Vercel (with its own Canvas pass-through) but not deployed: that needs the user's GitHub repository and
-  Vercel project. Tested only with a stand-in on this computer, not on Vercel, an iPad or an Android tablet. The
-  Cloudflare Worker stays as an option for other hosts.
+- Deployed by the user to Vercel on their own domain. Its Canvas pass-through (any instructure.com school, plus
+  `CANVAS_ORIGIN`) is tested only on this computer, not on Vercel, an iPad or an Android tablet. The Cloudflare Worker
+  stays as an option for other hosts.
 - Grad School highlights are boxes drawn over the page, not selected text, and PDF text can't be selected or searched. Search
   covers titles, authors, tags, summaries and margin notes only. Replacing a PDF deletes its highlights.
 - PDFs live in this browser only, like everything else, so a big library uses browser storage (100 MB limit per file).

@@ -6,7 +6,8 @@ import { canvasOrigin, canvasProxy, sameSite } from './proxy'
  * needs no setting. `npm run build:vercel` writes api/canvas-proxy.js from this file.
  *
  * Same rules as everywhere (proxy.ts): our own pages only (same-site browser requests), GET, Canvas API or feed paths.
- * On a public address it also needs CANVAS_ORIGIN, your school's Canvas address, and talks to no other Canvas.
+ * Because anyone can reach a public address, it talks only to Canvas: any school on instructure.com (where most schools'
+ * Canvas lives), plus any addresses in CANVAS_ORIGIN (optional, comma-separated) for schools with their own domain.
  */
 
 export interface VercelEnv {
@@ -27,10 +28,19 @@ export function askedPath(url: URL): string | null {
   return path === null ? null : path + (rest ? `?${rest}` : '')
 }
 
+/** Whether the pass-through may talk to this Canvas origin: https on port 443 at *.instructure.com, or one listed in CANVAS_ORIGIN. */
+export function allowedSchool(origin: string, env: VercelEnv): boolean {
+  const url = new URL(origin)
+  if (url.protocol === 'https:' && !url.port && /^[a-z0-9-]+(\.[a-z0-9-]+)*\.instructure\.com$/.test(url.hostname)) return true
+  const listed = (env.CANVAS_ORIGIN ?? '').split(',').map((text) => canvasOrigin(text))
+  return listed.includes(origin)
+}
+
 export async function handleVercel(request: Request, env: VercelEnv, fetchImpl: typeof fetch = fetch): Promise<Response> {
-  const school = canvasOrigin(env.CANVAS_ORIGIN ?? '')
-  if (!school) return json(500, "Canvas sync isn't set up on this host: add CANVAS_ORIGIN (your school's Canvas address) in Vercel.")
-  if (canvasOrigin(request.headers.get('x-canvas-base') ?? '') !== school) return json(403, `This pass-through only talks to ${school}.`)
+  const school = canvasOrigin(request.headers.get('x-canvas-base') ?? '')
+  if (!school) return json(400, 'The Canvas address must start with https://.')
+  if (!allowedSchool(school, env))
+    return json(403, `This pass-through only talks to Canvas sites on instructure.com. To use ${new URL(school).hostname}, add it to CANVAS_ORIGIN in Vercel.`)
   const path = askedPath(new URL(request.url))
   if (!path) return json(400, 'That is not a Canvas API address.')
   const answer = await canvasProxy(

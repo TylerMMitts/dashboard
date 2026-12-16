@@ -2,6 +2,11 @@
 
 Newest first. 2–5 bullets per session.
 
+## 2026-12-15 — Vercel pass-through works for any school
+
+- The Vercel Canvas pass-through now serves any school on instructure.com with no setup; `CANVAS_ORIGIN` is optional,
+  a comma-separated list of schools with their own Canvas domain.
+
 ## 2026-12-15 — Ready for Vercel; plain commit messages
 
 - `vercel.json` and a Vercel function (`api/canvas-proxy.js`) so a copy on Vercel syncs Canvas with no computer or Worker.

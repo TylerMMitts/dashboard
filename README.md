@@ -81,7 +81,8 @@ Progress: [docs/STATUS.md](docs/STATUS.md). Integration details: [docs/INTEGRATI
 3. Press **Sync Canvas** whenever you want new assignments.
 
 Run the app with `npm run dev` or `npm run preview`: their servers pass requests on to Canvas, which browsers can't call
-directly. The copy on Vercel does the same with a small function, once `CANVAS_ORIGIN` is set there. On any other static host,
+directly. The copy on Vercel does the same with a small function, for any school on instructure.com (others are added with
+`CANVAS_ORIGIN` in Vercel). On any other static host,
 your own free Cloudflare Worker can do it instead (**Syncing without a computer** in the Canvas card). Steps for both
 are in docs/INTEGRATIONS.md.
 

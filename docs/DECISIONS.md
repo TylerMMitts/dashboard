@@ -416,3 +416,14 @@ everything until `CANVAS_ORIGIN` names the school, and serves only same-site bro
 plain JS and committed (`api/canvas-proxy.js`) so Vercel needn't compile the project's TypeScript settings. The
 Cloudflare Worker stays for other hosts.
 **Consequences:** Rebuild and commit `api/canvas-proxy.js` when the pass-through changes (`npm run check` rebuilds it).
+
+## 2026-12-15 — The Vercel pass-through serves any instructure.com school
+
+**Context:** With the app live on the user's domain, the user wants Canvas sync to work for anyone's school, not one
+set in `CANVAS_ORIGIN`.
+**Decision:** Allow any `https://*.instructure.com` origin (default port) with no setup, plus an optional comma-separated
+`CANVAS_ORIGIN` list for schools on their own domain. Fully open (any https host) was rejected: anyone can reach the
+function, so it would let strangers fetch `/api/v1/…` from any server through the user's domain. The other rules
+(GET, Canvas API and feed paths only, no redirects, same-site) are unchanged.
+**Consequences:** Strangers could still use the function to reach instructure.com, costing some Vercel allowance. The
+Cloudflare Worker keeps its single-school `CANVAS_ORIGIN`.

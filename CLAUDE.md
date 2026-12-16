@@ -9,7 +9,8 @@ no backend, all data stays in the browser. Built copies install as an offline ap
 
 - **Current step:** All 14 steps are done (step 14: touch/responsive pass, pinch zoom in the designer, README). Waiting
   for the user's review and a first real Canvas sync.
-- **Next step:** Help the user deploy to Vercel and install on the tablets (STATUS → Next).
+- **Next step:** The app is live on Vercel. Push the any-school pass-through, try a real Canvas sync, install on the
+  tablets (STATUS → Next).
 - The 14-step build plan is in [docs/SPEC.md](docs/SPEC.md) under "BUILD PLAN".
 
 ## Run / build / test

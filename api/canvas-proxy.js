@@ -74,10 +74,16 @@ function askedPath(url) {
 	const path = own ? own[1] : rewritten !== null ? "/" + rewritten.replace(/^\/+/, "") : null;
 	return path === null ? null : path + (rest ? `?${rest}` : "");
 }
+/** Whether the pass-through may talk to this Canvas origin: https on port 443 at *.instructure.com, or one listed in CANVAS_ORIGIN. */
+function allowedSchool(origin, env) {
+	const url = new URL(origin);
+	if (url.protocol === "https:" && !url.port && /^[a-z0-9-]+(\.[a-z0-9-]+)*\.instructure\.com$/.test(url.hostname)) return true;
+	return (env.CANVAS_ORIGIN ?? "").split(",").map((text) => canvasOrigin(text)).includes(origin);
+}
 async function handleVercel(request, env, fetchImpl = fetch) {
-	const school = canvasOrigin(env.CANVAS_ORIGIN ?? "");
-	if (!school) return json(500, "Canvas sync isn't set up on this host: add CANVAS_ORIGIN (your school's Canvas address) in Vercel.");
-	if (canvasOrigin(request.headers.get("x-canvas-base") ?? "") !== school) return json(403, `This pass-through only talks to ${school}.`);
+	const school = canvasOrigin(request.headers.get("x-canvas-base") ?? "");
+	if (!school) return json(400, "The Canvas address must start with https://.");
+	if (!allowedSchool(school, env)) return json(403, `This pass-through only talks to Canvas sites on instructure.com. To use ${new URL(school).hostname}, add it to CANVAS_ORIGIN in Vercel.`);
 	const path = askedPath(new URL(request.url));
 	if (!path) return json(400, "That is not a Canvas API address.");
 	const answer = await canvasProxy({
